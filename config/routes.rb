@@ -153,6 +153,7 @@ Rails.application.routes.draw do
   get "/og", to: "og_images#site", as: :og_site
   get "/og/blog/:slug", to: "og_images#post", as: :og_post
   get "/og/:username", to: "og_images#builder", as: :og_builder
+  get "/og/:username/year/:year", to: "og_images#year", as: :og_year, constraints: { username: /[a-zA-Z0-9_-]+/, year: /\d{4}/ }
   get "/og/:username/:project", to: "og_images#project", as: :og_project, format: false,
       constraints: { username: /[a-zA-Z0-9_-]+/, project: /[a-zA-Z0-9._-]+/ }
   get "/badge/:username", to: "badges#show", as: :profile_badge, defaults: { format: :svg }

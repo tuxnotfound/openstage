@@ -199,6 +199,57 @@ RSpec.describe "Share cards", type: :request do
     expect(Rails.error).to have_received(:report).with(instance_of(Vips::Error))
   end
 
+  describe "a builder's year" do
+    let(:lisbon) { Time.find_zone("Europe/Lisbon") }
+
+    before do
+      travel_to Time.utc(2026, 11, 30, 12)
+      user.update!(time_zone: "Europe/Lisbon")
+      create(:github_repo, user: user, full_name: "builder/app")
+      create(:github_repo, user: user, full_name: "builder/side")
+    end
+
+    # A commit on each of `days` days of March, at `hour` in the builder's zone.
+    def commits(repo, days:, hour:)
+      days.times { |i| create(:entry, user: user, repo_name: repo, occurred_at: lisbon.local(2026, 3, 1 + i, hour)) }
+    end
+
+    it "names the year from the hours of the commits visitors see, in the builder's zone, as a 1200 by 630 PNG" do
+      commits("builder/app", days: 20, hour: 21)
+      commits("builder/side", days: 8, hour: 10)
+
+      get "/og/builder/year/2026"
+
+      expect(response).to have_http_status(:ok)
+      expect(card_size).to eq([ "image/png", 1200, 630 ])
+      expect(drawn.last).to include("Bea Builder", "openstage.dev/builder", ">2026<", "The Night Owl", "20 of 28 commits between 7 PM and 4 AM",
+                                    ">71%</tspan> app", ">29%</tspan> side", ">20<", "days in a row", ">2<", ">projects<")
+      expect(drawn.last).not_to include(">commits<")
+    end
+
+    it "leaves out the commits of a project whose builder hides them" do
+      commits("builder/app", days: 20, hour: 21)
+      commits("builder/side", days: 8, hour: 10)
+      user.github_repos.find_by!(full_name: "builder/side").update!(hidden_numbers: [ "commits" ])
+
+      get "/og/builder/year/2026"
+
+      expect(drawn.last).to include("20 of 20 commits between 7 PM and 4 AM", ">100%</tspan> app")
+      expect(drawn.last).not_to include("side")
+    end
+
+    it "has no card for a year with no name, or one not begun" do
+      commits("builder/app", days: 19, hour: 21)
+
+      get "/og/builder/year/2026"
+      expect(response).to have_http_status(:not_found)
+
+      commits("builder/side", days: 1, hour: 21)
+      get "/og/builder/year/2027"
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+
   describe "the pages' share tags" do
     def shared
       Nokogiri::HTML(response.body).css("meta[property='og:image'], meta[name='twitter:image']").map { |meta| meta["content"] }.uniq

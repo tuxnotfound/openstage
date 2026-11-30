@@ -1,5 +1,6 @@
 # The card a shared link shows on X and elsewhere: one for a builder's page,
-# one for a project's, one for a blog post and one for every other page. Each
+# one for a project's, one for a builder's year, one for a blog post and one
+# for every other page. Each
 # is drawn as SVG (app/views/og_images) and sent as a PNG, through libvips, as
 # the weekly email's chart is.
 class OgImagesController < ApplicationController
@@ -37,6 +38,16 @@ class OgImagesController < ApplicationController
     return head :not_found unless gather_card(slug: params[:project])
 
     send_card "project"
+  end
+
+  # None for a year with no name (YearCards::GatherService).
+  def year
+    @user = User.active.find_by(username: params[:username])
+    service = YearCards::GatherService.new(user: @user, year: params[:year].to_i)
+    return head :not_found unless service.call
+
+    @facts, @persona, @avatar = service.facts, service.persona, service.avatar
+    send_card "year"
   end
 
   private
