@@ -10,6 +10,7 @@ class WeeklyMailer < ApplicationMailer
     attach_chart(@section)
     @page_url   = profile_url(user.username, range: "30d", ref: "weekly")
     @log_url    = dashboard_url
+    @draft_url  = dashboard_url if drafts_offered?(user)
     @stop_url   = weekly_email_unsubscribe_url(token: user.signed_id(purpose: :weekly_email))
     one_click_unsubscribe(@stop_url)
 
@@ -33,6 +34,12 @@ class WeeklyMailer < ApplicationMailer
   end
 
   private
+
+  # A draft can be asked for as the dashboard would offer one now: with a key,
+  # and a project with three or more new commits.
+  def drafts_offered?(user)
+    AnthropicGateway.configured? && PostDrafts::Offer.new(user).any?
+  end
 
   def week_of(user, project = nil)
     Progress::ComposeService.new(user: user, range: "week", repos: Array(project&.full_name)).tap(&:call!).section

@@ -26,6 +26,8 @@ class AdminController < ApplicationController
     @sign_in_starts = by_ref("sign_in_start")
     @previews       = by_ref("preview")
     @analytics      = Analytics::Opens.new(User.counted.where.not(id: current_user.id), since: @since)
+    @drafts         = PostDrafts::Counts.new(User.counted.where.not(id: current_user.id), since: @since)
+    @own_drafts     = PostDrafts::Counts.new(User.where(id: current_user.id), since: @since)
     @shared_repos   = shared_repos
   end
 
