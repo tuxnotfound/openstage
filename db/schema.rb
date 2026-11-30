@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_26_000002) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -180,6 +180,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_000002) do
     t.integer "views", default: 0, null: false
     t.integer "visitors", default: 0, null: false
     t.index ["user_id", "day", "page"], name: "index_page_days_on_user_id_and_day_and_page", unique: true
+  end
+
+  create_table "post_drafts", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "github_repo_id", null: false
+    t.string "status", null: false
+    t.text "text"
+    t.datetime "period_start", null: false
+    t.datetime "period_end", null: false
+    t.integer "commits_count", null: false
+    t.integer "input_tokens"
+    t.integer "output_tokens"
+    t.bigint "entry_id"
+    t.boolean "shared_on_x", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entry_id"], name: "index_post_drafts_on_entry_id"
+    t.index ["github_repo_id"], name: "index_post_drafts_on_github_repo_id"
+    t.index ["user_id", "created_at"], name: "index_post_drafts_on_user_id_and_created_at"
   end
 
   create_table "profile_views", force: :cascade do |t|
@@ -513,6 +532,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_000002) do
   add_foreign_key "github_repos", "users"
   add_foreign_key "page_counts", "users", on_delete: :cascade
   add_foreign_key "page_days", "users", on_delete: :cascade
+  add_foreign_key "post_drafts", "entries", on_delete: :nullify
+  add_foreign_key "post_drafts", "github_repos", on_delete: :cascade
+  add_foreign_key "post_drafts", "users", on_delete: :cascade
   add_foreign_key "profile_views", "users"
   add_foreign_key "project_clicks", "users", on_delete: :cascade
   add_foreign_key "project_views", "users", on_delete: :cascade

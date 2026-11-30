@@ -6,6 +6,10 @@ import { Controller } from "@hotwired/stimulus"
 // fields beside it follow its edge in from the right, and the rest slides
 // its last 28 px down. A click outside the box, or Escape, folds it back to
 // its line. The fields only hide, so what was typed in them stays.
+// With a draft in it (held), the box comes open and stays so: a click
+// outside and Escape leave it as it is. After Post to X, which opens X in a
+// tab of its own, this tab loads the dashboard again once the builder comes
+// back to it, so the box is folded and the entry and its message show.
 const TIME = 420
 const EASE = "cubic-bezier(.33, 1, .68, 1)"
 const SLIDE = "translateY(-28px)"
@@ -14,6 +18,7 @@ const BESIDE = ".dt-url, .dt-repo, .dt-when"
 
 export default class extends Controller {
   static targets = ["form", "line"]
+  static values = { held: Boolean }
 
   connect() {
     this.opened = this.formTarget.classList.contains("open")
@@ -24,6 +29,7 @@ export default class extends Controller {
 
   disconnect() {
     document.removeEventListener("pointerdown", this.outside)
+    document.removeEventListener("visibilitychange", this.back)
     this.stop()
   }
 
@@ -42,7 +48,7 @@ export default class extends Controller {
   }
 
   close() {
-    if (!this.opened) return
+    if (!this.opened || this.heldValue) return
     this.opened = false
     const from = this.measure()
     const now = this.partsNow()
@@ -64,13 +70,24 @@ export default class extends Controller {
 
   // Escape folds the box; the focus stays on its line, which stays.
   escape() {
-    if (!this.opened) return
+    if (!this.opened || this.heldValue) return
     if (this.formTarget.contains(document.activeElement) && document.activeElement !== this.lineTarget) {
       this.quiet = true
       this.lineTarget.focus()
       this.quiet = false
     }
     this.close()
+  }
+
+  // Post to X was pressed: once this tab is left and shown again, the
+  // dashboard comes back as it now is.
+  sent() {
+    if (this.back) return
+    this.back = () => {
+      if (document.visibilityState === "hidden") this.left = true
+      else if (this.left) window.Turbo ? window.Turbo.visit("/dashboard", { action: "replace" }) : window.location.assign("/dashboard")
+    }
+    document.addEventListener("visibilitychange", this.back)
   }
 
   // The box's height, and where its line stands in it, as painted now.

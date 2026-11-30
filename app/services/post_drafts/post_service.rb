@@ -1,0 +1,49 @@
+module PostDrafts
+  # Puts a draft on the builder's stage as an entry logged by hand, from the
+  # post as it stands in the box: its first sentence is the entry's line and
+  # the rest its detail. Ties the draft to the entry, and marks whether it
+  # went on to X. Refuses a draft that is not the builder's or already posted;
+  # an empty post fails as an entry with no line does.
+  class PostService < ApplicationService
+    # The kinds a builder logs by hand (entries/_type_picker).
+    KINDS = %w[milestone shipped note link released].freeze
+    # The first sentence ends at a . ! or ? that a space follows.
+    FIRST_SENTENCE = /\A(.+?[.!?])\s+(\S.*)\z/m
+
+    attr_accessor :user, :draft, :post, :kind, :link, :project, :occurred_at, :to_x
+    attr_reader :entry
+
+    validates :user, :draft, presence: true
+    validate :draft_of_the_builder, :draft_not_posted
+
+    private
+
+    def execute
+      transaction do
+        @entry = user.entries.create(source: :manual, entry_type: kind.presence_in(KINDS) || "shipped", title: line, body: detail,
+                                     url: link, repo_name: project, occurred_at: occurred_at)
+        absorb_errors(entry) && draft.update!(entry: entry, shared_on_x: to_x.present?)
+      end
+    end
+
+    def draft_of_the_builder
+      errors.add(:base, "No such draft.") unless draft.nil? || draft.user_id == user&.id
+    end
+
+    def draft_not_posted
+      errors.add(:base, "This draft is already posted.") if draft&.posted?
+    end
+
+    def line
+      sentences ? sentences[1] : post.to_s.strip
+    end
+
+    def detail
+      sentences&.[](2)&.strip
+    end
+
+    def sentences
+      @sentences ||= post.to_s.strip.match(FIRST_SENTENCE)
+    end
+  end
+end

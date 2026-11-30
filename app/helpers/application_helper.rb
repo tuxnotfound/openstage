@@ -19,7 +19,13 @@ module ApplicationHelper
     parts << entry.body.truncate(100) if entry.body.present?
     parts << public_entry_url(entry, user)
 
-    "https://twitter.com/intent/tweet?text=#{CGI.escape(parts.join("\n\n"))}"
+    x_compose_url(parts.join("\n\n"))
+  end
+
+  # X's compose box with this text in it, to change there and post. It takes
+  # the text in and reports nothing back.
+  def x_compose_url(text)
+    "https://x.com/intent/tweet?text=#{CGI.escape(text)}"
   end
 
   # An entry on the builder's public page. ?entry= makes the page show it

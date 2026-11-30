@@ -1,0 +1,134 @@
+require "rails_helper"
+require "support/env_helper"
+
+# Asking for a draft and posting it. No example calls the model: WebMock
+# answers api.anthropic.com.
+RSpec.describe "Drafted posts", type: :request do
+  let(:url) { "https://api.anthropic.com/v1/messages" }
+  let(:user) { create(:user) }
+  let(:repo) { create(:github_repo, user: user, name: "shipnote", full_name: "nora/shipnote") }
+
+  around { |example| with_env("ANTHROPIC_API_KEY" => "sk-test") { example.run } }
+
+  before { create_list(:entry, 3, user: user, repo_name: repo.full_name, occurred_at: 1.day.ago) }
+
+  def answer(text)
+    body = { id: "msg_1", type: "message", role: "assistant", model: "claude-opus-5-5", content: [ { type: "text", text: text } ],
+             stop_reason: "end_turn", stop_sequence: nil, usage: { input_tokens: 9_943, output_tokens: 307 } }
+    stub_request(:post, url).to_return(status: 200, headers: { "Content-Type" => "application/json" }, body: body.to_json)
+  end
+
+  describe "POST /post_drafts" do
+    it "sends a visitor to sign in, and asks nothing" do
+      post post_drafts_path, params: { github_repo_id: repo.id }
+
+      expect(response).to redirect_to(root_path)
+      expect(PostDraft.count).to eq(0)
+    end
+
+    context "signed in" do
+      before { sign_in_as(user) }
+
+      it "does not find another builder's project" do
+        post post_drafts_path, params: { github_repo_id: create(:github_repo).id }
+
+        expect(response).to have_http_status(:not_found)
+        expect(a_request(:post, url)).not_to have_been_made
+      end
+
+      it "brings a draft back into the box" do
+        answer("Readers can now get a weekly digest.")
+        post post_drafts_path, params: { github_repo_id: repo.id }
+
+        expect(response).to redirect_to(dashboard_path(draft: PostDraft.last.id))
+      end
+
+      it "says a decline in fixed words, never the model's own sentence" do
+        answer("NO_POST\nThe titles only say 'Merge main into fix-digest'.")
+        post post_drafts_path, params: { github_repo_id: repo.id }
+
+        expect(response).to redirect_to(dashboard_path)
+        expect(flash[:notice]).to eq("No draft for shipnote. There was not enough in its 3 commits to write one.")
+      end
+
+      it "says the draft did not arrive when the call fails" do
+        stub_request(:post, url).to_timeout
+        post post_drafts_path, params: { github_repo_id: repo.id }
+
+        expect(response).to redirect_to(dashboard_path)
+        expect(flash[:alert]).to eq("The draft did not arrive. Try again in a minute.")
+      end
+
+      it "says the day's drafts are used" do
+        create_list(:post_draft, 3, user: user, github_repo: repo)
+        post post_drafts_path, params: { github_repo_id: repo.id }
+
+        expect(flash[:alert]).to eq("You have used today's three drafts.")
+        expect(a_request(:post, url)).not_to have_been_made
+      end
+    end
+  end
+
+  describe "POST /post_drafts/:id/entry" do
+    let(:draft) { create(:post_draft, user: user, github_repo: repo) }
+    let(:fields) do
+      { entry: { entry_type: "shipped", post: "Readers can now get a weekly digest. It goes out on Mondays & in your zone.",
+                 url: "", repo_name: "nora/shipnote", occurred_at: "2026-11-30T17:02" } }
+    end
+
+    it "sends a visitor to sign in, and posts nothing" do
+      post post_draft_entry_path(draft), params: fields
+
+      expect(response).to redirect_to(root_path)
+      expect(Entry.manual.count).to eq(0)
+    end
+
+    context "signed in" do
+      before { sign_in_as(user) }
+
+      it "puts it on the stage with Post entry, and says so as today" do
+        post post_draft_entry_path(draft), params: fields
+
+        expect(response).to redirect_to(dashboard_path)
+        expect(flash[:notice]).to eq("Entry posted.")
+        expect(Entry.manual.sole).to have_attributes(title: "Readers can now get a weekly digest.", body: "It goes out on Mondays & in your zone.")
+        expect(draft.reload).to have_attributes(entry: Entry.manual.sole, shared_on_x: false)
+      end
+
+      it "puts it on the stage with Post to X, then sends the tab to X's compose box with the post, and leaves the message for the dashboard" do
+        post post_draft_entry_path(draft), params: fields.merge(to_x: "1")
+
+        expect(response).to have_http_status(:see_other)
+        expect(response.location).to eq("https://x.com/intent/tweet?text=Readers+can+now+get+a+weekly+digest.+It+goes+out+on+Mondays+%26+in+your+zone.")
+        expect(draft.reload).to have_attributes(entry: Entry.manual.sole, shared_on_x: true)
+
+        get dashboard_path
+        expect(response.body).to include("Entry posted. To link your post on X, edit the entry and paste its address.")
+      end
+
+      it "keeps the draft in the box with the refusal when the post is empty" do
+        post post_draft_entry_path(draft), params: fields.deep_merge(entry: { post: "" }, to_x: "1")
+
+        expect(response).to redirect_to(dashboard_path(draft: draft.id))
+        expect(flash[:alert]).to eq("Title can't be blank")
+        expect(draft.reload.entry).to be_nil
+      end
+
+      it "refuses a draft already posted" do
+        2.times { post post_draft_entry_path(draft), params: fields }
+
+        expect(flash[:alert]).to eq("This draft is already posted.")
+        expect(Entry.manual.count).to eq(1)
+      end
+
+      it "does not find another builder's draft, or one that was declined" do
+        post post_draft_entry_path(create(:post_draft)), params: fields
+        expect(response).to have_http_status(:not_found)
+
+        post post_draft_entry_path(create(:post_draft, user: user, github_repo: repo, status: "declined")), params: fields
+        expect(response).to have_http_status(:not_found)
+        expect(Entry.manual.count).to eq(0)
+      end
+    end
+  end
+end

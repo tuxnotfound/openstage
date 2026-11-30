@@ -90,6 +90,12 @@ Rails.application.routes.draw do
     resource :project, only: :update, module: :entries
   end
 
+  # Drafted posts: one asked for from the entry box, then posted as an entry,
+  # to the stage alone or on to X's compose box.
+  resources :post_drafts, only: :create do
+    resource :entry, only: :create, module: :post_drafts
+  end
+
   # Checkout / Billing
   post "/checkout", to: "checkouts#create", as: :checkout
   get "/checkout/confirm", to: "checkouts#confirm", as: :checkout_confirm

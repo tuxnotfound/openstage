@@ -11,6 +11,8 @@ class GithubRepo < ApplicationRecord
   has_many :site_visitors, dependent: :delete_all
   # The database leaves them uncounted with the repo gone, as this does.
   has_many :revenue_products, dependent: :nullify
+  # The database deletes them with the repo too.
+  has_many :post_drafts, dependent: :delete_all
 
   validates :github_repo_id, presence: true, uniqueness: { scope: :user_id }
   validates :name, presence: true

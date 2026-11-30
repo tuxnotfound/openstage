@@ -2,24 +2,40 @@
     then it grows to the kinds, first, and every field it has, and a click
     outside it or Escape folds it back, keeping what was typed (composer
     controller). The week beside its title: what the commits and the updates
-    say, and the streak. %>
-<section class="os-panel dt-box" aria-labelledby="log-update" data-controller="composer">
+    say, and the streak, then Draft a post while a project has commits to
+    draft from. A draft in the box takes the week's place and the form's,
+    and holds the box open. %>
+<section class="os-panel dt-box" aria-labelledby="log-update" data-controller="composer"<% if @draft %> data-composer-held-value="true"<% end %>>
   <div class="dt-box-head">
     <h2 id="log-update" class="os-h3">What did you build?</h2>
-    <p class="dt-week">
-      <span class="t">This week</span>
-      <% if @recap_prompt %>
-        <% by_repo = @recap_prompt.candidates_by_repo.transform_values(&:size) %>
-        <% commits = by_repo.values.sum %>
-        <% updates = @recap_prompt.highlights.size %>
-        <span><% if commits.positive? %>You shipped <b><%= pluralize(commits, "commit") %></b> <%= by_repo.size == 1 ? "in #{by_repo.keys.first}" : "across #{by_repo.size} repos" %>.<% end %>
-          <%= updates.positive? ? "You logged #{pluralize(updates, 'update')}." : "You logged no updates yet." %></span>
-      <% else %>
-        <span>Quiet week so far. An update tells visitors what the commits don't.</span>
+    <% if @draft %>
+      <%= render "dashboard/draft_head", draft: @draft %>
+    <% else %>
+      <% week = capture do %>
+        <p class="dt-week">
+          <span class="t">This week</span>
+          <% if @recap_prompt %>
+            <% by_repo = @recap_prompt.candidates_by_repo.transform_values(&:size) %>
+            <% commits = by_repo.values.sum %>
+            <% updates = @recap_prompt.highlights.size %>
+            <span><% if commits.positive? %>You shipped <b><%= pluralize(commits, "commit") %></b> <%= by_repo.size == 1 ? "in #{by_repo.keys.first}" : "across #{by_repo.size} repos" %>.<% end %>
+              <%= updates.positive? ? "You logged #{pluralize(updates, 'update')}." : "You logged no updates yet." %></span>
+          <% else %>
+            <span>Quiet week so far. An update tells visitors what the commits don't.</span>
+          <% end %>
+          <% if @streak > 0 %><span class="dt-streak"><%= @streak %>-day streak</span><% end %>
+        </p>
       <% end %>
-      <% if @streak > 0 %><span class="dt-streak"><%= @streak %>-day streak</span><% end %>
-    </p>
+      <% if @draft_offer&.any? %>
+        <div class="dt-box-side"><%= week %><%= render "dashboard/draft_ask", offer: @draft_offer %></div>
+      <% else %>
+        <%= week %>
+      <% end %>
+    <% end %>
   </div>
+  <% if @draft %>
+    <%= render "dashboard/draft_form", draft: @draft %>
+  <% else %>
   <%= form_with url: entries_path, method: :post, scope: :entry, class: "dt-form",
                 data: { composer_target: "form", action: "focusin->composer#open keydown.esc->composer#escape" } do |f| %>
     <%= render "entries/type_picker", f: f, current: "milestone", id_prefix: "entry_type", css: "dt-kinds" %>
@@ -35,6 +51,7 @@
       <span class="os-xs os-muted">Shows on your stage and on its project's page.</span>
       <%= f.submit "Post entry", class: "os-btn" %>
     </div>
+  <% end %>
   <% end %>
   <datalist id="project-suggestions">
     <% current_user.project_names.each do |name| %><option value="<%= name %>"></option><% end %>

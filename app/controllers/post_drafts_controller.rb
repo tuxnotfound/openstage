@@ -1,0 +1,19 @@
+# Asks for a draft of a post about one of the builder's projects, from the
+# entry box's Draft a post or Draft again. A draft comes back in the box; a
+# decline or a refusal comes back as a message.
+class PostDraftsController < ApplicationController
+  before_action :require_authentication
+
+  def create
+    repo = current_user.github_repos.find(params[:github_repo_id])
+    service = PostDrafts::WriteService.new(user: current_user, repo: repo)
+    return redirect_to(dashboard_path, alert: service.errors.full_messages.to_sentence) unless service.call
+
+    draft = service.draft
+    return redirect_to(dashboard_path(draft: draft.id)) if draft.drafted?
+
+    # The model's own sentence can name the builder's commit titles, so a
+    # decline is said in fixed words.
+    redirect_to dashboard_path, notice: "No draft for #{repo.name}. There was not enough in its #{helpers.pluralize(draft.commits_count, 'commit')} to write one."
+  end
+end

@@ -9,7 +9,7 @@ RSpec.describe ApplicationHelper, "#share_on_x_url", type: :helper do
     expect(Faraday).not_to receive(:get)
     url = helper.share_on_x_url(entry, user)
 
-    expect(url).to start_with("https://twitter.com/intent/tweet?text=")
+    expect(url).to start_with("https://x.com/intent/tweet?text=")
     expect(CGI.unescape(url)).to include("Shipped the recap picker")
   end
 
@@ -26,5 +26,13 @@ RSpec.describe ApplicationHelper, "#share_on_x_url", type: :helper do
 
     expect(text).to include("b" * 50)
     expect(text).not_to include("b" * 200)
+  end
+end
+
+RSpec.describe ApplicationHelper, "#x_compose_url", type: :helper do
+  it "opens X's compose box with the text in it, escaped" do
+    url = helper.x_compose_url("Readers get a digest & a link.\nOn Mondays?")
+
+    expect(url).to eq("https://x.com/intent/tweet?text=Readers+get+a+digest+%26+a+link.%0AOn+Mondays%3F")
   end
 end

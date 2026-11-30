@@ -58,6 +58,7 @@ class DashboardController < ApplicationController
     load_entry_tabs
     load_sync
     load_week
+    load_drafts
     load_open_project
     @untagged = untagged
     @show_pro_activated = params[:pro] == "activated" && current_user.pro?
@@ -80,6 +81,16 @@ class DashboardController < ApplicationController
     recap = RecapDraft.for_user(current_user)
     @recap_prompt = recap unless recap.quiet?
     @streak = current_user.current_streak
+  end
+
+  # Drafted posts, with a key: the draft ?draft= names when it is the
+  # builder's and still waits in the box, else the projects a draft can be
+  # asked for. Any other ?draft= is ignored.
+  def load_drafts
+    return unless AnthropicGateway.configured?
+
+    @draft = current_user.post_drafts.drafted.where(entry_id: nil).includes(:github_repo).find_by(id: params[:draft]) if params[:draft].present?
+    @draft_offer = PostDrafts::Offer.new(current_user) unless @draft
   end
 
   # The project whose numbers the address opens, read with the page.

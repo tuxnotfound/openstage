@@ -1,0 +1,13 @@
+<%# A draft in the box: what wrote it, from what, and whose it becomes; then
+    Draft again, the same ask, and Clear, which leaves it. %>
+<div class="dt-box-side">
+  <p class="dt-week">
+    <span class="t">Draft</span>
+    <span>AI wrote this from <b><%= pluralize(draft.commits_count, "commit") %></b> to <%= draft.github_repo.name %>. Read it before it goes out under your name.</span>
+  </p>
+  <span class="dt-acts">
+    <%= button_to "Draft again", post_drafts_path, params: { github_repo_id: draft.github_repo_id }, class: "dt-ask",
+          data: { turbo_submits_with: "Drafting…" } %>
+    <%= link_to "Clear", dashboard_path, class: "dt-ask" %>
+  </span>
+</div>

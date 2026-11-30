@@ -1,0 +1,19 @@
+<%# Draft a post: the projects a draft can be asked for, busiest first, each
+    with the commits it would read. A native menu, which the dropdown
+    controller closes; the row pressed says Drafting… while the draft is
+    made, and the list stays open. Once the day's drafts are used, words in
+    its place, not a button. %>
+<% if offer.drafts_left.positive? %>
+  <details class="dt-draft" data-controller="dropdown">
+    <summary class="dt-ask">Draft a post<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></summary>
+    <div class="dt-draft-list" role="menu">
+      <% offer.rows.each do |row| %>
+        <%= button_to post_drafts_path, params: { github_repo_id: row.repo.id }, role: "menuitem",
+              aria: { label: "Draft a post about #{row.repo.name}, from #{pluralize(row.commits, 'commit')}" },
+              data: { turbo_submits_with: "Drafting…" } do %><span><%= row.repo.name %></span><span><%= pluralize(row.commits, "commit") %></span><% end %>
+      <% end %>
+    </div>
+  </details>
+<% else %>
+  <span class="dt-ask" aria-disabled="true">No drafts left today</span>
+<% end %>
