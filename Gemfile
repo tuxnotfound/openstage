@@ -66,6 +66,9 @@ gem "ruby-vips"
 # Payments
 gem "stripe"
 
+# Drafted posts: one call to Claude when a builder asks (AnthropicGateway)
+gem "anthropic", "~> 2.14"
+
 # The nightly database dump goes to Cloudflare R2 through its S3 API
 gem "aws-sdk-s3", require: false
 
