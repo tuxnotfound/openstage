@@ -43,6 +43,14 @@ module YearCardHelper
     share_card_segments(parts.map(&:first), x: x, width: width, gap: gap, min: min).zip(parts).map { |(px, pw), (_, color)| [ px, pw, color ] }
   end
 
+  # X's compose box holding only the builder's stage, tagged card and with
+  # the theme picked, so the post shows that card and Openstage writes no
+  # word of it.
+  def year_card_post_url(user, theme)
+    stage = profile_url(user.username, ref: "card", theme: ("dark" if theme == "dark"))
+    "https://twitter.com/intent/tweet?url=#{CGI.escape(stage)}"
+  end
+
   # The address of the builder's stage, as a reader would type it and as
   # the emails and the username form print it.
   def year_card_address(user)

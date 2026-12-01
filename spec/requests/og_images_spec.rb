@@ -265,6 +265,26 @@ RSpec.describe "Share cards", type: :request do
       Nokogiri::HTML(response.body).css("meta[property='og:image'], meta[name='twitter:image']").map { |meta| meta["content"] }.uniq
     end
 
+    it "point a link posted from the year card's page at that card, in the theme picked, while the year earns one" do
+      travel_to Time.utc(2026, 12, 1, 12)
+      with_projects
+      version = SeoHelper::SHARE_CARD_VERSION
+
+      get "/builder?ref=card&theme=dark"
+      expect(shared).to eq([ "http://www.example.com/og/builder?v=#{version}" ])
+
+      20.times { |i| create(:entry, user: user, repo_name: "builder/app", occurred_at: Time.utc(2026, 3, 1 + i, 21)) }
+
+      get "/builder?ref=card&theme=dark"
+      expect(shared).to eq([ "http://www.example.com/og/builder/year/2026?theme=dark&v=#{version}" ])
+
+      get "/builder?ref=card"
+      expect(shared).to eq([ "http://www.example.com/og/builder/year/2026?v=#{version}" ])
+
+      get "/builder"
+      expect(shared).to eq([ "http://www.example.com/og/builder?v=#{version}" ])
+    end
+
     it "point a builder's page and a post at their own cards, and the rest at the site's" do
       with_projects
       post = BlogPost.all.first

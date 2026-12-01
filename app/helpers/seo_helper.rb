@@ -45,7 +45,7 @@ module SeoHelper
   SHARE_CARD_VERSION = 4
 
   def share_card(url)
-    "#{url}?v=#{SHARE_CARD_VERSION}"
+    "#{url}#{url.include?('?') ? '&' : '?'}v=#{SHARE_CARD_VERSION}"
   end
 
   # Site-wide Organization + WebSite graph, rendered on every page so search

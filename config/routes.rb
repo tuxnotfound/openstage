@@ -17,6 +17,9 @@ Rails.application.routes.draw do
 
   # Dashboard
   get "/dashboard", to: "dashboard#index"
+  # A builder's year card, dark and light, to download or post on X. The
+  # owner's alone until it launches (YearCardsController).
+  get "/dashboard/year-card", to: "year_cards#show", as: :year_card
   # Set up site visits: a project, its website, the line to paste and its
   # first visit, on one page that every "Set up site visits" leads to.
   resource :site_visits_setup, only: [ :show, :update ], path: "dashboard/site-visits"
