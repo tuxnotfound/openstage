@@ -281,6 +281,9 @@ RSpec.describe "Share cards", type: :request do
       get "/builder?ref=card"
       expect(shared).to eq([ "http://www.example.com/og/builder/year/2026?v=#{version}" ])
 
+      get "/builder?ref=card", headers: { "Accept" => "*/*", "User-Agent" => "Twitterbot/1.0" }
+      expect(shared).to eq([ "http://www.example.com/og/builder/year/2026?v=#{version}" ])
+
       get "/builder"
       expect(shared).to eq([ "http://www.example.com/og/builder?v=#{version}" ])
     end

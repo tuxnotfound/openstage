@@ -34,10 +34,10 @@ class ProfilesController < ApplicationController
     # entries, so the headline number would disclose private working days.
     @streak        = @user.public_activity_streak
 
-    @year_card = year_card_image if request.format.html?
-
     respond_to do |format|
-      format.html { @page = gather }
+      # In the block, not on request.format: a crawler that asks for */*,
+      # as link previews may, gets the page but no html? format.
+      format.html { @page, @year_card = gather, year_card_image }
       # The same de-noised public list the page reads, newest 50, no counts.
       format.rss { @rss_entries = @user.entries.publicly_listed.without_tooling_noise.without_hidden_commits.chronological.limit(50) }
     end
