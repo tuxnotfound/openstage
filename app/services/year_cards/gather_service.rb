@@ -64,13 +64,24 @@ module YearCards
     end
 
     def shares_of(tally)
+      weeks = whole_weeks(tally.buckets)
       tally.totals.counts.filter_map do |repo, commits|
         project = repo && commits.positive? && tally.projects.find(repo)
         next unless project
 
         Year::Share.new(name: project.name, rank: project.rank, commits: commits,
-                        weeks: tally.buckets.map { |bucket| bucket.counts.fetch(repo, 0) })
+                        weeks: weeks.map { |bucket| bucket.counts.fetch(repo, 0) })
       end.sort_by { |share| [ -share.commits, share.name ] }
+    end
+
+    # The weeks the card draws: all but the one running, unless it is the
+    # only one, since a few days of it would end the line in a fall. Its
+    # commits still count in the year's figures.
+    def whole_weeks(buckets)
+      running = buckets.last&.span
+      return buckets unless buckets.size > 1 && running.current && running.last < running.monday + 6
+
+      buckets[0...-1]
     end
   end
 end

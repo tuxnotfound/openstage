@@ -40,13 +40,15 @@ class OgImagesController < ApplicationController
     send_card "project"
   end
 
-  # None for a year with no name (YearCards::GatherService).
+  # None for a year with no name (YearCards::GatherService). Light unless
+  # ?theme=dark.
   def year
     @user = User.active.find_by(username: params[:username])
     service = YearCards::GatherService.new(user: @user, year: params[:year].to_i)
     return head :not_found unless service.call
 
     @facts, @persona, @avatar = service.facts, service.persona, service.avatar
+    @theme = params[:theme] == "dark" ? :dark : :light
     send_card "year"
   end
 

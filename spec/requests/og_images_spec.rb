@@ -238,6 +238,16 @@ RSpec.describe "Share cards", type: :request do
       expect(drawn.last).not_to include("side")
     end
 
+    it "draws the year in the app's dark colours when asked" do
+      commits("builder/app", days: 20, hour: 21)
+
+      get "/og/builder/year/2026?theme=dark"
+
+      expect(card_size).to eq([ "image/png", 1200, 630 ])
+      expect(drawn.last).to include('<rect width="1200" height="630" fill="#0E0F12"/>', 'fill="#F3F4F6"', "#3987e5")
+      expect(drawn.last).not_to include("#2f6ee0")
+    end
+
     it "has no card for a year with no name, or one not begun" do
       commits("builder/app", days: 19, hour: 21)
 
