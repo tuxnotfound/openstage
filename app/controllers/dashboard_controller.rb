@@ -70,6 +70,7 @@ class DashboardController < ApplicationController
   end
 
   def load_sync
+    @syncing = current_user.awaiting_first_sync?
     @last_github_sync = current_user.last_synced_at(source: :github)
     @sync_logs = current_user.sync_logs.order(ran_at: :desc).limit(5)
   end

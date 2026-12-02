@@ -59,9 +59,14 @@ RSpec.describe "Usernames", type: :request do
         expect(User.find_by(username: "mynewhandle").signup_ref).to eq("recap")
       end
 
-      it "stops saying syncing once the first sync has logged, and shows the honest thin state" do
+      it "keeps saying syncing while the first sync runs, and stops once it has finished, with the honest thin state" do
         post claim_username_path, params: { username: "mynewhandle" }
-        User.find_by(username: "mynewhandle").sync_logs.create!(source: "github", status: "success", ran_at: Time.current)
+        log = User.find_by(username: "mynewhandle").sync_logs.create!(source: "github", status: "running", ran_at: Time.current)
+
+        get "/mynewhandle"
+        expect(response.body).to include("data-syncing")
+
+        log.update!(status: "success")
 
         get "/mynewhandle"
         expect(response.body).not_to include("data-syncing")

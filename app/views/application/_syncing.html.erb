@@ -1,7 +1,9 @@
 <%# A builder's first sync is running (User#awaiting_first_sync?): the page
-    says so and refreshes itself until the history is in. class: its card's. %>
-<meta http-equiv="refresh" content="10">
-<div class="os-card flex items-center gap-3 <%= local_assigns[:class] %>" data-syncing>
+    says so and reloads itself until the history is in, never over typing in
+    progress (reload_controller); without JavaScript, every 10 seconds.
+    class: its card's. %>
+<noscript><meta http-equiv="refresh" content="10"></noscript>
+<div class="os-card flex items-center gap-3 <%= local_assigns[:class] %>" data-syncing data-controller="reload">
   <svg class="size-4 shrink-0 animate-spin text-ink-3" fill="none" viewBox="0 0 24 24" aria-hidden="true">
     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"/>

@@ -11,6 +11,7 @@
   <% if current_user.pro? %><span class="os-tag pro">✦ Pro</span><% end %>
 </div>
 
+<%= render "application/syncing" if @syncing %>
 <%= render "dashboard/composer" %>
 <%= render "dashboard/upgrade" unless current_user.pro? %>
 
