@@ -259,6 +259,22 @@ RSpec.describe "Share cards", type: :request do
       expect(drawn.last).not_to include("#2f6ee0")
     end
 
+    it "keeps the finished picture for the hour browsers keep it, so the next view gathers nothing" do
+      allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
+      commits("builder/app", days: 20, hour: 21)
+      get "/og/builder/year/2026?theme=dark"
+      first = response.body
+
+      allow(YearCards::GatherService).to receive(:new).and_call_original
+      get "/og/builder/year/2026?theme=dark"
+      expect(response.body).to eq(first)
+      expect(response.headers["Cache-Control"]).to include("max-age=3600", "public")
+      expect(YearCards::GatherService).not_to have_received(:new)
+
+      get "/og/builder/year/2026"
+      expect(YearCards::GatherService).to have_received(:new).once
+    end
+
     it "has no card for a year with no name, or one not begun" do
       commits("builder/app", days: 19, hour: 21)
 
