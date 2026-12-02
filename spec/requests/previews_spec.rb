@@ -47,16 +47,6 @@ RSpec.describe "Previews", type: :request do
       expect(response.body).to include("Keep shipping.")
     end
 
-    it "answers with the stage's hero alone in the recap's season, where the box is" do
-      travel_to Time.utc(2026, 12, 2, 12)
-      create(:user, username: "tuxnotfound")
-
-      get "/preview", params: { github: "your_username" }
-
-      expect(Nokogiri::HTML(response.body).css("[data-rotate-media-value]")).to be_empty
-      expect(response.body).not_to include("Your 2026")
-    end
-
     it "goes home with nothing typed" do
       get "/preview", params: { github: "" }
       expect(response).to redirect_to(root_path)

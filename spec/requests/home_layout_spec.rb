@@ -64,49 +64,25 @@ RSpec.describe "Home layout", type: :request do
   describe "the hero in the recap's season" do
     before { travel_to Time.utc(2026, 12, 2, 12) }
 
-    def section
-      Nokogiri::HTML(response.body).at_css("main section[data-rotate-media-value]")
+    def recap_link
+      Nokogiri::HTML(response.body).at_css("main [data-recap-link]")
     end
 
-    def slides
-      section.css("[data-rotate-target='item']")
-    end
-
-    it "turns on a wide screen, every 7 seconds, from the recap to the stage's hero, which keeps the h1" do
+    it "stays still, the stage's hero, with a starred link to the recap beside its tag" do
       get "/"
 
-      expect([ section["data-rotate-media-value"], section["data-rotate-interval-value"] ]).to eq([ "(min-width: 64rem)", "7000" ])
-      recap, stage = slides
-      expect([ recap.at_css("h2").text.squish, recap["class"] ]).to match([ "Your 2026 recap", include("max-lg:hidden") ])
-      expect(recap.css("h2 svg.os-twinkle").size).to eq(3)
-      expect([ stage.at_css("h1").text, stage["class"] ]).to match([ include("Keep shipping."), include("lg:opacity-0", "lg:pointer-events-none") ])
-      dots = section.css("[data-rotate-target='dot']").map { |dot| [ dot["aria-label"], dot["aria-current"] ] }
-      expect(dots).to eq([ [ "Show 2026 recap", "true" ], [ "Show Openstage", "false" ] ])
-    end
-
-    it "signs a visitor in from the recap tagged recap and brings them back to it, its pictures loaded lazily" do
-      get "/"
-
-      fields = slides.first.at_css("form[action='/auth/github']").css("input[type=hidden]").to_h { |input| [ input["name"], input["value"] ] }
-      expect(fields).to include("ref" => "recap", "then" => "recap")
-      expect(slides.first.css("img").map { |img| [ img["src"], img["loading"] ] }).to eq([
-        [ "http://www.example.com/og/tuxnotfound/year/2026?theme=dark", "lazy" ], [ "http://www.example.com/og/tuxnotfound/year/2026", "lazy" ]
-      ])
-    end
-
-    it "sends a builder signed in to their own recap" do
-      sign_in_as(create(:user))
-      get "/"
-
-      expect(slides.first.at_css("a.os-btn")["href"]).to eq("/dashboard/recap")
+      hero = Nokogiri::HTML(response.body).at_css("main section")
+      expect([ hero["data-controller"], hero.at_css("h1").text ]).to match([ nil, include("Keep shipping.") ])
+      expect([ recap_link["href"], recap_link.text.squish ]).to eq([ "/recap", "Make your 2026 recap →" ])
+      expect(recap_link.css("svg.os-twinkle").size).to eq(3)
     end
 
     it "leaves the stage's hero alone from February" do
       travel_to Time.utc(2027, 2, 1, 12)
       get "/"
 
-      expect(section).to be_nil
-      expect(response.body).not_to include("Your 2026")
+      expect(recap_link).to be_nil
+      expect(response.body).not_to include("2026 recap")
     end
   end
 

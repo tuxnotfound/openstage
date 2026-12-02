@@ -13,7 +13,7 @@ RSpec.describe "The recap's page for a visitor", type: :request do
     form = page.at_css("main form[action='/auth/github']")
     expect(form.text.squish).to eq("Make your 2026 recap")
     expect(form.css("input[type=hidden]").to_h { |input| [ input["name"], input["value"] ] }).to include("ref" => "recap", "then" => "recap")
-    expect(page.css("main img").map { |img| img["alt"] }).to eq([ "Tux's 2026 recap" ] * 2)
+    expect(page.css("main img").map { |img| [ img["alt"], img["loading"] ] }).to eq([ [ "Tux's 2026 recap", "lazy" ] ] * 2)
     expect(page.at_css("main a[href='/tuxnotfound']").text.squish).to eq("View Tux's stage →")
   end
 
