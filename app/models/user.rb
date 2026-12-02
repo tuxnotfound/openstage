@@ -2,6 +2,7 @@ class User < ApplicationRecord
   include Contacts
   include GithubToken
   include SignupRef
+  include Syncs
 
   USERNAME_CHANGE_COOLDOWN = 30.days
 
@@ -93,10 +94,6 @@ class User < ApplicationRecord
   def next_username_change_at
     return nil if can_change_username?
     username_changed_at + USERNAME_CHANGE_COOLDOWN
-  end
-
-  def last_synced_at(source:)
-    sync_logs.where(source: source, status: :success).maximum(:ran_at)
   end
 
   # Gates the owner-only surfaces (/_deploy_check, /admin).

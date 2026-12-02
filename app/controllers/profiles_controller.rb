@@ -48,7 +48,7 @@ class ProfilesController < ApplicationController
   # Only the owner, only until the first sync has written its log. The page
   # polls itself (see the view) so the history appears without a reload.
   def syncing?
-    current_user == @user && @user.sync_logs.where(source: :github).none? && @user.github_access_token.present?
+    current_user == @user && @user.awaiting_first_sync?
   end
 
   # A link posted from the year card's page (?ref=card) shows that card, in
