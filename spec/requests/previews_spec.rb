@@ -69,7 +69,7 @@ RSpec.describe "Previews", type: :request do
       expect([ claim.at_css("button").text.squish, claim.at_css("button")["class"] ]).to eq([ "Claim this stage", "os-btn h-[52px] px-6 text-[17px]" ])
       expect(claim.css("input[name=ref]").first["value"]).to eq("preview")
       expect(banner.text.squish).to include("Claim it and it stays live and updates as you push.",
-                                            "Free. Sign-in asks only for your email. Never posts to your X or other accounts.")
+                                            "Free. GitHub shows Openstage as a new app and shares only your email. Never posts to your X or other accounts.")
     end
 
     # The bar comes once the projects have scrolled past and goes when the
