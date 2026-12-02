@@ -1,13 +1,14 @@
 <%# A builder's year, in light or dark (YearCardHelper::THEMES): the
-    stage's chart of the year across the whole card, as a visitor sees it
-    with 12 months picked; each project's share of the year with those
+    stage's chart of the year along the card's bottom quarter, as a visitor
+    sees it with 12 months picked; each project's share of the year with those
     three named; who the builder is and the address of their stage; the
     name the year earns (YearCards::Persona), what it means and the count
     behind it; and up to four of its figures. %>
 <% t = year_card_theme(@theme) %>
 <% shares = @facts.shares %>
 <rect width="1200" height="630" fill="<%= t.ground %>"/>
-<% year_card_lines(@chart, theme: t, width: 1200, height: 630, top: 40).each do |line, color| %>
+<%# The bottom quarter: across the whole card it took the eye from the words. %>
+<% year_card_lines(@chart, theme: t, width: 1200, height: 630, top: 472.5).each do |line, color| %>
   <path d="<%= line %>" fill="none" stroke="<%= color %>" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
 <% end %>
 

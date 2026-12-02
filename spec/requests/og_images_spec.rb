@@ -238,6 +238,17 @@ RSpec.describe "Share cards", type: :request do
       expect(drawn.last).not_to include("side")
     end
 
+    it "draws the stage's chart of the year along the card's bottom quarter" do
+      commits("builder/app", days: 20, hour: 21)
+
+      get "/og/builder/year/2026"
+
+      lines = drawn.last.scan(/<path d="([^"]+)" fill="none" stroke="[^"]+" stroke-width="4.5"/).flatten
+      heights = lines.flat_map { |d| d.scan(/-?[\d.]+ (-?[\d.]+)/).flatten.map(&:to_f) }
+      expect(lines).to be_present
+      expect(heights).to all(be_between(472.5, 630))
+    end
+
     it "draws the year in the app's dark colours when asked" do
       commits("builder/app", days: 20, hour: 21)
 
