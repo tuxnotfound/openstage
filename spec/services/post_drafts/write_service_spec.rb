@@ -80,7 +80,14 @@ RSpec.describe PostDrafts::WriteService do
       expect(service.tap(&:call).errors.full_messages).to eq([ "No draft for shipnote. It has fewer than 3 new commits." ])
     end
 
-    it "refuses a fourth draft the same day, failures aside" do
+    it "refuses an eleventh draft the same day on Pro, saying the number only then" do
+      user.update!(pro: true)
+      create_list(:post_draft, 10, user: user, github_repo: repo)
+
+      expect(service.tap(&:call).errors.full_messages).to eq([ "You have used today's ten drafts." ])
+    end
+
+    it "refuses a fourth draft the same day on Free, failures aside" do
       create_list(:post_draft, 2, user: user, github_repo: repo)
       create(:post_draft, user: user, github_repo: repo, status: "declined")
       create(:post_draft, user: user, github_repo: repo, status: "failed")

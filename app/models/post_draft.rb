@@ -3,9 +3,10 @@
 # /admin, never shown to the builder), or nothing when the call failed. It
 # keeps what it read and the tokens it took; once posted, its entry.
 class PostDraft < ApplicationRecord
-  # A builder's drafts a day, Free and Pro alike. A draft that did not arrive
-  # does not count.
-  DAILY = 3
+  # A builder's drafts a day: three on Free, ten on Pro, for now (Pedro's word,
+  # 2026-12-02, to measure whether builders want them). Nothing shows the
+  # number until it is reached. A draft that did not arrive does not count.
+  DAILY = { free: 3, pro: 10 }.freeze
 
   belongs_to :user
   belongs_to :github_repo
@@ -14,6 +15,10 @@ class PostDraft < ApplicationRecord
   enum :status, { drafted: "drafted", declined: "declined", failed: "failed" }, validate: true
 
   validates :period_start, :period_end, :commits_count, presence: true
+
+  def self.daily_for(user)
+    DAILY.fetch(user.pro? ? :pro : :free)
+  end
 
   # What the model answered, a draft or a decline: the drafts a day counts.
   scope :answered, -> { where(status: %i[drafted declined]) }

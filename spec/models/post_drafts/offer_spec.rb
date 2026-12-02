@@ -106,13 +106,20 @@ RSpec.describe PostDrafts::Offer do
       create(:post_draft, user: user, github_repo: shipnote, status: status, created_at: at)
     end
 
-    it "is three a day, the day in the builder's zone, less the drafts and declines asked for" do
+    it "is three a day on Free, the day in the builder's zone, less the drafts and declines asked for" do
       # Now is 02:00 on 12-01 in Tokyo.
       drafted(now - 3.hours)                       # 23:00 on 11-30 in Tokyo: the day before
       drafted(now - 1.hour, status: "declined")    # 01:00 on 12-01: counted
       drafted(now - 30.minutes, status: "failed")  # did not arrive: not counted
 
       expect(offer.drafts_left).to eq(2)
+    end
+
+    it "is ten a day on Pro" do
+      user.update!(pro: true)
+      3.times { drafted(now - 10.minutes) }
+
+      expect(offer.drafts_left).to eq(7)
     end
 
     it "never goes under none" do

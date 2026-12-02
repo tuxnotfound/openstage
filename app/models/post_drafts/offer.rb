@@ -2,7 +2,8 @@ module PostDrafts
   # The projects a builder can ask a draft for now: each project on their
   # stage with three or more commits a stranger sees since the later of seven
   # days ago and the builder's last entry logged by hand on it, busiest first,
-  # then by name. And how many of the day's drafts are left.
+  # then by name. And how many of the day's drafts are left, three on Free
+  # and ten on Pro.
   #
   # The dashboard reads it on every visit, so it costs the same few queries
   # for 394 repos or a bot's 700 commits a day: a count by project for the
@@ -38,7 +39,7 @@ module PostDrafts
 
     # The day is the builder's own; a draft that did not arrive is not counted.
     def drafts_left
-      @drafts_left ||= [ PostDraft::DAILY - @user.post_drafts.answered.where(created_at: @now.in_time_zone(@user.zone).beginning_of_day..).count, 0 ].max
+      @drafts_left ||= [ PostDraft.daily_for(@user) - @user.post_drafts.answered.where(created_at: @now.in_time_zone(@user.zone).beginning_of_day..).count, 0 ].max
     end
 
     private

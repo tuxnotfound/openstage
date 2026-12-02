@@ -59,11 +59,15 @@ RSpec.describe "Drafted posts", type: :request do
         expect(flash[:alert]).to eq("The draft did not arrive. Try again in a minute.")
       end
 
-      it "says the day's drafts are used" do
+      it "says the day's drafts are used: three on Free, ten on Pro" do
         create_list(:post_draft, 3, user: user, github_repo: repo)
         post post_drafts_path, params: { github_repo_id: repo.id }
-
         expect(flash[:alert]).to eq("You have used today's three drafts.")
+
+        user.update!(pro: true)
+        create_list(:post_draft, 7, user: user, github_repo: repo)
+        post post_drafts_path, params: { github_repo_id: repo.id }
+        expect(flash[:alert]).to eq("You have used today's ten drafts.")
         expect(a_request(:post, url)).not_to have_been_made
       end
     end

@@ -8,6 +8,7 @@ module PostDrafts
     PROMPT = Rails.root.join("config/prompts/post_draft.md")
     DECLINE = /\ANO_POST\b[\s:.-]*/
     FAILED = "The draft did not arrive. Try again in a minute.".freeze
+    NUMBERS = { 3 => "three", 10 => "ten" }.freeze
 
     attr_accessor :user, :repo
     attr_reader :draft
@@ -40,8 +41,10 @@ module PostDrafts
       errors.add(:base, "No draft for #{repo.name}. It has fewer than #{Offer::LEAST} new commits.") unless offer.row_for(repo)
     end
 
+    # The day's number shows only here, once it is reached.
     def drafts_left
-      errors.add(:base, "You have used today's three drafts.") unless offer.drafts_left.positive?
+      daily = PostDraft.daily_for(user)
+      errors.add(:base, "You have used today's #{NUMBERS.fetch(daily, daily.to_s)} drafts.") unless offer.drafts_left.positive?
     end
 
     def offer
