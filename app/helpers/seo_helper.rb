@@ -42,7 +42,7 @@ module SeoHelper
 
   # A share card's address (OgImagesController). X and others keep the image
   # they fetched for an address; a new version makes them fetch the new look.
-  SHARE_CARD_VERSION = 4
+  SHARE_CARD_VERSION = 5
 
   def share_card(url)
     "#{url}#{url.include?('?') ? '&' : '?'}v=#{SHARE_CARD_VERSION}"
