@@ -17,9 +17,11 @@ Rails.application.routes.draw do
 
   # Dashboard
   get "/dashboard", to: "dashboard#index"
-  # A builder's year card, dark and light, to download or post on X. The
-  # owner's alone until it launches (YearCardsController).
-  get "/dashboard/year-card", to: "year_cards#show", as: :year_card
+  # A builder's recap of their year, dark and light, to download or post on
+  # X (YearCardsController).
+  get "/dashboard/recap", to: "year_cards#show", as: :year_card
+  # The recap's page for a visitor, in its season (RecapsController).
+  get "/recap", to: "recaps#show", as: :recap
   # Set up site visits: a project, its website, the line to paste and its
   # first visit, on one page that every "Set up site visits" leads to.
   resource :site_visits_setup, only: [ :show, :update ], path: "dashboard/site-visits"
@@ -36,9 +38,8 @@ Rails.application.routes.draw do
   post "/admin/test_weekly_email", to: "admin#test_weekly_email", as: :admin_test_weekly_email
 
   # The week card and the recap picker are gone; their links in weekly emails
-  # already sent open the dashboard.
+  # already sent open the dashboard (/recap does it out of its season).
   get "/week(/*rest)", to: redirect("/dashboard")
-  get "/recap", to: redirect("/dashboard")
 
   # Analytics (Pro)
   get "/analytics", to: "analytics#index", as: :analytics

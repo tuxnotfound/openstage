@@ -59,8 +59,27 @@
     stacks. While previews are off, the sign-in leads, as before the token. %>
 <% sign_in_asks = "Asks only for your email. Your public repos show up on your stage, and you can hide any of them. Private ones only if you add them. Never posts to your X or other accounts." %>
 <% previewing = !user_signed_in? && previews_on? %>
-<section class="os-panel p-6 sm:p-[52px]">
-  <div class="grid lg:grid-cols-2 lg:grid-rows-[auto_auto_1fr] lg:gap-x-9">
+<%# In the recap's season, on a wide screen, the hero turns between
+    two slides of one shape, the recap first, every 7 seconds
+    (rotate_controller): it holds while the pointer or focus is on it, and a
+    dot shows its slide and stops it. On a phone the slides stack taller
+    than the screen and differ by 400 px, so the stage's slide stays alone
+    and the recap is in the menu. A preview that found no one answers with
+    the stage's slide alone. %>
+<% recap = @demo_user && YearCards::Year.season?(Date.current) && @missing.blank? %>
+<% slide = "lg:col-start-1 lg:row-start-1 transition-opacity duration-700 motion-reduce:transition-none" %>
+<section class="os-panel p-6 sm:p-[52px]"
+         <%= tag.attributes(data: { controller: "rotate", rotate_interval_value: 7000, rotate_media_value: "(min-width: 64rem)",
+                                    rotate_hidden_class: "lg:opacity-0 lg:pointer-events-none",
+                                    action: "mouseenter->rotate#hold mouseleave->rotate#release focusin->rotate#hold focusout->rotate#release" }) if recap %>>
+  <div class="<%= "lg:grid" if recap %>">
+  <% if recap %>
+    <div class="<%= slide %> self-center max-lg:hidden" data-rotate-target="item">
+      <%= render "recaps/pitch", user: @demo_user, year: YearCards::Year.shown_on(Date.current), heading: :h2 %>
+    </div>
+  <% end %>
+  <div class="grid lg:grid-cols-2 lg:grid-rows-[auto_auto_1fr] lg:gap-x-9 <%= "#{slide} lg:opacity-0 lg:pointer-events-none" if recap %>"
+       <%= tag.attributes(data: { rotate_target: "item" }) if recap %>>
     <div class="lg:col-start-1 lg:row-start-1 lg:self-end">
       <span class="os-tag">For indie and side-project builders</span>
       <h1 class="os-h1 mt-4.5"><%= safe_join(HomeHelper::TAGLINE, tag.br) %></h1>
@@ -88,6 +107,16 @@
                               class: "mt-9 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:grid lg:grid-rows-subgrid" %>
     <% end %>
   </div>
+  </div>
+  <% if recap %>
+    <div class="mt-7 flex justify-center gap-2 max-lg:hidden">
+      <% [ "#{YearCards::Year.shown_on(Date.current)} recap", "Openstage" ].each_with_index do |name, i| %>
+        <button type="button" aria-label="Show <%= name %>" aria-current="<%= i.zero? %>" data-rotate-target="dot"
+                data-action="rotate#pick" data-rotate-index-param="<%= i %>"
+                class="h-2 w-2 cursor-pointer rounded-full bg-line transition-all hover:bg-ink-3 aria-[current=true]:w-6 aria-[current=true]:bg-ink-2"></button>
+      <% end %>
+    </div>
+  <% end %>
 </section>
 
 <%= render "home/lately", entries: @lately if @lately.any? %>

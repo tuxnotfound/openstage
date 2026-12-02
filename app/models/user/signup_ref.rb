@@ -14,13 +14,14 @@ class User
   # repository on GitHub (its README). "project" is the button at the foot
   # of a builder's project page. "preview" is the claim on a stage previewed
   # before sign-in (PreviewsController). "card" is the link a builder posts
-  # from their year card's page (YearCardsController).
+  # from their year card's page (YearCardsController). "recap" is the button
+  # that makes one, on the landing and /recap (recaps/_pitch).
   module SignupRef
     extend ActiveSupport::Concern
 
     REFS = %w[recap badge footer feed claim bio launch peerlist producthunt
               devhunt saashub alternativeto digest reddit x buildinpublic github
-              project preview card].freeze
+              project preview card recap].freeze
     DEFAULT_REF = "direct".freeze
 
     class_methods do

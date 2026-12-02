@@ -24,8 +24,13 @@ class UsernamesController < ApplicationController
       session[:user_id] = user.id
       GithubSyncJob.perform_later(user.id)
       # The page is the product. A new builder lands on their own profile and
-      # watches it fill, not on a dashboard of controls.
-      redirect_to profile_path(user.username), notice: "Welcome to Openstage, #{user.display_name}! This is your stage."
+      # watches it fill, not on a dashboard of controls, unless the button
+      # they signed up with named a page (SignIns::KeepReturnService).
+      if (page = session.delete(:return_to))
+        redirect_to page, notice: "Welcome to Openstage, #{user.display_name}!"
+      else
+        redirect_to profile_path(user.username), notice: "Welcome to Openstage, #{user.display_name}! This is your stage."
+      end
     else
       @proposed_username = params[:username]
       flash.now[:alert] = user.errors.full_messages.to_sentence

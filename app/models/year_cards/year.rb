@@ -33,6 +33,12 @@ module YearCards
       today.month == 1 ? today.year - 1 : today.year
     end
 
+    # Whether the recap is offered on `today`, December 1 to January 31: the
+    # header's link, the landing's slide and /recap.
+    def self.season?(today)
+      today.month.in?([ 12, 1 ])
+    end
+
     def commits
       days.values.sum
     end

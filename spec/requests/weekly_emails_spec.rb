@@ -45,6 +45,7 @@ RSpec.describe "Weekly email", type: :request do
   end
 
   it "sends links to the old recap picker and week card, from emails already sent, to the dashboard" do
+    travel_to Time.utc(2026, 10, 15, 12) # out of the recap's season (RecapsController)
     [ "/recap?from=weekly", "/week?from=weekly", "/week/2026-W43" ].each do |path|
       get path
 

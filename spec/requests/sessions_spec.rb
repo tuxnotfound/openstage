@@ -26,6 +26,20 @@ RSpec.describe "Sessions", type: :request do
       end
     end
 
+    context "when the sign-in started from a button that names a page" do
+      let!(:user) { create(:user) }
+
+      it "lands there, and never on an address a link gave" do
+        post "/auth/github", params: { then: "recap" }
+        sign_in_as(user)
+        expect(response).to redirect_to("/dashboard/recap")
+
+        post "/auth/github", params: { then: "https://evil.example/" }
+        sign_in_as(user)
+        expect(response).to redirect_to(dashboard_path)
+      end
+    end
+
     # Settings promises 30 days to come back after deleting the account.
     context "when the account was deleted" do
       let!(:user) { create(:user, deleted_at: 3.days.ago) }

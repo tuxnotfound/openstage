@@ -48,6 +48,17 @@ RSpec.describe "Usernames", type: :request do
         expect(response.body).to include('http-equiv="refresh"')
       end
 
+      it "lands a builder who signed up from the recap's button on their recap, tagged recap" do
+        reset!
+        post "/auth/github", params: { ref: "recap", then: "recap" }
+        get "/auth/github/callback"
+
+        post claim_username_path, params: { username: "mynewhandle" }
+
+        expect(response).to redirect_to("/dashboard/recap")
+        expect(User.find_by(username: "mynewhandle").signup_ref).to eq("recap")
+      end
+
       it "stops saying syncing once the first sync has logged, and shows the honest thin state" do
         post claim_username_path, params: { username: "mynewhandle" }
         User.find_by(username: "mynewhandle").sync_logs.create!(source: "github", status: "success", ran_at: Time.current)

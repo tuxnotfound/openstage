@@ -1,12 +1,15 @@
-# A builder's year card, dark and light, each to download or post on X. The
-# owner's alone until it launches, as /admin is; the owner opens any
-# builder's with ?username=. The year is the one the card shows today
-# (YearCards::Year.shown_on): this year, or last year in January.
+# A builder's recap of their year, dark and light, each to download or post
+# on X. Every signed-in builder's own since the launch on 2026-12-02; the
+# owner opens any builder's with ?username=. The year is the one the recap
+# shows today (YearCards::Year.shown_on): this year, or last year in
+# January. While a new builder's first sync runs, the page says so and
+# refreshes, rather than saying the year earns no recap.
 class YearCardsController < ApplicationController
-  before_action :require_owner
+  before_action :require_authentication
 
   def show
-    @user = params[:username].present? ? User.active.with_username(params[:username]).take! : current_user
+    @user = other_builder || current_user
+    @syncing = @user.awaiting_first_sync?
     @year = YearCards::Year.shown_on(Time.current.in_time_zone(@user.zone).to_date)
     @card = YearCards::GatherService.new(user: @user, year: @year)
     @card.call
@@ -14,7 +17,7 @@ class YearCardsController < ApplicationController
 
   private
 
-  def require_owner
-    head :not_found unless current_user&.owner?
+  def other_builder
+    User.active.with_username(params[:username]).take! if params[:username].present? && current_user.owner?
   end
 end

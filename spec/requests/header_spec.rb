@@ -23,6 +23,7 @@ RSpec.describe "The header", type: :request do
   end
 
   it "keeps the logo and the button on a phone, and folds the links and the theme into a menu beside them" do
+    travel_to Time.utc(2026, 10, 15, 12) # out of the recap's season
     get "/"
 
     expect(header.at_css("nav")["class"]).to include("max-sm:hidden")
@@ -60,6 +61,43 @@ RSpec.describe "The header", type: :request do
 
       expect(response).to have_http_status(:ok), path
       expect(header["class"]).to eq("os-wide"), path
+    end
+  end
+
+  describe "the recap, December 1 to January 31" do
+    def stars(node)
+      node.css("svg.os-twinkle").map { |star| star["class"][/os-project-\d/] }
+    end
+
+    it "leads a visitor's links and the phone's menu with it, starred, and stars the closed menu" do
+      travel_to Time.utc(2026, 12, 2, 12)
+      get "/"
+
+      link = header.at_css("nav a")
+      expect([ link.text.squish, link["href"], stars(link) ]).to eq([ "2026 recap", "/recap", %w[os-project-1 os-project-2 os-project-3] ])
+      menu = header.at_css("details[data-phone-menu]")
+      expect(menu.css("nav a").map(&:text).map(&:squish)).to eq([ "2026 recap", "Feed", "Pricing", "Blog" ])
+      expect(stars(menu.at_css("summary"))).to eq(%w[os-project-1])
+    end
+
+    it "names last year's in January, and is gone from February" do
+      travel_to Time.utc(2027, 1, 31, 12)
+      get "/"
+      expect(header.at_css("nav a").text.squish).to eq("2026 recap")
+
+      travel_to Time.utc(2027, 2, 1, 12)
+      get "/"
+      expect(header.text).not_to include("recap")
+      expect(header.css("svg.os-twinkle")).to be_empty
+    end
+
+    it "gives a builder signed in their own, after their stage" do
+      travel_to Time.utc(2026, 12, 2, 12)
+      sign_in_as(create(:user, username: "builder"))
+      get "/feed"
+
+      expect(header.css("nav a").map(&:text).map(&:squish)).to eq([ "Dashboard", "Your stage ↗", "2026 recap", "Feed", "Analytics", "Settings" ])
+      expect(header.at_css("nav a[href='/dashboard/recap']")).to be_present
     end
   end
 

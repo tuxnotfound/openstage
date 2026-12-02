@@ -1,10 +1,12 @@
 <% own = @user == current_user %>
-<% content_for :title, "#{own ? "Your" : "@#{@user.username}'s"} #{@year} card" %>
+<% content_for :title, "#{own ? "Your" : "@#{@user.username}'s"} #{@year} recap" %>
 <% content_for :main_class, "os-wrap os-stack pt-1.5" %>
 
-<h1 class="os-h2 text-[30px]"><%= own ? "Your" : "@#{@user.username}'s" %> <%= @year %> card</h1>
+<h1 class="os-h2 text-[30px]"><%= own ? "Your" : "@#{@user.username}'s" %> <%= @year %> recap</h1>
 
-<% if @card.persona %>
+<% if @syncing %>
+  <%= render "application/syncing" %>
+<% elsif @card.persona %>
   <div class="grid gap-4 lg:grid-cols-2">
     <% [ [ "dark", "Dark" ], [ "light", "Light" ] ].each do |theme, name| %>
       <% image = og_year_path(@user.username, @year, theme: ("dark" if theme == "dark")) %>
@@ -19,5 +21,5 @@
     <% end %>
   </div>
 <% else %>
-  <p class="os-sm os-muted">No card for <%= @year %> yet. A year earns one with 20 commits visitors can see, 4 things shipped or 4 published.</p>
+  <p class="os-sm os-muted">No recap for <%= @year %> yet. A year earns one with 20 commits visitors can see, 4 things shipped or 4 published.</p>
 <% end %>

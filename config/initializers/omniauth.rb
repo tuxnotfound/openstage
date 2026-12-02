@@ -29,8 +29,9 @@ OmniAuth.config.allowed_request_methods = [ :post ]
 # runs first: nothing else sees it, since the sign-in answers before any
 # controller. The button's own tag (ref) rides in the form.
 OmniAuth.config.before_request_phase = lambda do |env|
-  SignIns::CountStartService.new(session: env["rack.session"], user_agent: env["HTTP_USER_AGENT"],
-                                 ref: Rack::Request.new(env).params["ref"]).call
+  params = Rack::Request.new(env).params
+  SignIns::CountStartService.new(session: env["rack.session"], user_agent: env["HTTP_USER_AGENT"], ref: params["ref"]).call
+  SignIns::KeepReturnService.new(session: env["rack.session"], to: params["then"]).call
 end
 OmniAuth.config.silence_get_warning = true
 
