@@ -14,6 +14,9 @@ module YearCards
     Run = Data.define(:days, :first, :last, :after)
     # rank: the project's colour (ProgressChart::Palette); nil past it.
     Share = Data.define(:name, :rank, :commits)
+    # The busiest of something, by commits: a day, a month (its first day),
+    # an hour (0 to 23) or a day of the week (0 for Sunday).
+    Peak = Data.define(:at, :commits)
 
     attr_reader :year, :days, :hours, :active_days, :launches, :posts, :shares
 
@@ -64,7 +67,40 @@ module YearCards
       Run.new(days: (back - before - 1).to_i, first: before + 1, last: back - 1, after: days.sum { |date, n| date >= back ? n : 0 })
     end
 
+    # The recap page's records (year_cards/_highlights); each nil without
+    # commits. A tie goes to the earliest.
+    def best_day
+      peak(days)
+    end
+
+    def best_month
+      peak(sum_by(&:beginning_of_month))
+    end
+
+    def peak_hour
+      peak(hours)
+    end
+
+    def best_weekday
+      peak(weekdays)
+    end
+
+    # {day of the week => commits}, 0 for Sunday.
+    def weekdays
+      sum_by(&:wday)
+    end
+
     private
+
+    def peak(counts)
+      at, commits = counts.select { |_at, n| n.positive? }.min_by { |at, n| [ -n, at ] }
+      Peak.new(at: at, commits: commits) if at
+    end
+
+    # The commits of each day, summed by what the block reads of its date.
+    def sum_by(&key)
+      days.each_with_object(Hash.new(0)) { |(date, count), sums| sums[key.call(date)] += count }
+    end
 
     def runs
       days.keys.sort.slice_when { |a, b| b != a + 1 }.to_a

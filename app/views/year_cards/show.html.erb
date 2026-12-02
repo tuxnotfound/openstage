@@ -2,11 +2,21 @@
 <% content_for :title, "#{own ? "Your" : "@#{@user.username}'s"} #{@year} recap" %>
 <% content_for :main_class, "os-wrap os-stack pt-1.5" %>
 
-<h1 class="os-h2 text-[30px]"><%= own ? "Your" : "@#{@user.username}'s" %> <%= @year %> recap</h1>
+<% if @syncing || !@card.persona %>
+  <h1 class="os-h2 text-[30px]"><%= own ? "Your" : "@#{@user.username}'s" %> <%= @year %> recap</h1>
+<% end %>
 
 <% if @syncing %>
   <%= render "application/syncing" %>
 <% elsif @card.persona %>
+  <%# A year in review first, then its pictures to download or post. %>
+  <% facts = @card.facts %>
+  <div>
+    <h1 class="os-h1 text-[clamp(34px,5vw,52px)]">Here's <%= own ? "your" : "@#{@user.username}'s" %> <%= sprinkled(@year.to_s, stars: RecapHelper::HEADLINE_SPRINKLES) %></h1>
+    <p class="os-p mt-2 text-lg"><%= recap_lead(facts) %></p>
+  </div>
+  <%= render "year_cards/highlights", card: @card, numbers: @numbers %>
+  <h2 class="os-h2 mt-4">Share your recap</h2>
   <div class="grid gap-4 lg:grid-cols-2">
     <% [ [ "dark", "Dark" ], [ "light", "Light" ] ].each do |theme, name| %>
       <% image = og_year_path(@user.username, @year, theme: ("dark" if theme == "dark")) %>

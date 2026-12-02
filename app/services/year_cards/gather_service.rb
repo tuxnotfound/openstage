@@ -10,7 +10,9 @@ module YearCards
     # year: the calendar year, up to the one running in the builder's zone.
     attr_accessor :user, :year
     # facts: a Year. persona: a Persona. avatar: image bytes, or nil.
-    attr_reader :facts, :persona, :avatar
+    # shipped: what the year shipped that the stage lists
+    # (Progress::TallyService::Item), oldest first.
+    attr_reader :facts, :persona, :avatar, :shipped
 
     validates :user, presence: true
     validates :year, numericality: { only_integer: true, greater_than_or_equal_to: FIRST_YEAR }
@@ -35,6 +37,7 @@ module YearCards
       return unless absorb_errors(tally)
 
       @facts = facts_of(tally)
+      @shipped = tally.items.select(&:shipped?)
       @persona = Persona.of(facts)
       return errors.add(:year, "has nothing to name") unless persona
 
