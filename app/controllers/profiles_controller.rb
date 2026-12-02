@@ -3,7 +3,7 @@ class ProfilesController < ApplicationController
   include RefusesFilterCrawls
 
   def show
-    @user = User.active.find_by(username: params[:username])
+    @user = User.active.with_username(params[:username]).take
     unless @user
       return head(:not_found) unless request.format.html?
 

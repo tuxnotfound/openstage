@@ -6,7 +6,7 @@ class YearCardsController < ApplicationController
   before_action :require_owner
 
   def show
-    @user = params[:username].present? ? User.active.find_by!(username: params[:username]) : current_user
+    @user = params[:username].present? ? User.active.with_username(params[:username]).take! : current_user
     @year = YearCards::Year.shown_on(Time.current.in_time_zone(@user.zone).to_date)
     @card = YearCards::GatherService.new(user: @user, year: @year)
     @card.call

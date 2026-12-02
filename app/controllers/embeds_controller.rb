@@ -2,7 +2,7 @@ class EmbedsController < ApplicationController
   skip_forgery_protection only: :show
 
   def preview
-    user = User.active.find_by(username: params[:username])
+    user = User.active.with_username(params[:username]).take
     return head :not_found unless user
 
     @script_src = profile_embed_url(user.username)
@@ -10,7 +10,7 @@ class EmbedsController < ApplicationController
   end
 
   def show
-    user = User.active.find_by(username: params[:username])
+    user = User.active.with_username(params[:username]).take
     return head :not_found unless user
 
     track_impression(user)

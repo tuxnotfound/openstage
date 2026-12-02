@@ -6,7 +6,7 @@ class ProjectPagesController < ApplicationController
   include RefusesFilterCrawls
 
   def show
-    @user = User.active.find_by(username: params[:username])
+    @user = User.active.with_username(params[:username]).take
     return render_not_found unless @user
 
     @hidden_repo = hidden_repo

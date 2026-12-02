@@ -10,6 +10,14 @@ RSpec.describe "Profiles", type: :request do
         expect(response).to have_http_status(:success)
       end
 
+      it "opens from a link in another case, naming the stage in its own case for search" do
+        user.update!(username: "TestUser")
+        get "/testuser"
+
+        expect(response).to have_http_status(:success)
+        expect(response.body).to include(%(<link rel="canonical" href="http://www.example.com/TestUser">))
+      end
+
       it "stays out of search until the builder has a public entry" do
         create(:entry, user: user, source: "manual", entry_type: "note", visibility: :private_entry)
         get "/testuser"

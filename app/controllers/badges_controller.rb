@@ -1,6 +1,6 @@
 class BadgesController < ApplicationController
   def show
-    user = User.active.find_by(username: params[:username])
+    user = User.active.with_username(params[:username]).take
     return head :not_found unless user
 
     track_impression(user)

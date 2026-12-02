@@ -17,7 +17,7 @@ module Api
     SITE_FRESHNESS = 5.minutes
 
     def show
-      user = User.active.find_by(username: params[:username])
+      user = User.active.with_username(params[:username]).take
       return head(:not_found) unless user
 
       reveal = hidden_repo(user)

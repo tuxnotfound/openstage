@@ -55,11 +55,11 @@ RSpec.describe "A builder's year card page", type: :request do
     expect(links).to be_empty
   end
 
-  it "lets the owner open another builder's card" do
+  it "lets the owner open another builder's card, the name in any case" do
     year_of(builder, commits: 20)
     sign_in_as(owner)
 
-    get "/dashboard/year-card?username=builder"
+    get "/dashboard/year-card?username=BUILDER"
 
     expect(Nokogiri::HTML(response.body).at("main h1").text).to eq("@builder's 2026 card")
     expect(links).to include("/og/builder/year/2026?theme=dark")

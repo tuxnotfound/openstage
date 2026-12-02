@@ -68,6 +68,16 @@ RSpec.describe User, type: :model do
     end
   end
 
+  describe ".with_username" do
+    it "finds the builder a link names in any case" do
+      user = create(:user, username: "ZacxDev")
+
+      expect(described_class.with_username("zacxdev")).to eq([ user ])
+      expect(described_class.with_username("ZACXDEV")).to eq([ user ])
+      expect(described_class.with_username("zacx")).to be_empty
+    end
+  end
+
   describe "#can_change_username?" do
     it "returns true when username has never been changed" do
       user = build(:user, username_changed_at: nil)

@@ -43,7 +43,7 @@ class OgImagesController < ApplicationController
   # None for a year with no name (YearCards::GatherService). Light unless
   # ?theme=dark.
   def year
-    @user = User.active.find_by(username: params[:username])
+    @user = User.active.with_username(params[:username]).take
     service = YearCards::GatherService.new(user: @user, year: params[:year].to_i)
     return head :not_found unless service.call
 
@@ -56,7 +56,7 @@ class OgImagesController < ApplicationController
 
   # False for a builder or project with no page to show.
   def gather_card(slug:)
-    @user = User.active.find_by(username: params[:username])
+    @user = User.active.with_username(params[:username]).take
     service = ShareCards::GatherService.new(user: @user, slug: slug)
     return false unless service.call
 

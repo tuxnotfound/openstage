@@ -47,6 +47,9 @@ class User < ApplicationRecord
   scope :counted, -> { active.where(internal: false) }
   # The member a GitHub login belongs to; GitHub ignores a login's case.
   scope :with_github_login, ->(login) { where("LOWER(users.github_username) = ?", login.to_s.downcase) }
+  # The builder a link names, in whatever case it was typed: a username is
+  # unique whatever its case, as a GitHub login is (index_users_on_lower_username).
+  scope :with_username, ->(username) { where("LOWER(users.username) = ?", username.to_s.downcase) }
 
   normalizes :time_zone, with: ->(zone) { ActiveSupport::TimeZone[zone.to_s] ? zone.to_s : nil }
 
