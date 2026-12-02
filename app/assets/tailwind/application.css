@@ -377,21 +377,16 @@
   .dt-send { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
 
   /* Drafted posts (DRAFTED_POSTS_BUILD.md): the sketch's stylesheet
-     (revamp/drafted-posts/tools/sketch.css), its numbers as drawn. Draft a post
-     sits before Post entry, at its size (Pedro's word, 2026-12-02); its list
+     (revamp/drafted-posts/tools/sketch.css), its numbers as drawn. Draft an
+     entry sits before Post entry, at its size, and a draft's note, Clear and
+     Draft again stand in the same row (Pedro's word, 2026-12-02); its list
      opens under it. */
-  .dt-box-side { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 14px; min-width: 0; }
   .dt-draft { position: relative; display: inline-flex; }
   .dt-draft > summary { list-style: none; }
   .dt-draft > summary::-webkit-details-marker { display: none; }
   .dt-draft > summary svg { width: 11px; height: 11px; margin-left: -3px; }
   .dt-acts > [aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
   .dt-draft[open] > summary { border-color: var(--color-ink-3); }
-  /* The head's buttons, small enough to leave the folded box its height. */
-  .dt-ask { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 30px; padding: 0 12px;
-    border: 1.5px solid var(--color-line); border-radius: 9px; background: transparent; color: var(--color-ink);
-    font: inherit; font-size: 13.5px; font-weight: 700; text-decoration: none; white-space: nowrap; cursor: pointer; }
-  .dt-ask:hover { border-color: var(--color-ink-3); }
   /* A long project name keeps its row: one line, cut short, and the list no wider than the screen. */
   .dt-draft-list { position: absolute; z-index: 6; top: calc(100% + 6px); right: 0; display: grid; min-width: 260px; max-width: calc(100vw - 64px); max-height: 300px; overflow-y: auto;
     padding: 5px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-surface);
@@ -405,8 +400,8 @@
   /* The row pressed, while its draft is made. */
   .dt-draft-list button:disabled { background: var(--color-fill); color: var(--color-ink-3); cursor: default; }
   .dt-acts { display: inline-flex; gap: 8px; }
-  /* Draft again is a form's button (button_to); it lines up with Clear as if it stood in the row itself. */
-  .dt-acts > form { display: contents; }
+  /* Under the note, when the row is too narrow for both, the buttons keep to the right. */
+  .dt-send > .dt-acts { margin-left: auto; }
   /* A draft in the box: the post takes the left column, tall enough to show 280 characters at every width. */
   .dt-form.draft.open .dt-area { grid-row: 2 / 5; min-height: 132px; }
   @media (max-width: 900px) {
@@ -419,15 +414,12 @@
     .dt-form .dt-draft > summary { flex: 1; margin-inline: -20px; }
   }
   @media (max-width: 720px) {
-    .dt-box-side { justify-content: flex-start; }
     .dt-draft-list { right: auto; left: 0; }
   }
   @media (max-width: 520px) {
     .dt-form.draft.open .dt-area { min-height: 284px; }
-  }
-  /* Wide, the head's buttons sit in the sentence's line, so the folded box keeps today's height. */
-  @media (min-width: 901px) {
-    .dt-box-side .dt-ask { margin-block: -4px; }
+    /* On a phone, two buttons a row. */
+    .dt-form .dt-acts > * { flex-basis: calc(50% - 4px); }
   }
 
   /* Go Pro, on Free: one line. */

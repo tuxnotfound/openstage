@@ -1,5 +1,5 @@
 # Asks for a draft of a post about one of the builder's projects, from the
-# entry box's Draft a post or Draft again. A draft comes back in the box; a
+# entry box's Draft an entry or Draft again. A draft comes back in the box; a
 # decline or a refusal comes back as a message.
 class PostDraftsController < ApplicationController
   before_action :require_authentication

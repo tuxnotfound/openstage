@@ -1,6 +1,8 @@
 <%# The draft's form, open as the page comes: one field, the post, where the
     box has a line and a detail; Shipped, its project and now filled in.
-    Post entry puts it on the stage. Post to X does the same in a tab of its
+    Under it, what wrote it, from what, and whose it becomes; then Clear,
+    which leaves it, and Draft again, the same ask, where Draft an entry
+    stands (Pedro's word, 2026-12-02). Post entry puts it on the stage. Post to X does the same in a tab of its
     own, which goes on to X's compose box; the tab left behind loads the
     dashboard again when the builder comes back to it (composer controller). %>
 <%= form_with url: post_draft_entry_path(draft), scope: :entry, class: "dt-form draft open", data: { composer_target: "form" } do |f| %>
@@ -11,8 +13,13 @@
         aria: { label: "Project / repo (optional)" }, class: "os-field dt-repo" %>
   <%= f.datetime_local_field :occurred_at, value: Time.current.strftime("%Y-%m-%dT%H:%M"), aria: { label: "When" }, class: "os-field dt-when" %>
   <div class="dt-send">
-    <span class="os-xs os-muted">Shows on your stage and on its project's page.</span>
+    <p class="dt-week">
+      <span class="t">Draft</span>
+      <span>AI wrote this from <b><%= pluralize(draft.commits_count, "commit") %></b> to <%= draft.github_repo.name %>. Read it before it goes out under your name.</span>
+    </p>
     <span class="dt-acts">
+      <%= link_to "Clear", dashboard_path, class: "os-btn2" %>
+      <button type="submit" form="draft-ask" name="github_repo_id" value="<%= draft.github_repo_id %>" class="os-btn2" data-turbo-submits-with="Drafting…">Draft again</button>
       <%= f.submit "Post entry", class: "os-btn2" %>
       <button type="submit" name="to_x" value="1" class="os-btn" formtarget="_blank" data-turbo="false" data-action="composer#sent">Post to X</button>
     </span>
