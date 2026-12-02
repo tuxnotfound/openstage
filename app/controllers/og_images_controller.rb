@@ -47,7 +47,7 @@ class OgImagesController < ApplicationController
     service = YearCards::GatherService.new(user: @user, year: params[:year].to_i)
     return head :not_found unless service.call
 
-    @facts, @persona, @avatar = service.facts, service.persona, service.avatar
+    @facts, @persona, @avatar, @chart = service.facts, service.persona, service.avatar, service.chart
     @theme = params[:theme] == "dark" ? :dark : :light
     send_card "year"
   end

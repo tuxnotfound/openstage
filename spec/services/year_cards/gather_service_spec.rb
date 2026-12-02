@@ -10,32 +10,23 @@ RSpec.describe YearCards::GatherService do
     20.times { |i| create(:entry, user: user, repo_name: "builder/app", occurred_at: lisbon.local(2026, 3, 1 + i, 21)) }
   end
 
-  # The chart starts at the week of the first commit, February 23, as the
-  # stage's does; up to the week of November 23 that is 40 weeks.
-  def gather
+  it "draws the stage's 12-month chart in December, commits alone" do
+    travel_to lisbon.local(2026, 12, 2, 12)
+    stage = Progress::ChartService.new(user: user, range: "12m", show: %w[commits])
+    stage.call
     service = described_class.new(user: user, year: 2026)
+
     expect(service.call).to be(true)
-    service.facts
+    expect(service.chart.paths).to be_present
+    expect(service.chart.paths).to eq(stage.chart.paths)
   end
 
-  it "counts the running week's commits in the year but leaves the week off the chart" do
-    travel_to lisbon.local(2026, 12, 1, 12)
-    3.times { |i| create(:entry, user: user, repo_name: "builder/app", occurred_at: lisbon.local(2026, 11, 30, 9 + i)) }
+  it "keeps drawing its year, by month, once the next one begins" do
+    travel_to lisbon.local(2027, 1, 15, 12)
+    service = described_class.new(user: user, year: 2026)
 
-    facts = gather
-
-    expect(facts.commits).to eq(23)
-    expect(facts.shares.first.weeks.sum).to eq(20)
-    expect(facts.shares.first.weeks.size).to eq(40)
-  end
-
-  it "keeps a week on the chart from its Sunday, when it is whole" do
-    travel_to lisbon.local(2026, 11, 29, 12)
-    create(:entry, user: user, repo_name: "builder/app", occurred_at: lisbon.local(2026, 11, 29, 9))
-
-    weeks = gather.shares.first.weeks
-
-    expect(weeks.size).to eq(40)
-    expect(weeks.last).to eq(1)
+    expect(service.call).to be(true)
+    buckets = service.chart.window.buckets
+    expect([ buckets.first.first, buckets.last.last, buckets.size ]).to eq([ Date.new(2026, 3, 1), Date.new(2026, 12, 31), 10 ])
   end
 end

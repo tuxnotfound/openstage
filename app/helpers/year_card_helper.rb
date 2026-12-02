@@ -4,12 +4,12 @@ module YearCardHelper
   # The card's colours: the app's tokens and project palette in each mode
   # (application.css, ProgressChart::Palette). A year card is drawn in
   # either, the builder's pick; the other share cards stay light.
-  Theme = Data.define(:ground, :ink, :ink_2, :ink_3, :line, :accent, :projects, :wash)
+  Theme = Data.define(:ground, :ink, :ink_2, :ink_3, :line, :accent, :projects)
   THEMES = {
     light: Theme.new(ground: "#FFFFFF", ink: "#0E0F12", ink_2: "#43464D", ink_3: "#666A73", line: "#E2E4E8",
-                     accent: "#006B72", projects: ProgressChart::Palette::PROJECT_COLORS[:light], wash: 0.2),
+                     accent: "#006B72", projects: ProgressChart::Palette::PROJECT_COLORS[:light]),
     dark: Theme.new(ground: "#0E0F12", ink: "#F3F4F6", ink_2: "#C5C8CE", ink_3: "#9499A2", line: "#2A2E35",
-                    accent: "#45C9D1", projects: ProgressChart::Palette::PROJECT_COLORS[:dark], wash: 0.3)
+                    accent: "#45C9D1", projects: ProgressChart::Palette::PROJECT_COLORS[:dark])
   }.freeze
 
   def year_card_theme(name)
@@ -84,42 +84,25 @@ module YearCardHelper
     theme.projects[share.rank] if share.rank
   end
 
-  # How far a week's commits spread on the card's chart, in weeks: the
-  # sigma of the Gaussian each week is averaged with. Drawn week by week,
-  # one busy week stood over the whole card as a spike.
-  YEAR_CARD_SPREAD = 3
-
-  # Each project's commits per week across a box, each week averaged with
-  # the weeks around it and drawn as a smooth curve, all on one scale, the
-  # highest point at `top`, the busiest project drawn last so it sits on
-  # top. [line, area, colour, busiest] each.
-  def year_card_lines(shares, theme:, width:, height:, top: 0)
-    series = shares.map { |share| year_card_smooth(share.weeks.size == 1 ? share.weeks * 2 : share.weeks) }
-    high = [ series.flatten.max.to_f, 1 ].max
-    shares.zip(series).reverse.map do |share, weeks|
-      points = weeks.each_with_index.map { |n, i| [ i * width.to_f / (weeks.size - 1), height - (n / high * (height - top)) ] }
-      line = year_card_curve(points)
-      [ line, "#{line} L#{width} #{height} L0 #{height} Z", year_card_color(share, theme) || theme.ink, share == shares.first ]
+  # The stage's chart (ProgressChart::Compare) over the card: each of its
+  # lines as the stage draws it, from its WIDTH by HEIGHT box onto `width`
+  # by `height` from `top` down. [d, colour] per line, the busiest last.
+  def year_card_lines(chart, theme:, width:, height:, top: 0)
+    across = width.to_f / ProgressChart::Compare::WIDTH
+    down = (height - top).to_f / ProgressChart::Compare::HEIGHT
+    Array(chart&.paths).map do |d, color_class|
+      line = d.gsub(/-?[\d.]+ -?[\d.]+/) do |point|
+        x, y = point.split.map(&:to_f)
+        "#{(x * across).round(1)} #{(top + (y * down)).round(1)}"
+      end
+      [ line, year_card_class_color(color_class, theme) ]
     end
   end
 
-  # Each week as the Gaussian-weighted average of the weeks around it; at
-  # the ends, of the weeks there are.
-  def year_card_smooth(weeks)
-    weights = (-3 * YEAR_CARD_SPREAD..3 * YEAR_CARD_SPREAD).to_h { |k| [ k, Math.exp(-k * k / (2.0 * YEAR_CARD_SPREAD**2)) ] }
-    weeks.each_index.map do |i|
-      near = weights.select { |k, _| (i + k).between?(0, weeks.size - 1) }
-      near.sum { |k, weight| weight * weeks[i + k] } / near.values.sum
-    end
-  end
-
-  # A Catmull-Rom curve through the points, as an SVG path of cubic Béziers.
-  def year_card_curve(points)
-    ends = [ points.first, *points, points.last ]
-    curves = (1...ends.size - 2).map do |i|
-      (x0, y0), (x1, y1), (x2, y2), (x3, y3) = ends[i - 1..i + 2]
-      [ x1 + (x2 - x0) / 6, y1 + (y2 - y0) / 6, x2 - (x3 - x1) / 6, y2 - (y3 - y1) / 6, x2, y2 ]
-    end
-    "M#{points.first.map { |n| n.round(1) }.join(' ')} " + curves.map { |c| "C#{c.map { |n| n.round(1) }.join(' ')}" }.join(" ")
+  # A line's colour in the theme, from the class the stage gives it; ink for
+  # a project past the palette that stands alone.
+  def year_card_class_color(color_class, theme)
+    place = color_class.to_s[/\Aos-project-(\d+)\z/, 1]
+    place ? theme.projects[place.to_i - 1] : theme.ink
   end
 end

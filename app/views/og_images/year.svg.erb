@@ -1,18 +1,14 @@
-<%# A builder's year, in light or dark (YearCardHelper::THEMES): the three
-    busiest projects' commits per week across the whole card, as the
-    stage's chart draws them; each project's share of the year with those
+<%# A builder's year, in light or dark (YearCardHelper::THEMES): the
+    stage's chart of the year across the whole card, as a visitor sees it
+    with 12 months picked; each project's share of the year with those
     three named; who the builder is and the address of their stage; the
     name the year earns (YearCards::Persona), what it means and the count
     behind it; and up to four of its figures. %>
 <% t = year_card_theme(@theme) %>
 <% shares = @facts.shares %>
 <rect width="1200" height="630" fill="<%= t.ground %>"/>
-<%# The lines a little muted, so the words over them read first. %>
-<% if shares.any? %>
-  <% year_card_lines(shares.first(3), theme: t, width: 1200, height: 630, top: 40).each do |line, area, color, busiest| %>
-    <% if busiest %><path d="<%= area %>" fill="<%= color %>" fill-opacity="<%= t.wash %>"/><% end %>
-    <path d="<%= line %>" fill="none" stroke="<%= color %>" stroke-opacity="0.6" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
-  <% end %>
+<% year_card_lines(@chart, theme: t, width: 1200, height: 630, top: 40).each do |line, color| %>
+  <path d="<%= line %>" fill="none" stroke="<%= color %>" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
 <% end %>
 
 <%# Everything over the chart, drawn twice: first outlined in the ground's

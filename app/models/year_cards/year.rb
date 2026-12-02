@@ -12,8 +12,8 @@ module YearCards
     # A run of days: the longest streak, or the longest quiet stretch.
     # after: the commits from the day the quiet stretch ended.
     Run = Data.define(:days, :first, :last, :after)
-    # weeks: the project's commits in each ISO week of the year, in order.
-    Share = Data.define(:name, :rank, :commits, :weeks)
+    # rank: the project's colour (ProgressChart::Palette); nil past it.
+    Share = Data.define(:name, :rank, :commits)
 
     attr_reader :year, :days, :hours, :active_days, :launches, :posts, :shares
 

@@ -16,6 +16,17 @@ module YearCards
     validates :year, numericality: { only_integer: true, greater_than_or_equal_to: FIRST_YEAR }
     validate :year_begun, if: -> { user && year.is_a?(Integer) }
 
+    # The stage's chart of the year, commits alone, as a visitor sees it with
+    # the year's days picked: in December, the 12-month view itself
+    # (Progress::Window). A ProgressChart::Compare, or nil. Read only to draw
+    # the card, so a check that a year has one reads no chart.
+    def chart
+      return @chart if defined?(@chart)
+
+      service = Progress::ChartService.new(user: user, range: "#{Date.new(year, 1, 1)}..#{Date.new(year, 12, 31)}", show: %w[commits])
+      @chart = (service.chart if service.call)
+    end
+
     private
 
     def execute
@@ -64,24 +75,10 @@ module YearCards
     end
 
     def shares_of(tally)
-      weeks = whole_weeks(tally.buckets)
       tally.totals.counts.filter_map do |repo, commits|
         project = repo && commits.positive? && tally.projects.find(repo)
-        next unless project
-
-        Year::Share.new(name: project.name, rank: project.rank, commits: commits,
-                        weeks: weeks.map { |bucket| bucket.counts.fetch(repo, 0) })
+        Year::Share.new(name: project.name, rank: project.rank, commits: commits) if project
       end.sort_by { |share| [ -share.commits, share.name ] }
-    end
-
-    # The weeks the card draws: all but the one running, unless it is the
-    # only one, since a few days of it would end the line in a fall. Its
-    # commits still count in the year's figures.
-    def whole_weeks(buckets)
-      running = buckets.last&.span
-      return buckets unless buckets.size > 1 && running.current && running.last < running.monday + 6
-
-      buckets[0...-1]
     end
   end
 end
