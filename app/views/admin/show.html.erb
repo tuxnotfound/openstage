@@ -206,7 +206,8 @@
   <section class="os-panel" aria-labelledby="drafted-posts">
     <h2 id="drafted-posts" class="os-h3">Drafted posts, builders other than you</h2>
     <div class="mt-2.5">
-      <% [ [ "builders", "Builders who asked", @drafts.builders ], [ "drafted", "Drafts", @drafts.drafted ],
+      <% [ [ "builders", "Builders who asked", @drafts.builders ], [ "capped", "Builders who used up a day's drafts", @drafts.capped ],
+           [ "capped_days", "Of those, the days", @drafts.capped_days_count ], [ "drafted", "Drafts", @drafts.drafted ],
            [ "declined", "Declined", @drafts.declined ], [ "failed", "Did not arrive", @drafts.failed ],
            [ "posted", "Posted to the stage", @drafts.posted ], [ "posted_to_x", "Of those, with Post to X", @drafts.posted_to_x ],
            [ "tokens_in", "Tokens in", number_with_delimiter(@drafts.input_tokens) ],

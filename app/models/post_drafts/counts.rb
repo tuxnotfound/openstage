@@ -18,6 +18,17 @@ module PostDrafts
       @drafts.distinct.count(:user_id)
     end
 
+    # Builders who used up a day's drafts, wanting more than the day gives,
+    # and the days they did. A day is the builder's own; the number is their
+    # plan's now.
+    def capped
+      capped_days.map(&:first).uniq.size
+    end
+
+    def capped_days_count
+      capped_days.size
+    end
+
     def drafted
       by_status.fetch("drafted", 0)
     end
@@ -60,6 +71,14 @@ module PostDrafts
 
     def by_status
       @by_status ||= @drafts.group(:status).count
+    end
+
+    def capped_days
+      @capped_days ||= begin
+        builders = User.where(id: @drafts.select(:user_id)).index_by(&:id)
+        days = @drafts.answered.pluck(:user_id, :created_at).group_by { |id, at| [ id, at.in_time_zone(builders[id].zone).to_date ] }
+        days.select { |(id, _day), drafts| drafts.size >= PostDraft.daily_for(builders[id]) }.keys
+      end
     end
 
     def tokens

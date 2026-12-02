@@ -31,9 +31,27 @@ RSpec.describe "Admin, drafted posts", type: :request do
 
     expect(panel.at_css("h2").text).to eq("Drafted posts, builders other than you")
     expect(panel.css("[data-drafts-step]").map { |row| [ row["data-drafts-step"], row["data-count"] ] }).to eq([
-      [ "builders", "2" ], [ "drafted", "3" ], [ "declined", "1" ], [ "failed", "1" ], [ "posted", "2" ], [ "posted_to_x", "1" ],
+      [ "builders", "2" ], [ "capped", "0" ], [ "capped_days", "0" ], [ "drafted", "3" ], [ "declined", "1" ], [ "failed", "1" ], [ "posted", "2" ], [ "posted_to_x", "1" ],
       [ "tokens_in", "38,893" ], [ "tokens_out", "1,257" ], [ "price", "$0.18" ]
     ])
+  end
+
+  it "counts the builders who used up a day's drafts, by their plan, in their own day" do
+    kai = create(:user, time_zone: "Asia/Tokyo")
+    day = 4.days.ago.in_time_zone("Asia/Tokyo").beginning_of_day
+    # One Tokyo day across two UTC dates, a decline counted and a failure not; then a second day.
+    [ 1, 2 ].each { |hour| draft(kai, "kite", at: day + hour.hours) }
+    draft(kai, "kite", status: "declined", at: day + 23.hours)
+    draft(kai, "kite", status: "failed", tokens: nil, text: nil, at: day + 23.hours)
+    3.times { draft(kai, "kite", at: day + 1.day + 1.hour) }
+    # Three on Pro is not Pro's day.
+    3.times { draft(create(:user, pro: true), "loom", at: day + 1.hour) }
+
+    get "/admin"
+    rows = Nokogiri::HTML(response.body).css("[data-drafts-step='capped'], [data-drafts-step='capped_days']")
+
+    expect(rows.map { |row| [ row.text.squish, row["data-count"] ] })
+      .to eq([ [ "Builders who used up a day's drafts 1", "1" ], [ "Of those, the days 2", "2" ] ])
   end
 
   it "lists each decline with the model's own sentence, which the builder never sees" do
