@@ -33,8 +33,9 @@ export default class extends Controller {
     this.stop()
   }
 
-  open() {
-    if (this.opened || this.quiet) return
+  // Draft a post, beside Post entry, opens its own list and leaves the box folded.
+  open(event) {
+    if (this.opened || this.quiet || event?.target?.closest?.(".dt-draft")) return
     this.opened = true
     const from = this.measure()
     const now = this.partsNow()

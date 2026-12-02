@@ -378,20 +378,22 @@
 
   /* Drafted posts (DRAFTED_POSTS_BUILD.md): the sketch's stylesheet
      (revamp/drafted-posts/tools/sketch.css), its numbers as drawn. Draft a post
-     sits after the week's sentence; its list opens under it. */
+     sits before Post entry, at its size (Pedro's word, 2026-12-02); its list
+     opens under it. */
   .dt-box-side { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 14px; min-width: 0; }
   .dt-draft { position: relative; display: inline-flex; }
   .dt-draft > summary { list-style: none; }
   .dt-draft > summary::-webkit-details-marker { display: none; }
   .dt-draft > summary svg { width: 11px; height: 11px; margin-left: -3px; }
+  .dt-acts > [aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+  .dt-draft[open] > summary { border-color: var(--color-ink-3); }
   /* The head's buttons, small enough to leave the folded box its height. */
   .dt-ask { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 30px; padding: 0 12px;
     border: 1.5px solid var(--color-line); border-radius: 9px; background: transparent; color: var(--color-ink);
     font: inherit; font-size: 13.5px; font-weight: 700; text-decoration: none; white-space: nowrap; cursor: pointer; }
-  .dt-ask:hover, .dt-draft[open] > .dt-ask { border-color: var(--color-ink-3); }
-  .dt-ask[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+  .dt-ask:hover { border-color: var(--color-ink-3); }
   /* A long project name keeps its row: one line, cut short, and the list no wider than the screen. */
-  .dt-draft-list { position: absolute; z-index: 6; top: 36px; right: 0; display: grid; min-width: 260px; max-width: calc(100vw - 64px); max-height: 300px; overflow-y: auto;
+  .dt-draft-list { position: absolute; z-index: 6; top: calc(100% + 6px); right: 0; display: grid; min-width: 260px; max-width: calc(100vw - 64px); max-height: 300px; overflow-y: auto;
     padding: 5px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-surface);
     box-shadow: 0 10px 30px rgb(0 0 0 / .28); }
   .dt-draft-list button { display: flex; align-items: center; justify-content: space-between; gap: 22px; width: 100%; height: 36px; padding: 0 10px;
@@ -409,7 +411,12 @@
   .dt-form.draft.open .dt-area { grid-row: 2 / 5; min-height: 132px; }
   @media (max-width: 900px) {
     .dt-form.draft.open .dt-area { grid-row: auto; min-height: 176px; }
-    .dt-form.draft .dt-send .dt-acts { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+    /* The box's buttons share their row, each as wide, until one's words would not fit. */
+    .dt-form .dt-acts { display: flex; flex-wrap: wrap; width: 100%; }
+    .dt-form .dt-acts > * { flex: 1 1 0; min-width: max-content; }
+    /* The menu shares out like a button: its padding on the menu, its button over it. */
+    .dt-form .dt-acts > .dt-draft { padding-inline: 20px; }
+    .dt-form .dt-draft > summary { flex: 1; margin-inline: -20px; }
   }
   @media (max-width: 720px) {
     .dt-box-side { justify-content: flex-start; }

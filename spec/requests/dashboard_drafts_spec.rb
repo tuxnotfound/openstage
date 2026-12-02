@@ -20,22 +20,41 @@ RSpec.describe "Dashboard, drafted posts", type: :request do
     Nokogiri::HTML(response.body)
   end
 
-  it "offers the projects after the week's sentence, busiest first, each a button that asks for its draft" do
-    box = page.at_css(".dt-box-head .dt-box-side")
+  # Draft a post beside Post entry, where the box folds to its line and in its send row.
+  def places(html)
+    html.css("form.dt-form > .dt-shut.dt-acts, form.dt-form .dt-send > .dt-acts")
+  end
 
-    expect(box.at_css(".dt-week")).to be_present
-    expect(box.at_css("details.dt-draft[data-controller='dropdown'] > summary.dt-ask").text.squish).to eq("Draft a post")
-    rows = box.css(".dt-draft-list form.button_to")
-    expect(rows.map { |row| [ row["action"], row.at_css("input[name='github_repo_id']")["value"], row.at_css("button").text.squish ] })
-      .to eq([ [ "/post_drafts", shipnote.id.to_s, "shipnote16 commits" ], [ "/post_drafts", quietmail.id.to_s, "quietmail3 commits" ] ])
-    expect(rows.first.at_css("button")["aria-label"]).to eq("Draft a post about shipnote, from 16 commits")
-    expect(rows.first.at_css("button")["data-turbo-submits-with"]).to eq("Drafting…")
+  it "offers the projects before Post entry, folded and open, busiest first, each a button that asks for its draft" do
+    html = page
+
+    expect(html.at_css(".dt-box-head > .dt-week")).to be_present
+    ask = html.at_css("form#draft-ask[hidden]")
+    expect([ ask["action"], ask["method"] ]).to eq([ "/post_drafts", "post" ])
+    expect(places(html).size).to eq(2)
+    places(html).each do |acts|
+      expect(acts.element_children.map { |part| part.name == "input" ? part["value"] : part.at_css("summary.os-btn2").text.squish })
+        .to eq([ "Draft a post", "Post entry" ])
+      expect(acts.at_css("details.dt-draft")["data-controller"]).to eq("dropdown")
+      rows = acts.css(".dt-draft-list button")
+      expect(rows.map { |row| [ row["type"], row["form"], row["name"], row["value"], row.text.squish ] })
+        .to eq([ [ "submit", "draft-ask", "github_repo_id", shipnote.id.to_s, "shipnote16 commits" ], [ "submit", "draft-ask", "github_repo_id", quietmail.id.to_s, "quietmail3 commits" ] ])
+      expect([ rows.first["aria-label"], rows.first["data-turbo-submits-with"] ]).to eq([ "Draft a post about shipnote, from 16 commits", "Drafting…" ])
+    end
+  end
+
+  it "keeps Post entry the entry form's first button, so Enter in its line posts the entry" do
+    own = page.at_css("form.dt-form").css("button, input[type='submit']").reject { |button| button["form"] }
+
+    expect(own.first["value"]).to eq("Post entry")
+    expect(page.css("form.dt-form form")).to be_empty
   end
 
   it "shows the box as today without a key" do
     with_env("ANTHROPIC_API_KEY" => "") do
-      expect(page.css(".dt-box-side, .dt-draft, .dt-ask")).to be_empty
-      expect(page.at_css(".dt-box-head > .dt-week")).to be_present
+      html = page
+      expect(html.css(".dt-box-side, .dt-draft, .dt-acts, #draft-ask")).to be_empty
+      expect([ html.at_css(".dt-box-head > .dt-week"), html.at_css("form.dt-form > input.os-btn.dt-shut") ]).to all(be_present)
     end
   end
 
@@ -43,15 +62,15 @@ RSpec.describe "Dashboard, drafted posts", type: :request do
     create(:entry, user: user, source: "manual", entry_type: "note", repo_name: shipnote.full_name, occurred_at: 1.hour.ago)
     create(:entry, user: user, source: "manual", entry_type: "note", repo_name: quietmail.full_name, occurred_at: 1.hour.ago)
 
-    expect(page.css(".dt-box-side, .dt-draft, .dt-ask")).to be_empty
+    expect(page.css(".dt-box-side, .dt-draft, .dt-acts, #draft-ask")).to be_empty
   end
 
   it "says no drafts are left today in the button's place, not as a button" do
     create_list(:post_draft, 3, user: user, github_repo: shipnote)
+    html = page
 
-    side = page.at_css(".dt-box-side")
-    expect(side.css("details, button, a")).to be_empty
-    expect(side.at_css("span.dt-ask[aria-disabled='true']").text).to eq("No drafts left today")
+    expect(html.css(".dt-box details, #draft-ask, [form='draft-ask']")).to be_empty
+    expect(places(html).map { |acts| acts.at_css("span.os-btn2[aria-disabled='true']").text }).to eq([ "No drafts left today" ] * 2)
   end
 
   describe "a draft in the box" do
