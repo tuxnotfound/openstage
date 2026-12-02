@@ -45,13 +45,16 @@ class OgImagesController < ApplicationController
   # None for a year with no name (YearCards::GatherService). Light unless
   # ?theme=dark. Gathering a year takes up to a few seconds, and the landing
   # and /recap show one on every view in its season, so the finished picture
-  # is kept as long as browsers keep it.
+  # is kept until the builder's work changes (GatherService.stamp), an hour
+  # at most, should a change leave no mark. ?v= is the recap page's stamp,
+  # so a browser asks again after a change.
   def year
     user = User.active.with_username(params[:username]).take
+    return head :not_found unless user
+
     theme = params[:theme] == "dark" ? :dark : :light
-    png = Rails.cache.fetch([ "year-card", user&.id, params[:year].to_i, theme ], expires_in: KEPT_FOR, skip_nil: true) do
-      draw_year(user, theme)
-    end
+    key = [ "year-card", user.id, params[:year].to_i, theme, YearCards::GatherService.stamp(user) ]
+    png = Rails.cache.fetch(key, expires_in: KEPT_FOR, skip_nil: true) { draw_year(user, theme) }
     png ? send_png(png) : head(:not_found)
   end
 

@@ -13,6 +13,7 @@ class YearCardsController < ApplicationController
     @year = YearCards::Year.shown_on(Time.current.in_time_zone(@user.zone).to_date)
     @card = YearCards::GatherService.new(user: @user, year: @year)
     @card.call
+    @stamp = YearCards::GatherService.stamp(@user)
     @numbers = YearCards::NumbersService.new(user: @user, year: @year).tap(&:call) if @user == current_user && @card.persona
   end
 

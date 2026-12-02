@@ -15,6 +15,16 @@ module YearCards
     attr_reader :facts, :persona, :avatar, :shipped
 
     validates :user, presence: true
+
+    # A mark of everything a year's pictures read, which changes with any of
+    # it: the builder's settings (zone, branch commits, avatar), their entries
+    # (a new, changed or deleted one) and their projects. It keys the drawn
+    # pictures (OgImagesController#year), so the dark and the light one come
+    # from the same work, and a change draws both again.
+    def self.stamp(user)
+      parts = [ user.updated_at, user.entries.maximum(:updated_at), user.entries.count, user.github_repos.maximum(:updated_at) ]
+      Digest::SHA256.hexdigest(parts.map { |part| part.respond_to?(:iso8601) ? part.iso8601(6) : part.to_s }.join("|")).first(12)
+    end
     validates :year, numericality: { only_integer: true, greater_than_or_equal_to: FIRST_YEAR }
     validate :year_begun, if: -> { user && year.is_a?(Integer) }
 

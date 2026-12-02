@@ -40,10 +40,11 @@ RSpec.describe "A builder's recap page", type: :request do
     expect(response).to have_http_status(:ok)
     expect(Nokogiri::HTML(response.body).at("main h1").text).to eq("Here's your 2026")
     stage = CGI.escape("http://www.example.com/builder?ref=card")
+    v = YearCards::GatherService.stamp(builder)
     expect(links).to eq([
-      "/og/builder/year/2026?theme=dark", "/og/builder/year/2026?theme=dark",
+      "/og/builder/year/2026?theme=dark&v=#{v}", "/og/builder/year/2026?theme=dark&v=#{v}",
       "https://twitter.com/intent/tweet?url=#{CGI.escape("http://www.example.com/builder?ref=card&theme=dark")}",
-      "/og/builder/year/2026", "/og/builder/year/2026", "https://twitter.com/intent/tweet?url=#{stage}"
+      "/og/builder/year/2026?v=#{v}", "/og/builder/year/2026?v=#{v}", "https://twitter.com/intent/tweet?url=#{stage}"
     ])
     expect(response.body).to include('download="openstage-2026-builder-dark.png"', 'download="openstage-2026-builder-light.png"')
   end
@@ -137,7 +138,7 @@ RSpec.describe "A builder's recap page", type: :request do
     get "/dashboard/recap?username=BUILDER"
 
     expect(Nokogiri::HTML(response.body).at("main h1").text).to eq("Here's @builder's 2026")
-    expect(links).to include("/og/builder/year/2026?theme=dark")
+    expect(links).to include("/og/builder/year/2026?theme=dark&v=#{YearCards::GatherService.stamp(builder)}")
 
     sign_in_as(create(:user, username: "other"))
     get "/dashboard/recap?username=builder"

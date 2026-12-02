@@ -259,7 +259,7 @@ RSpec.describe "Share cards", type: :request do
       expect(drawn.last).not_to include("#2f6ee0")
     end
 
-    it "keeps the finished picture for the hour browsers keep it, so the next view gathers nothing" do
+    it "keeps the finished picture until the builder's work changes, so both themes count the same commits" do
       allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
       commits("builder/app", days: 20, hour: 21)
       get "/og/builder/year/2026?theme=dark"
@@ -271,8 +271,14 @@ RSpec.describe "Share cards", type: :request do
       expect(response.headers["Cache-Control"]).to include("max-age=3600", "public")
       expect(YearCards::GatherService).not_to have_received(:new)
 
-      get "/og/builder/year/2026"
+      travel 1.minute
+      create(:entry, user: user, repo_name: "builder/app", occurred_at: lisbon.local(2026, 3, 25, 21))
+      get "/og/builder/year/2026?theme=dark"
       expect(YearCards::GatherService).to have_received(:new).once
+      expect(drawn.last).to include("21 of 21 commits between 7 PM and 4 AM")
+
+      get "/og/builder/year/2026"
+      expect(drawn.last).to include("21 of 21 commits between 7 PM and 4 AM")
     end
 
     it "has no card for a year with no name, or one not begun" do

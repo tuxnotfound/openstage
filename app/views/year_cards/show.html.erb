@@ -19,7 +19,7 @@
   <h2 class="os-h2 mt-4">Share your recap</h2>
   <div class="grid gap-4 lg:grid-cols-2">
     <% [ [ "dark", "Dark" ], [ "light", "Light" ] ].each do |theme, name| %>
-      <% image = og_year_path(@user.username, @year, theme: ("dark" if theme == "dark")) %>
+      <% image = og_year_path(@user.username, @year, theme: ("dark" if theme == "dark"), v: @stamp) %>
       <figure class="os-stack">
         <%= image_tag image, alt: "#{@card.persona.title}: #{@card.persona.evidence}. #{name}.", width: 1200, height: 630,
                              class: "w-full h-auto rounded-(--radius-card) border border-line" %>
