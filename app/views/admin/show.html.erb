@@ -202,6 +202,20 @@
     <p class="os-xs os-muted mt-2">Each builder once per tab. On Free, MRR and Openstage views count the Go Pro view. Counted since this count went live.</p>
   </section>
 
+  <!-- The year's recap -->
+  <section class="os-panel">
+    <h2 class="os-h3">Year recap</h2>
+    <div class="mt-2.5">
+      <% @recap.rows.each do |row| %>
+        <div class="os-row os-between py-2" data-recap-row="<%= row.key %>" data-count="<%= row.count %>">
+          <span class="os-sm"><%= row.label %></span>
+          <span class="os-sm os-num font-bold"><%= row.count %></span>
+        </div>
+      <% end %>
+    </div>
+    <p class="os-xs os-muted mt-2">The first four count builders other than you, each once. Counted since 2026-12-03; X never says whether a post was sent.</p>
+  </section>
+
   <!-- Repos with more than one builder -->
   <section class="os-panel">
     <h2 class="os-h3">Repos with more than one builder</h2>

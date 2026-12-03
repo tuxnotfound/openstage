@@ -55,10 +55,13 @@ class ProfilesController < ApplicationController
   # theme the builder picked, while their year still earns one: as its
   # preview, and in the recap's season at the top of the page
   # (profiles/page/_recap). Nil otherwise, and the preview is the builder's
-  # card.
+  # card. A signed-out person's visit is counted for the builder, once a day
+  # (YearCards::Funnel): the closest proof Openstage has that a recap was
+  # posted.
   def year_card_image
     return unless params[:ref] == "card"
 
+    count_posted_link_visit
     today = Time.current.in_time_zone(@user.zone).to_date
     year = YearCards::Year.shown_on(today)
     return unless YearCards::GatherService.new(user: @user, year: year).call
@@ -66,6 +69,12 @@ class ProfilesController < ApplicationController
     theme = ("dark" if params[:theme] == "dark")
     @posted_recap = { year: year, theme: theme } if YearCards::Year.season?(today)
     og_year_url(@user.username, year, theme: theme)
+  end
+
+  def count_posted_link_visit
+    return if user_signed_in? || BotDetector.bot?(request.user_agent)
+
+    Event.track("year_card_visit", user: @user, detail: "card")
   end
 
   # A link to one entry shows it at the top, wherever the page would put it.

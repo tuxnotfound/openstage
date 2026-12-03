@@ -20,6 +20,9 @@ Rails.application.routes.draw do
   # A builder's recap of their year, dark and light, to download or post on
   # X (YearCardsController).
   get "/dashboard/recap", to: "year_cards#show", as: :year_card
+  # Its Download and Post on X buttons, counted on the way to the picture
+  # or to X (YearCardClicksController).
+  get "/dashboard/recap/:to", to: "year_card_clicks#show", as: :year_card_click, constraints: { to: /download|post/ }
   # The recap's page for a visitor, in its season (RecapsController).
   get "/recap", to: "recaps#show", as: :recap
   # Set up site visits: a project, its website, the line to paste and its

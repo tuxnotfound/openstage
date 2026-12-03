@@ -106,6 +106,30 @@ RSpec.describe "Admin", type: :request do
                                          'data-analytics-tab="visits" data-count="0"', 'data-analytics-tab="openstage" data-count="0"')
       end
 
+      it "follows the year recap from opened to signup, builders other than me and test accounts once each" do
+        builder = create(:user)
+        other = create(:user)
+        Event.track("year_card_opened", user: builder, detail: "2026")
+        travel_to(1.day.ago) { Event.track("year_card_opened", user: builder, detail: "2026") }
+        Event.track("year_card_opened", user: other, detail: "2026")
+        Event.track("year_card_downloaded", user: builder, detail: "dark")
+        Event.track("year_card_downloaded", user: builder, detail: "light")
+        Event.track("year_card_post_clicked", user: other, detail: "light")
+        travel_to(40.days.ago) { Event.track("year_card_post_clicked", user: builder, detail: "dark") }
+        Event.track("year_card_visit", user: other, detail: "card")
+        [ owner, create(:user, internal: true) ].each { |each| Event.track("year_card_opened", user: each, detail: "2026") }
+        2.times { Event.track("ref_visit", detail: "card") }
+        Event.track("ref_visit", detail: "reddit")
+        create(:user, signup_ref: "card")
+        create(:user, signup_ref: "recap")
+
+        get "/admin"
+        expect(response.body).to include('data-recap-row="year_card_opened" data-count="2"', 'data-recap-row="year_card_downloaded" data-count="1"',
+                                         'data-recap-row="year_card_post_clicked" data-count="1"', 'data-recap-row="year_card_visit" data-count="1"',
+                                         'data-recap-row="visits" data-count="2"', 'data-recap-row="card_signups" data-count="1"',
+                                         'data-recap-row="recap_signups" data-count="1"')
+      end
+
       it "labels rows that predate ref tagging rather than dropping them" do
         create(:user, username: "old_row", signup_ref: nil, created_at: 2.days.ago)
 

@@ -51,6 +51,15 @@ module YearCardHelper
     "https://twitter.com/intent/tweet?url=#{CGI.escape(stage)}"
   end
 
+  # The recap page's Download and Post on X addresses for a theme: the
+  # builder's own through YearCardClicksController, so a click is counted;
+  # another builder's, as the owner opens it, straight to the picture and X.
+  def year_card_buttons(user, theme, image:, own:)
+    return [ image, year_card_post_url(user, theme) ] unless own
+
+    %w[download post].map { |to| year_card_click_path(to, theme: ("dark" if theme == "dark")) }
+  end
+
   # The address of the builder's stage, as a reader would type it and as
   # the emails and the username form print it.
   def year_card_address(user)

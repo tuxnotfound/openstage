@@ -26,6 +26,7 @@ class AdminController < ApplicationController
     @sign_in_starts = by_ref("sign_in_start")
     @previews       = by_ref("preview")
     @analytics      = Analytics::Opens.new(User.counted.where.not(id: current_user.id), since: @since)
+    @recap          = YearCards::Funnel.new(User.counted.where.not(id: current_user.id), signups: cohort, since: @since)
     @shared_repos   = shared_repos
   end
 
