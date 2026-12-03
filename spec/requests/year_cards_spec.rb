@@ -112,6 +112,26 @@ RSpec.describe "A builder's recap page", type: :request do
     end
   end
 
+  it "opens a posted recap's link on that recap, atop the builder's stage, with the way to make yours, in its season" do
+    year_of(builder, commits: 20)
+    panel = -> { Nokogiri::HTML(response.body).at_css("main [data-posted-recap]") }
+
+    get "/builder?ref=card&theme=dark"
+
+    expect(panel.call.at_css("h2").text.squish).to eq("#{builder.display_name}'s 2026 recap")
+    expect(panel.call.at_css("img")["src"]).to eq("http://www.example.com/og/builder/year/2026?theme=dark")
+    fields = panel.call.at_css("form[action='/auth/github']").css("input[type=hidden]").to_h { |input| [ input["name"], input["value"] ] }
+    expect(fields).to include("ref" => "card", "then" => "recap")
+    expect(Nokogiri::HTML(response.body).at_css("main h1").text).to include(builder.display_name)
+
+    get "/builder"
+    expect(panel.call).to be_nil
+
+    travel_to Time.utc(2026, 11, 30, 12)
+    get "/builder?ref=card"
+    expect(panel.call).to be_nil
+  end
+
   it "says what a year needs when it has no recap yet" do
     year_of(builder, commits: 19)
     sign_in_as(builder)

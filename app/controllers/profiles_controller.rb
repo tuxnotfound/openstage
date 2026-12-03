@@ -51,16 +51,21 @@ class ProfilesController < ApplicationController
     current_user == @user && @user.awaiting_first_sync?
   end
 
-  # A link posted from the year card's page (?ref=card) shows that card, in
-  # the theme the builder picked, while their year still earns one; nil
-  # otherwise, and the page shows the builder's card.
+  # A link posted from the recap page (?ref=card) shows that recap, in the
+  # theme the builder picked, while their year still earns one: as its
+  # preview, and in the recap's season at the top of the page
+  # (profiles/page/_recap). Nil otherwise, and the preview is the builder's
+  # card.
   def year_card_image
     return unless params[:ref] == "card"
 
-    year = YearCards::Year.shown_on(Time.current.in_time_zone(@user.zone).to_date)
+    today = Time.current.in_time_zone(@user.zone).to_date
+    year = YearCards::Year.shown_on(today)
     return unless YearCards::GatherService.new(user: @user, year: year).call
 
-    og_year_url(@user.username, year, theme: ("dark" if params[:theme] == "dark"))
+    theme = ("dark" if params[:theme] == "dark")
+    @posted_recap = { year: year, theme: theme } if YearCards::Year.season?(today)
+    og_year_url(@user.username, year, theme: theme)
   end
 
   # A link to one entry shows it at the top, wherever the page would put it.

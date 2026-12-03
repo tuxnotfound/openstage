@@ -7,18 +7,7 @@
   <div>
     <h1 class="os-h1">Your <%= year %> <%= sprinkled("recap", stars: RecapHelper::HEADLINE_SPRINKLES) %></h1>
     <p class="os-p mt-4 text-lg">What kind of builder you were, counted from your stage. Openstage keeps a page for each project you build, from its first commit to today, and updates it while you ship.</p>
-    <div class="mt-6">
-      <% if user_signed_in? %>
-        <%= link_to "Make your #{year} recap", year_card_path, class: "os-btn" %>
-      <% else %>
-        <div class="flex">
-          <%= button_to "/auth/github", method: :post, params: { ref: "recap", then: "recap" }, data: { turbo: false, sign_up: true }, class: "os-btn" do %>
-            <%= brand_icon(:github) %><span>Make your <%= year %> recap</span>
-          <% end %>
-        </div>
-        <p class="os-note mt-3.5"><%= HomeHelper::SIGN_IN_ASKS %></p>
-      <% end %>
-    </div>
+    <div class="mt-6"><%= render "recaps/make_yours", year: year, ref: "recap" %></div>
   </div>
   <div class="min-w-0">
     <% alt = "#{user.display_name}'s #{year} recap" %>

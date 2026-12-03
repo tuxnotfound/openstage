@@ -31,6 +31,7 @@
 <%= render "application/page_view", ticket: @view_ticket %>
 
 <%= render "application/syncing", class: "mb-4" if @syncing %>
+<%= render "profiles/page/recap", user: @user, **@posted_recap if @posted_recap %>
 
 <%# The chart's numbers, window and projects change in the page's script
     (react_island); the frame redraws the page in place for its own links.
