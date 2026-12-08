@@ -485,6 +485,26 @@ RSpec.describe "Profiles", type: :request do
         expect(list.text).to include(%(No project named "kale".))
       end
 
+      # A project linked from a later page alone keeps a link that counts
+      # only while that page is its own canonical.
+      it "names each page of the list past the first its own canonical, the page alone, and the first the bare stage" do
+        stub_const("Progress::ListService::PER_PAGE", 1)
+        canonical = -> { page.at_css("link[rel='canonical']")["href"] }
+
+        get "/builder", params: { page: 2, sort: "name", range: "90d" }
+        expect(listed).to eq(%w[sauna])
+        expect(canonical.call).to eq("http://www.example.com/builder?page=2")
+
+        get "/builder", params: { page: 9 }
+        expect(canonical.call).to eq("http://www.example.com/builder?page=2")
+
+        get "/builder", params: { page: 1, sort: "name" }
+        expect(canonical.call).to eq("http://www.example.com/builder")
+
+        get "/builder", params: { page: "x" }
+        expect(canonical.call).to eq("http://www.example.com/builder")
+      end
+
       it "keeps the list off the page of a builder with ten projects or fewer" do
         user.entries.where(repo_name: %w[builder/sauna builder/fire]).delete_all
 

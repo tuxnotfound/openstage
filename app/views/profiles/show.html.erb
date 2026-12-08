@@ -1,7 +1,7 @@
 <% content_for :title do %><%= @user.display_name %> (@<%= @user.username %>) — Openstage<% end %>
 <% counts = progress_counts(entries: @total_entries, projects: @projects, milestones: @milestones) %>
 <% content_for :meta_description do %><%= @user.bio.presence || "#{@user.display_name} is building in public on Openstage#{" — #{counts.join(', ')}" if counts.any?}." %><% end %>
-<% content_for :canonical, profile_url(@user.username) %>
+<% content_for :canonical, stage_canonical_url(@user, @page&.list) %>
 <% content_for :og_type, "profile" %>
 <% content_for :og_image, share_card(@year_card || og_builder_url(@user.username)) %>
 <% content_for :main_class, "os-wrap pt-1.5" %>
