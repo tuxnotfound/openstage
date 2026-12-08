@@ -224,6 +224,26 @@ RSpec.describe "Project pages", type: :request do
     expect(response.body).to include(%(rel="canonical" href="http://www.example.com/builder/side.app"))
   end
 
+  # A browser's Accept header ends in */*, so Rails reads the format from the
+  # path's ending instead; a repo name can end in one it knows.
+  describe "a project whose name ends in a file extension, asked for by a browser" do
+    let(:chrome) { { "Accept" => "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8" } }
+
+    %w[deployment-next.js wilmake.csv].each do |name|
+      it "renders /builder/#{name} as the whole page" do
+        create(:github_repo, user: user, full_name: "builder/#{name}", name: name)
+        create(:entry, user: user, repo_name: "builder/#{name}", title: "Work on #{name}")
+
+        get "/builder/#{name}", headers: chrome
+
+        expect(response).to have_http_status(:ok)
+        expect(response.media_type).to eq("text/html")
+        expect(response.body).to include("<html", "<title>", "Work on #{name}")
+        expect(response.body).to include(%(rel="canonical" href="http://www.example.com/builder/#{name}"))
+      end
+    end
+  end
+
   it "opens on another window from the pills, with no figure over the chart" do
     get "/builder/side.app", params: { range: "30d" }
 

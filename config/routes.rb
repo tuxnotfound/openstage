@@ -176,9 +176,12 @@ Rails.application.routes.draw do
       constraints: { username: /[a-zA-Z0-9_-]+/, project: /[a-zA-Z0-9._-]+/, to: /visit|github/ }
 
   # A project's page: the repo's name without its owner. format: false, as
-  # repo names may hold a dot.
+  # repo names may hold a dot. The page is HTML whatever the name ends with:
+  # without a format param, Rails ignores a browser's Accept (it holds */*)
+  # and reads the format from the path's ending, so a repo named
+  # deployment-next.js would render as JavaScript.
   get "/:username/:project", to: "project_pages#show", as: :project_page, format: false,
-      constraints: { username: /[a-zA-Z0-9_-]+/, project: /[a-zA-Z0-9._-]+/ }
+      defaults: { format: :html }, constraints: { username: /[a-zA-Z0-9_-]+/, project: /[a-zA-Z0-9._-]+/ }
 
   # Public profiles — must be last
   get "/:username", to: "profiles#show", as: :profile, constraints: { username: /[a-zA-Z0-9_-]+/ }
