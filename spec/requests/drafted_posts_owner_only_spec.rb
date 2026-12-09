@@ -1,9 +1,9 @@
 require "rails_helper"
 require "support/env_helper"
 
-# Shut, PostDraft::OPEN keeps drafted posts the owner's alone: a builder meets
-# none of it, and the landing and llms.txt keep their words without it. Open
-# since launch; the switch stays to shut them again. No example calls the model.
+# Shut, PostDraft::OPEN keeps drafted posts the owner's alone, and outside
+# production only: a builder meets none of it, and the landing and llms.txt keep
+# their words without it. No example calls the model.
 RSpec.describe "Drafted posts, shut to all but the owner", type: :request do
   before { stub_const("PostDraft::OPEN", false) }
 

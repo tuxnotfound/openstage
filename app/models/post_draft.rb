@@ -7,10 +7,11 @@ class PostDraft < ApplicationRecord
   # 2026-12-02, to measure whether builders want them). Nothing shows the
   # number until it is reached. A draft that did not arrive does not count.
   DAILY = { free: 3, pro: 10 }.freeze
-  # Open to every builder since launch (Pedro's word, 2026-12-09). Shut, they
-  # are the owner's alone and the landing and llms.txt keep their words
-  # without drafts.
-  OPEN = true
+  # Shut, and off in production, until the drafts read well (Pedro's word,
+  # 2026-12-09, after a day open to every builder): built and tried locally,
+  # the owner's alone. Open, they are every builder's, in production too, and
+  # the landing and llms.txt carry their words.
+  OPEN = false
 
   belongs_to :user
   belongs_to :github_repo
@@ -23,7 +24,7 @@ class PostDraft < ApplicationRecord
   validates :period_start, :period_end, :commits_count, presence: true
 
   def self.open_to?(user)
-    OPEN || user&.owner? || false
+    OPEN || (!Rails.env.production? && user&.owner?) || false
   end
 
   # The owner's drafts have no end (Pedro's word, 2026-12-09).
