@@ -27,9 +27,9 @@ RSpec.describe "The dashboard's tour", type: :request do
       log.update!(status: "success")
       get "/dashboard"
 
-      expect(tour_props.values_at("path", "start", "count")).to eq([ "/dashboard/tour", "shown", 5 ])
-      expect(tour_props["stops"].map { |stop| stop.values_at("anchor", "stop", "action") })
-        .to eq([ [ "entry", 1, "next" ], [ "stage", 2, "next" ], [ "project", 3, "open" ], [ "setup", 4, "click" ] ])
+      expect(tour_props.values_at("path", "count")).to eq([ "/dashboard/tour", 5 ])
+      expect(tour_props["stops"].map { |stop| stop.values_at("anchor", "stop", "step", "action") })
+        .to eq([ [ "entry", 1, "shown", "next" ], [ "stage", 2, "saw_2", "next" ], [ "project", 3, "saw_3", "open" ], [ "setup", 4, "opened", "click" ] ])
       expect(tour_props["stops"].last).to include("fallback" => "numbers", "until" => "setup")
       expect(tour_props["words"]).to eq("next" => "Next", "skip" => "Skip", "done" => "Done")
       expect(Nokogiri::HTML(response.body).css("[data-tour='entry']").size).to eq(1)
@@ -60,11 +60,11 @@ RSpec.describe "The dashboard's tour", type: :request do
       sign_in_as(user)
     end
 
-    it "counts its first stop once a day, and keeps it showing" do
-      2.times { patch "/dashboard/tour", params: { step: "shown" }, as: :json }
+    it "counts each stop as it shows, once a day, and keeps it showing" do
+      2.times { %w[shown saw_2 saw_3].each { |step| patch "/dashboard/tour", params: { step: step }, as: :json } }
 
       expect(response).to have_http_status(:no_content)
-      expect(Event.where(user: user, name: "tour").pluck(:detail)).to eq(%w[shown])
+      expect(Event.where(user: user, name: "tour").order(:id).pluck(:detail)).to eq(%w[shown saw_2 saw_3])
       expect(user.reload.tour_ended_at).to be_nil
     end
 
@@ -127,8 +127,8 @@ RSpec.describe "The dashboard's tour", type: :request do
       Event.track("tour", user: user, detail: "opened")
       get "/dashboard/site-visits"
 
-      expect(tour_props.values_at("start", "count")).to eq([ "finished", 5 ])
-      expect(tour_props["stops"].map { |stop| stop.values_at("anchor", "stop", "action") }).to eq([ [ "steps", 5, "done" ] ])
+      expect(tour_props["count"]).to eq(5)
+      expect(tour_props["stops"].map { |stop| stop.values_at("anchor", "stop", "step", "action") }).to eq([ [ "steps", 5, "finished", "done" ] ])
       expect(Nokogiri::HTML(response.body).css("[data-tour='steps'] #site-setup-props").size).to eq(1)
     end
 

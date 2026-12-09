@@ -7,14 +7,14 @@
 # ends it.
 #
 # Its steps, as Event records them under "tour" (Tours::RecordService), in
-# the order a builder meets them: shown as its first stop opens; skip_1 to
-# skip_4 as Skip is pressed at that stop; opened as the numbers with a Set
-# up site visits open at its third; setup as that is clicked at its fourth;
-# finished as its fifth shows. A skip or the fifth ends it for good
-# (users.tour_ended_at).
+# the order a builder meets them: each stop as it shows, shown for the
+# first, saw_2 and saw_3, opened for the fourth (the numbers with a Set up
+# site visits open), finished for the fifth; skip_1 to skip_4 as Skip is
+# pressed at that stop; setup as Set up site visits is clicked at the
+# fourth. A skip or the fifth ends it for good (users.tour_ended_at).
 module Tours
-  STEPS = %w[shown skip_1 skip_2 skip_3 opened skip_4 setup finished].freeze
-  ENDS = (STEPS - %w[shown opened setup]).freeze
+  STEPS = %w[shown skip_1 saw_2 skip_2 saw_3 skip_3 opened skip_4 setup finished].freeze
+  ENDS = (STEPS - %w[shown saw_2 saw_3 opened setup]).freeze
 
   # Whether Set up site visits shows the tour's fifth stop: the tour is
   # open, and its builder reached its fourth, the one way it leads there.
