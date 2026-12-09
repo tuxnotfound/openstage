@@ -106,15 +106,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_000001) do
     t.index ["currency", "day"], name: "index_exchange_rates_on_currency_and_day", unique: true
   end
 
-  create_table "follows", force: :cascade do |t|
-    t.bigint "follower_id", null: false
-    t.bigint "followee_id", null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["followee_id"], name: "index_follows_on_followee_id"
-    t.index ["follower_id", "followee_id"], name: "index_follows_on_follower_id_and_followee_id", unique: true
-  end
-
   create_table "github_activities", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.bigint "github_repo_id", null: false
@@ -539,8 +530,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_000001) do
   add_foreign_key "entry_clicks", "entries"
   add_foreign_key "entry_clicks", "users"
   add_foreign_key "events", "users"
-  add_foreign_key "follows", "users", column: "followee_id"
-  add_foreign_key "follows", "users", column: "follower_id"
   add_foreign_key "github_activities", "github_repos", on_delete: :cascade
   add_foreign_key "github_activities", "users", on_delete: :cascade
   add_foreign_key "github_repo_star_counts", "github_repos", on_delete: :cascade
