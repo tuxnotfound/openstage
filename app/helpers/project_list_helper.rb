@@ -15,6 +15,15 @@ module ProjectListHelper
     project_list_kept(manage).merge(listing.with(query: "", page: 1).to_params(prefix: project_list_prefix(manage)))
   end
 
+  # The stage's canonical: the bare stage for the list's first page, and for
+  # each later one the page alone, with no other param. A project linked
+  # from a later page alone keeps a link that counts. list: the page's
+  # Progress::ListService, nil without a list; its page is the one shown.
+  def stage_canonical_url(user, list)
+    page = list.page if list && list.page > 1
+    profile_url(user.username, page: page)
+  end
+
   def project_list_prefix(manage)
     manage ? Progress::Listing::DASHBOARD : ""
   end

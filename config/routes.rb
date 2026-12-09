@@ -17,9 +17,20 @@ Rails.application.routes.draw do
 
   # Dashboard
   get "/dashboard", to: "dashboard#index"
+  # A builder's recap of their year, dark and light, to download or post on
+  # X (YearCardsController).
+  get "/dashboard/recap", to: "year_cards#show", as: :year_card
+  # Its Download and Post on X buttons, counted on the way to the picture
+  # or to X (YearCardClicksController).
+  get "/dashboard/recap/:to", to: "year_card_clicks#show", as: :year_card_click, constraints: { to: /download|post/ }
+  # The recap's page for a visitor, in its season (RecapsController).
+  get "/recap", to: "recaps#show", as: :recap
   # Set up site visits: a project, its website, the line to paste and its
   # first visit, on one page that every "Set up site visits" leads to.
   resource :site_visits_setup, only: [ :show, :update ], path: "dashboard/site-visits"
+  # The dashboard's tour for a new builder: where they are in it, counted
+  # for /admin (DashboardToursController).
+  resource :dashboard_tour, only: :update, path: "dashboard/tour"
 
   # Owner-only deploy/migration diagnostics
   get "/_deploy_check", to: "diagnostics#show"
@@ -33,9 +44,8 @@ Rails.application.routes.draw do
   post "/admin/test_weekly_email", to: "admin#test_weekly_email", as: :admin_test_weekly_email
 
   # The week card and the recap picker are gone; their links in weekly emails
-  # already sent open the dashboard.
+  # already sent open the dashboard (/recap does it out of its season).
   get "/week(/*rest)", to: redirect("/dashboard")
-  get "/recap", to: redirect("/dashboard")
 
   # Analytics (Pro)
   get "/analytics", to: "analytics#index", as: :analytics
@@ -159,6 +169,7 @@ Rails.application.routes.draw do
   get "/og", to: "og_images#site", as: :og_site
   get "/og/blog/:slug", to: "og_images#post", as: :og_post
   get "/og/:username", to: "og_images#builder", as: :og_builder
+  get "/og/:username/year/:year", to: "og_images#year", as: :og_year, constraints: { username: /[a-zA-Z0-9_-]+/, year: /\d{4}/ }
   get "/og/:username/:project", to: "og_images#project", as: :og_project, format: false,
       constraints: { username: /[a-zA-Z0-9_-]+/, project: /[a-zA-Z0-9._-]+/ }
   get "/badge/:username", to: "badges#show", as: :profile_badge, defaults: { format: :svg }
@@ -174,9 +185,12 @@ Rails.application.routes.draw do
       constraints: { username: /[a-zA-Z0-9_-]+/, project: /[a-zA-Z0-9._-]+/, to: /visit|github/ }
 
   # A project's page: the repo's name without its owner. format: false, as
-  # repo names may hold a dot.
+  # repo names may hold a dot. The page is HTML whatever the name ends with:
+  # without a format param, Rails ignores a browser's Accept (it holds */*)
+  # and reads the format from the path's ending, so a repo named
+  # deployment-next.js would render as JavaScript.
   get "/:username/:project", to: "project_pages#show", as: :project_page, format: false,
-      constraints: { username: /[a-zA-Z0-9_-]+/, project: /[a-zA-Z0-9._-]+/ }
+      defaults: { format: :html }, constraints: { username: /[a-zA-Z0-9_-]+/, project: /[a-zA-Z0-9._-]+/ }
 
   # Public profiles — must be last
   get "/:username", to: "profiles#show", as: :profile, constraints: { username: /[a-zA-Z0-9_-]+/ }

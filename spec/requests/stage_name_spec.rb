@@ -62,14 +62,15 @@ RSpec.describe "The builder's stage, by name", type: :request do
     expect(Nokogiri::HTML(response.body).at_css("footer input[name='ref'][value='footer']")).to be_present
   end
 
-  it "names it when a builder claims a username or comes back" do
+  it "names it when a builder comes back, and welcomes a new one to the dashboard, where the tour names it" do
     OmniAuth.config.mock_auth[:github] = OmniAuth::AuthHash.new(uid: "stage_uid", info: { nickname: "newcomer", name: "New Comer" },
                                                                 credentials: { token: "gho_stage" })
     allow(GithubSyncJob).to receive(:perform_later)
     get "/auth/github/callback"
     post claim_username_path, params: { username: "newcomer" }
 
-    expect(flash[:notice]).to eq("Welcome to Openstage, New Comer! This is your stage.")
+    expect(flash[:notice]).to eq("Welcome to Openstage, New Comer!")
+    expect(DashboardTourSerializer::DASHBOARD.map { |stop| stop[:text] }.join).to include("your stage")
     expect(SessionsController::RESTORED).to eq("Welcome back. Your account is restored and your stage is online again.")
   end
 

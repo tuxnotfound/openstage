@@ -106,6 +106,30 @@ RSpec.describe "Admin", type: :request do
                                          'data-analytics-tab="visits" data-count="0"', 'data-analytics-tab="openstage" data-count="0"')
       end
 
+      it "follows the year recap from opened to signup, builders other than me and test accounts once each" do
+        builder = create(:user)
+        other = create(:user)
+        Event.track("year_card_opened", user: builder, detail: "2026")
+        travel_to(1.day.ago) { Event.track("year_card_opened", user: builder, detail: "2026") }
+        Event.track("year_card_opened", user: other, detail: "2026")
+        Event.track("year_card_downloaded", user: builder, detail: "dark")
+        Event.track("year_card_downloaded", user: builder, detail: "light")
+        Event.track("year_card_post_clicked", user: other, detail: "light")
+        travel_to(40.days.ago) { Event.track("year_card_post_clicked", user: builder, detail: "dark") }
+        Event.track("year_card_visit", user: other, detail: "card")
+        [ owner, create(:user, internal: true) ].each { |each| Event.track("year_card_opened", user: each, detail: "2026") }
+        2.times { Event.track("ref_visit", detail: "card") }
+        Event.track("ref_visit", detail: "reddit")
+        create(:user, signup_ref: "card")
+        create(:user, signup_ref: "recap")
+
+        get "/admin"
+        expect(response.body).to include('data-recap-row="year_card_opened" data-count="2"', 'data-recap-row="year_card_downloaded" data-count="1"',
+                                         'data-recap-row="year_card_post_clicked" data-count="1"', 'data-recap-row="year_card_visit" data-count="1"',
+                                         'data-recap-row="visits" data-count="2"', 'data-recap-row="card_signups" data-count="1"',
+                                         'data-recap-row="recap_signups" data-count="1"')
+      end
+
       it "labels rows that predate ref tagging rather than dropping them" do
         create(:user, username: "old_row", signup_ref: nil, created_at: 2.days.ago)
 
@@ -222,6 +246,25 @@ RSpec.describe "Admin", type: :request do
                                          'data-builder="fresh" data-week="ahead" data-retained="false"',
                                          'data-set-up="sites" data-count="1"', 'data-set-up="counting" data-count="1"')
         expect(response.body).not_to include('data-builder="tuxnotfound"')
+      end
+
+      it "counts where the window's builders left the dashboard's tour, each once, never me" do
+        skipped = create(:user, username: "skipped", created_at: 3.days.ago)
+        setup = create(:user, username: "setup", created_at: 2.days.ago)
+        create(:user, username: "earlier", created_at: 45.days.ago)
+        [ [ skipped, "shown", 3 ], [ skipped, "shown", 2 ], [ skipped, "skip_2", 2 ], [ setup, "shown", 1 ], [ setup, "opened", 1 ], [ setup, "setup", 1 ], [ setup, "finished", 1 ],
+          [ owner, "shown", 1 ], [ owner, "skip_1", 1 ] ].each do |user, step, days|
+          Event.create!(user: user, name: "tour", detail: step, day: days.days.ago.to_date)
+        end
+        Event.create!(user: User.find_by(username: "earlier"), name: "tour", detail: "skip_3", day: 44.days.ago.to_date)
+
+        get "/admin"
+
+        expect(response.body).to include('data-tour-step="shown" data-count="2"', 'data-tour-step="skip_1" data-count="0"',
+                                         'data-tour-step="skip_2" data-count="1"', 'data-tour-step="skip_3" data-count="0"',
+                                         'data-tour-step="opened" data-count="1"', 'data-tour-step="skip_4" data-count="0"',
+                                         'data-tour-step="setup" data-count="1"', 'data-tour-step="finished" data-count="1"',
+                                         "Skipped at stop 2, the stage switch", "Opened a project&#39;s numbers at stop 3")
       end
 
       it "reads a wider window when asked, and 30 days for anything else" do

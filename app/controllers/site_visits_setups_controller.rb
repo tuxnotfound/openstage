@@ -4,12 +4,14 @@
 # keeps the website and picks Openstage's script; a refusal shows in the
 # first step, in the service's words. Its script draws the steps
 # (SiteSetupIsland) and hears the first visit (Api::SiteVisitsController).
-# "Edit setup" and Off stay on the project's own view.
+# "Edit setup" and Off stay on the project's own view. The dashboard's tour
+# ends here, at its fifth stop, for a builder it led here (Tours).
 class SiteVisitsSetupsController < ApplicationController
   before_action :require_authentication
 
   def show
     @setup = SiteVisits::Setup.new(current_user, project_id: params[:project])
+    @tour = DashboardTourSerializer.new(on: :setup).as_json if Tours.last_stop?(current_user)
   end
 
   def update

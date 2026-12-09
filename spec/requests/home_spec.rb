@@ -48,12 +48,12 @@ RSpec.describe "Home", type: :request do
       # On a wide screen the sign-in link shares the second row with the demo
       # card's "View this stage" (home_layout_spec).
       expect(hero.at_css("[data-sign-in-block]")["class"]).to include("lg:row-start-2", "lg:row-span-2")
-      expect(hero.at_css("[data-sign-in-block] form[action='/auth/github'] + p.os-note").text).to start_with("Asks only for your email.")
+      expect(hero.at_css("[data-sign-in-block] form[action='/auth/github'] + p.os-note").text).to start_with("GitHub shows Openstage as a new app and shares only your email.")
       expect(hero.at_css("input[name=github]")["placeholder"]).to eq("tuxnotfound")
       expect(hero.at_css("form[data-preview-form] label").text.squish).to eq("Your GitHub username github.com/")
       sign_in = hero.at_css("form[action='/auth/github'] button")
       expect([ sign_in.text.squish, sign_in["class"] ]).to eq([ "Or sign in with GitHub and skip the preview.", "os-link cursor-pointer text-[15px]" ])
-      expect(hero.css("p.os-note").map(&:text)).to match([ "No sign-in needed to preview.", a_string_starting_with("Asks only for your email.") ])
+      expect(hero.css("p.os-note").map(&:text)).to match([ "No sign-in needed to preview.", a_string_starting_with("GitHub shows Openstage as a new app and shares only your email.") ])
       expect(hero.css("a").map { |link| link.text.squish }).not_to include("See a live stage", "See a live stage →")
       expect(page.at_css("header form[action='/auth/github'] button.os-btn").text).to eq("Make your own stage")
     end
@@ -78,7 +78,7 @@ RSpec.describe "Home", type: :request do
       expect(response.body).not_to include("data-preview-form")
       sections = [ page.at_css("main section"), page.css("main section").last ]
       expect(sections.map { |section| section.at_css("form[action='/auth/github'] button")&.[]("class") }).to eq(%w[os-btn os-btn])
-      expect(sections.first.at_css("p.os-note").text).to start_with("Asks only for your email.")
+      expect(sections.first.at_css("p.os-note").text).to start_with("GitHub shows Openstage as a new app and shares only your email.")
     end
 
     it "shows a member their dashboard, with nothing about signing in" do

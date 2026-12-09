@@ -11,6 +11,7 @@
   <% if current_user.pro? %><span class="os-tag pro">✦ Pro</span><% end %>
 </div>
 
+<%= render "application/syncing" if @syncing %>
 <%= render "dashboard/composer" %>
 <%= render "dashboard/upgrade" unless current_user.pro? %>
 
@@ -42,3 +43,7 @@
     <%= render "dashboard/entries" %>
   </div>
 </div>
+
+<%# The tour for a builder who has just signed up, over the page once it has
+    a project to point at (DashboardController#load_tour, TourIsland). %>
+<%= react_island("dashboard_tour", @tour, id: "dashboard-tour") if @tour %>

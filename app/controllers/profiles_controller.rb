@@ -3,7 +3,7 @@ class ProfilesController < ApplicationController
   include RefusesFilterCrawls
 
   def show
-    @user = User.active.find_by(username: params[:username])
+    @user = User.active.with_username(params[:username]).take
     unless @user
       return head(:not_found) unless request.format.html?
 
@@ -35,7 +35,9 @@ class ProfilesController < ApplicationController
     @streak        = @user.public_activity_streak
 
     respond_to do |format|
-      format.html { @page = gather }
+      # In the block, not on request.format: a crawler that asks for */*,
+      # as link previews may, gets the page but no html? format.
+      format.html { @page, @year_card = gather, year_card_image }
       # The same de-noised public list the page reads, newest 50, no counts.
       format.rss { @rss_entries = @user.entries.publicly_listed.without_tooling_noise.without_hidden_commits.chronological.limit(50) }
     end
@@ -46,7 +48,33 @@ class ProfilesController < ApplicationController
   # Only the owner, only until the first sync has written its log. The page
   # polls itself (see the view) so the history appears without a reload.
   def syncing?
-    current_user == @user && @user.sync_logs.where(source: :github).none? && @user.github_access_token.present?
+    current_user == @user && @user.awaiting_first_sync?
+  end
+
+  # A link posted from the recap page (?ref=card) shows that recap, in the
+  # theme the builder picked, while their year still earns one: as its
+  # preview, and in the recap's season at the top of the page
+  # (profiles/page/_recap). Nil otherwise, and the preview is the builder's
+  # card. A signed-out person's visit is counted for the builder, once a day
+  # (YearCards::Funnel): the closest proof Openstage has that a recap was
+  # posted.
+  def year_card_image
+    return unless params[:ref] == "card"
+
+    count_posted_link_visit
+    today = Time.current.in_time_zone(@user.zone).to_date
+    year = YearCards::Year.shown_on(today)
+    return unless YearCards::GatherService.new(user: @user, year: year).call
+
+    theme = ("dark" if params[:theme] == "dark")
+    @posted_recap = { year: year, theme: theme } if YearCards::Year.season?(today)
+    og_year_url(@user.username, year, theme: theme)
+  end
+
+  def count_posted_link_visit
+    return if user_signed_in? || BotDetector.bot?(request.user_agent)
+
+    Event.track("year_card_visit", user: @user, detail: "card")
   end
 
   # A link to one entry shows it at the top, wherever the page would put it.

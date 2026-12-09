@@ -57,6 +57,7 @@ class DashboardController < ApplicationController
     @tab = params[:tab].presence_in(TABS) || TABS.first
     load_entry_tabs
     load_sync
+    load_tour
     load_week
     load_drafts
     load_open_project
@@ -71,8 +72,17 @@ class DashboardController < ApplicationController
   end
 
   def load_sync
+    @syncing = current_user.awaiting_first_sync?
     @last_github_sync = current_user.last_synced_at(source: :github)
     @sync_logs = current_user.sync_logs.order(ran_at: :desc).limit(5)
+  end
+
+  # The tour, until its builder ends it, once the first sync is in and there
+  # is a project for it to point at (Tours).
+  def load_tour
+    return if current_user.tour_ended_at || @syncing || dashboard_projects.count("all").zero?
+
+    @tour = DashboardTourSerializer.new(on: :dashboard).as_json
   end
 
   # The week's numbers when it has something to say; a quiet week gets a

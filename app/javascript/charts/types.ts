@@ -342,7 +342,8 @@ export type SiteSetupView = {
 // project with its colour while it wears one and its switch, On your stage;
 // past ten projects, the views and their counts, the page, and the app's
 // words for a search that finds nothing.
-export type DashboardRow = { id: number; name: string; colorClass: string | null; pinned: boolean; stage: boolean; switch: string }
+// setup: its site visits wait for a step that sets them up.
+export type DashboardRow = { id: number; name: string; colorClass: string | null; pinned: boolean; stage: boolean; switch: string; setup: boolean }
 export type DashboardView = "pinned" | "all" | "hidden"
 export type DashboardList = {
   many: boolean; count: number; view: DashboardView; query: string; page: number; pages: number; pinned: number
@@ -355,7 +356,7 @@ export type DashboardList = {
 // Pro's mark.
 export type DashboardControl =
   | { kind: "switch"; on: boolean; dead: boolean; path: string; number: string | null; aria: string; filled: boolean }
-  | { kind: "link"; label: string; path: string; aria: string; filled: boolean }
+  | { kind: "link"; label: string; path: string; aria: string; filled: boolean; setup?: boolean }
   | { kind: "pro"; filled: boolean }
 export type DashboardLine = { key: string; name: string; state: string; sep: boolean; control: DashboardControl }
 export type DashboardLines = { id: number; name: string; colorClass: string | null; page: string; edit: string; lines: DashboardLine[] }

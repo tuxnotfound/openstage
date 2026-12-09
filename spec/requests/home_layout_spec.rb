@@ -55,9 +55,35 @@ RSpec.describe "Home layout", type: :request do
 
   # The recap picker, the week card and Make a card are gone.
   it "sells none of the removed tools" do
+    travel_to Time.utc(2026, 10, 15, 12) # the new recap has the word in its season
     get "/"
 
     expect(response.body).not_to match(/recap|week card|make a card/i)
+  end
+
+  describe "the hero in the recap's season" do
+    before { travel_to Time.utc(2026, 12, 2, 12) }
+
+    def recap_link
+      Nokogiri::HTML(response.body).at_css("main [data-recap-link]")
+    end
+
+    it "stays still, the stage's hero, with a starred link to the recap beside its tag" do
+      get "/"
+
+      hero = Nokogiri::HTML(response.body).at_css("main section")
+      expect([ hero["data-controller"], hero.at_css("h1").text ]).to match([ nil, include("Keep shipping.") ])
+      expect([ recap_link["href"], recap_link.text.squish ]).to eq([ "/recap", "Make your 2026 recap →" ])
+      expect(recap_link.css("svg.os-twinkle").size).to eq(3)
+    end
+
+    it "leaves the stage's hero alone from February" do
+      travel_to Time.utc(2027, 2, 1, 12)
+      get "/"
+
+      expect(recap_link).to be_nil
+      expect(response.body).not_to include("2026 recap")
+    end
   end
 
   describe "demo card" do

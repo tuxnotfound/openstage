@@ -39,18 +39,36 @@ RSpec.describe "Usernames", type: :request do
         get "/auth/github/callback"
       end
 
-      it "creates a user and lands them on their own page, which says it is syncing" do
+      it "creates a user and lands them on the dashboard, which says it is syncing, with the tour still ahead" do
         expect { post claim_username_path, params: { username: "mynewhandle" } }.to change(User, :count).by(1)
-        expect(response).to redirect_to("/mynewhandle")
+        expect(response).to redirect_to("/dashboard")
+        expect(User.find_by(username: "mynewhandle").tour_ended_at).to be_nil
 
         follow_redirect!
         expect(response.body).to include("data-syncing")
         expect(response.body).to include('http-equiv="refresh"')
+        expect(response.body).not_to include("dashboard-tour-props")
       end
 
-      it "stops saying syncing once the first sync has logged, and shows the honest thin state" do
+      it "lands a builder who signed up from the recap's button on their recap, tagged recap" do
+        reset!
+        post "/auth/github", params: { ref: "recap", then: "recap" }
+        get "/auth/github/callback"
+
         post claim_username_path, params: { username: "mynewhandle" }
-        User.find_by(username: "mynewhandle").sync_logs.create!(source: "github", status: "success", ran_at: Time.current)
+
+        expect(response).to redirect_to("/dashboard/recap")
+        expect(User.find_by(username: "mynewhandle").signup_ref).to eq("recap")
+      end
+
+      it "keeps saying syncing while the first sync runs, and stops once it has finished, with the honest thin state" do
+        post claim_username_path, params: { username: "mynewhandle" }
+        log = User.find_by(username: "mynewhandle").sync_logs.create!(source: "github", status: "running", ran_at: Time.current)
+
+        get "/mynewhandle"
+        expect(response.body).to include("data-syncing")
+
+        log.update!(status: "success")
 
         get "/mynewhandle"
         expect(response.body).not_to include("data-syncing")

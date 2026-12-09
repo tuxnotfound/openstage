@@ -47,11 +47,28 @@ RSpec.describe "Dashboard", type: :request do
       end
 
       it "keeps sync status and Sync now beside the projects, and no page card" do
+        create(:sync_log, user: user, status: "failed", error_message: "GitHub was down")
+
         get "/dashboard"
 
         sync = Nokogiri::HTML(response.body).at_css("[data-sync-status]")
         expect(sync.text.squish).to include("Not synced from GitHub yet", "Sync now")
-        expect(response.body).not_to include("data-page-card", "Copy link")
+        expect(response.body).not_to include("data-page-card", "Copy link", "data-syncing")
+      end
+
+      it "says the first sync is running, as the stage does, until it has finished" do
+        log = create(:sync_log, user: user, status: "running")
+
+        get "/dashboard"
+
+        sync = Nokogiri::HTML(response.body).at_css("[data-sync-status]")
+        expect(sync.text.squish).to eq("Syncing from GitHub")
+        expect(response.body).to include("data-syncing", "Still syncing your history.")
+
+        log.update!(status: "success")
+        get "/dashboard"
+        expect(Nokogiri::HTML(response.body).at_css("[data-sync-status]").text.squish).to include("Synced from GitHub", "Sync now")
+        expect(response.body).not_to include("data-syncing")
       end
 
       it "offers to reconnect GitHub instead of syncing once GitHub turned the token down" do

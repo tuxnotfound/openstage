@@ -57,12 +57,22 @@
     the second row and a flexible third one, so its height goes to the
     third alone and the card gains no empty space. On a phone it all
     stacks. While previews are off, the sign-in leads, as before the token. %>
-<% sign_in_asks = "Asks only for your email. Your public repos show up on your stage, and you can hide any of them. Private ones only if you add them. Never posts to your X or other accounts." %>
+<% sign_in_asks = HomeHelper::SIGN_IN_ASKS %>
 <% previewing = !user_signed_in? && previews_on? %>
 <section class="os-panel p-6 sm:p-[52px]">
   <div class="grid lg:grid-cols-2 lg:grid-rows-[auto_auto_1fr] lg:gap-x-9">
     <div class="lg:col-start-1 lg:row-start-1 lg:self-end">
-      <span class="os-tag">For indie and side-project builders</span>
+      <%# In the recap's season, its starred link beside the tag leads to
+          /recap. The hero stays still: a hero that turned moved the preview
+          box from under a visitor's first click. %>
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-2.5">
+        <span class="os-tag">For indie and side-project builders</span>
+        <% if @demo_user && (recap = recap_label) %>
+          <%= link_to recap_path, class: "os-tag soft relative gap-1.5 hover:underline", data: { recap_link: true } do %>
+            Make your <%= recap %> <span aria-hidden="true">→</span><%= safe_join(RecapHelper::SPRINKLES.map { |star| sprinkle(*star) }) %>
+          <% end %>
+        <% end %>
+      </div>
       <h1 class="os-h1 mt-4.5"><%= safe_join(HomeHelper::TAGLINE, tag.br) %></h1>
       <p class="os-p mt-4 text-lg">Openstage keeps a page for each project you build, from its first commit to today: what you built and when, who visits its website, and what it earns. You pick what visitors see, and it updates on its own while you ship.</p>
       <div class="mt-6">

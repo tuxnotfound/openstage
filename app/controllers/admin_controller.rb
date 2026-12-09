@@ -28,6 +28,7 @@ class AdminController < ApplicationController
     @analytics      = Analytics::Opens.new(User.counted.where.not(id: current_user.id), since: @since)
     @drafts         = PostDrafts::Counts.new(User.counted.where.not(id: current_user.id), since: @since)
     @own_drafts     = PostDrafts::Counts.new(User.where(id: current_user.id), since: @since)
+    @recap          = YearCards::Funnel.new(User.counted.where.not(id: current_user.id), signups: cohort, since: @since)
     @shared_repos   = shared_repos
   end
 
@@ -97,6 +98,7 @@ class AdminController < ApplicationController
     @week_old    = week_old.count
     @second_week = Event.second_week_user_ids(week_old).size
     @gates       = Gates::Cohort.new(strangers)
+    @tour        = Tours::Funnel.new(strangers)
   end
 
   # F2: who got the weekly emails. An open cannot be seen without a tracking

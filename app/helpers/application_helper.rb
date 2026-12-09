@@ -38,7 +38,7 @@ module ApplicationHelper
   # from inside a tab (an entry's edit form, the week card) keeps that tab lit.
   NAV_TABS = {
     "dashboard" => :dashboard, "entries" => :dashboard, "site_visits_setups" => :dashboard,
-    "feed" => :feed, "analytics" => :analytics,
+    "feed" => :feed, "analytics" => :analytics, "year_cards" => :recap,
     "settings" => :settings, "github_repos" => :settings
   }.freeze
 

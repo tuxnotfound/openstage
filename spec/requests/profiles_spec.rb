@@ -10,6 +10,14 @@ RSpec.describe "Profiles", type: :request do
         expect(response).to have_http_status(:success)
       end
 
+      it "opens from a link in another case, naming the stage in its own case for search" do
+        user.update!(username: "TestUser")
+        get "/testuser"
+
+        expect(response).to have_http_status(:success)
+        expect(response.body).to include(%(<link rel="canonical" href="http://www.example.com/TestUser">))
+      end
+
       it "stays out of search until the builder has a public entry" do
         create(:entry, user: user, source: "manual", entry_type: "note", visibility: :private_entry)
         get "/testuser"
@@ -475,6 +483,26 @@ RSpec.describe "Profiles", type: :request do
         get "/builder", params: { q: "kale" }
         expect(listed).to eq([])
         expect(list.text).to include(%(No project named "kale".))
+      end
+
+      # A project linked from a later page alone keeps a link that counts
+      # only while that page is its own canonical.
+      it "names each page of the list past the first its own canonical, the page alone, and the first the bare stage" do
+        stub_const("Progress::ListService::PER_PAGE", 1)
+        canonical = -> { page.at_css("link[rel='canonical']")["href"] }
+
+        get "/builder", params: { page: 2, sort: "name", range: "90d" }
+        expect(listed).to eq(%w[sauna])
+        expect(canonical.call).to eq("http://www.example.com/builder?page=2")
+
+        get "/builder", params: { page: 9 }
+        expect(canonical.call).to eq("http://www.example.com/builder?page=2")
+
+        get "/builder", params: { page: 1, sort: "name" }
+        expect(canonical.call).to eq("http://www.example.com/builder")
+
+        get "/builder", params: { page: "x" }
+        expect(canonical.call).to eq("http://www.example.com/builder")
       end
 
       it "keeps the list off the page of a builder with ten projects or fewer" do

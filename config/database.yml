@@ -18,6 +18,12 @@ default: &default
   # For details on connection pooling, see Rails configuration guide
   # https://guides.rubyonrails.org/configuring.html#database-pooling
   pool: <%= ENV.fetch("DB_POOL") { ENV.fetch("RAILS_MAX_THREADS") { 5 } } %>
+  # No JIT. Postgres compiles a query whose estimated cost passes
+  # jit_above_cost, and a stage's reads, with a subquery per entry, are
+  # estimated hundreds of times above what they run: 11 ms of work paid
+  # 0.6 to 1.4 s of compiling on Postgres 18 (2026-12-08).
+  variables:
+    jit: "off"
 
 development:
   <<: *default

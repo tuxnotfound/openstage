@@ -48,7 +48,7 @@ class SubscriptionsController < ApplicationController
 
   # project: one of the builder's repos, from a project's page.
   def load_builder
-    @builder = User.active.find_by(username: params[:username])
+    @builder = User.active.with_username(params[:username]).take
     return head(:not_found) unless @builder
 
     @project = @builder.github_repos.find_by(id: params[:project]) if params[:project].present?

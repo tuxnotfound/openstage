@@ -15,6 +15,10 @@ RSpec.describe "Signup attribution", type: :request do
       expect(User.normalize_ref("project")).to eq("project")
     end
 
+    it "knows a link posted from the year card's page as card" do
+      expect(User.normalize_ref("card")).to eq("card")
+    end
+
     it "records an unknown or missing ref as direct rather than dropping it" do
       expect(User.normalize_ref("not-a-real-source")).to eq("direct")
       expect(User.normalize_ref(nil)).to eq("direct")

@@ -68,6 +68,42 @@ RSpec.describe User, type: :model do
     end
   end
 
+  describe ".with_username" do
+    it "finds the builder a link names in any case" do
+      user = create(:user, username: "ZacxDev")
+
+      expect(described_class.with_username("zacxdev")).to eq([ user ])
+      expect(described_class.with_username("ZACXDEV")).to eq([ user ])
+      expect(described_class.with_username("zacx")).to be_empty
+    end
+  end
+
+  describe "#awaiting_first_sync?" do
+    let(:user) { create(:user) }
+
+    it "waits from sign-up until the first sync has finished, even while it runs" do
+      expect(user.awaiting_first_sync?).to be(true)
+
+      log = create(:sync_log, user: user, status: "running")
+      expect(user.awaiting_first_sync?).to be(true)
+
+      log.update!(status: "failed")
+      expect(user.awaiting_first_sync?).to be(false)
+    end
+
+    it "stops waiting on a run that died holding the job's lock" do
+      create(:sync_log, user: user, status: "running", ran_at: (SyncLog::LONGEST_RUN + 1.minute).ago)
+
+      expect(user.awaiting_first_sync?).to be(false)
+    end
+
+    it "never waits without a token to sync with" do
+      user.update!(github_access_token: nil)
+
+      expect(user.awaiting_first_sync?).to be(false)
+    end
+  end
+
   describe "#can_change_username?" do
     it "returns true when username has never been changed" do
       user = build(:user, username_changed_at: nil)
