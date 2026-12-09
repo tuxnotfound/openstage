@@ -36,9 +36,9 @@ class WeeklyMailer < ApplicationMailer
   private
 
   # A draft can be asked for as the dashboard would offer one now: with a key,
-  # and a project with three or more new commits.
+  # open to the builder, and a project with three or more new commits.
   def drafts_offered?(user)
-    AnthropicGateway.configured? && PostDrafts::Offer.new(user).any?
+    AnthropicGateway.configured? && PostDraft.open_to?(user) && PostDrafts::Offer.new(user).any?
   end
 
   def week_of(user, project = nil)

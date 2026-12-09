@@ -8,6 +8,8 @@ RSpec.describe "Dashboard, drafted posts", type: :request do
   let(:quietmail) { create(:github_repo, user: user, name: "quietmail", full_name: "nora/quietmail") }
 
   around { |example| with_env("ANTHROPIC_API_KEY" => "sk-test") { example.run } }
+  # Open to every builder, as at launch (PostDraft::OPEN).
+  before { stub_const("PostDraft::OPEN", true) }
 
   before do
     create_list(:entry, 16, user: user, repo_name: shipnote.full_name, occurred_at: 1.day.ago)

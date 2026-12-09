@@ -9,6 +9,8 @@ RSpec.describe "Drafted posts", type: :request do
   let(:repo) { create(:github_repo, user: user, name: "shipnote", full_name: "nora/shipnote") }
 
   around { |example| with_env("ANTHROPIC_API_KEY" => "sk-test") { example.run } }
+  # Open to every builder, as at launch (PostDraft::OPEN).
+  before { stub_const("PostDraft::OPEN", true) }
 
   before { create_list(:entry, 3, user: user, repo_name: repo.full_name, occurred_at: 1.day.ago) }
 

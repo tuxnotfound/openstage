@@ -2,6 +2,9 @@ require "rails_helper"
 
 # The three pages whose words change with drafted posts (DRAFTED_POSTS_BUILD.md, Stage 2).
 RSpec.describe "Drafted posts, the words that change", type: :request do
+  # Open to every builder, as at launch (PostDraft::OPEN).
+  before { stub_const("PostDraft::OPEN", true) }
+
   it "answers 'Does it post for me?' on the landing with the draft a builder asks for" do
     get "/"
 

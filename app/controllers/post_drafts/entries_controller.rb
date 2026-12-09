@@ -2,9 +2,11 @@ module PostDrafts
   # Posts the draft in the entry box as an entry, with Post entry; with Post
   # to X, in a tab of its own, the same and then on to X's compose box with
   # the post in it. X reports nothing back, so the message for the tab left
-  # behind says how to link the post to the entry.
+  # behind says how to link the post to the entry. Not there for a builder
+  # drafts are not open to yet (PostDraft::OPEN).
   class EntriesController < ApplicationController
     before_action :require_authentication
+    before_action -> { head :not_found unless PostDraft.open_to?(current_user) }
 
     def create
       draft = current_user.post_drafts.drafted.find(params[:post_draft_id])

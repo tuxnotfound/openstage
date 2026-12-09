@@ -9,6 +9,8 @@ RSpec.describe WeeklyMailer, "drafted posts" do
   let(:app) { create(:github_repo, user: builder, name: "app", full_name: "maker/app") }
 
   around { |example| with_env("ANTHROPIC_API_KEY" => "sk-test") { example.run } }
+  # Open to every builder, as at launch (PostDraft::OPEN).
+  before { stub_const("PostDraft::OPEN", true) }
 
   before do
     travel_to Time.utc(2026, 10, 23, 13) # a Friday, as the emails go out

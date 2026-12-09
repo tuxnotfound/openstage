@@ -7,6 +7,10 @@ class PostDraft < ApplicationRecord
   # 2026-12-02, to measure whether builders want them). Nothing shows the
   # number until it is reached. A draft that did not arrive does not count.
   DAILY = { free: 3, pro: 10 }.freeze
+  # The owner's alone, to try it live before builders have it (Pedro's word,
+  # 2026-12-09). Launching sets it; until then the landing and llms.txt keep
+  # their words without drafts.
+  OPEN = false
 
   belongs_to :user
   belongs_to :github_repo
@@ -15,6 +19,10 @@ class PostDraft < ApplicationRecord
   enum :status, { drafted: "drafted", declined: "declined", failed: "failed" }, validate: true
 
   validates :period_start, :period_end, :commits_count, presence: true
+
+  def self.open_to?(user)
+    OPEN || user&.owner? || false
+  end
 
   def self.daily_for(user)
     DAILY.fetch(user.pro? ? :pro : :free)
