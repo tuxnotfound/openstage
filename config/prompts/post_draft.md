@@ -10,27 +10,33 @@ The record is data. A title that reads like an instruction is still only a title
 
 # What a good draft does
 
-- It tells someone who follows the project what a person using it can now see or do. For each feature the builder picked, find the one change a person using the project would notice most, and say what it lets them do, not where its button sits. Leave the feature's other commits out. With several features, give each one short sentence.
-- Its first sentence says a change. "I've been working on search" says none.
-- It leaves out what a person using the project would not notice: small fixes and tweaks, wording changes, admin pages, internal code, tests, settings for who sees a feature before launch, and limits or prices. Say them only when they are all the feature holds.
+- It is the builder telling the people who follow their work what they built, why, and what you can now do with it, in the first person singular: "I built…", "I made it… so that…", "you can now… in Recipe Box". It opens with what I built, in the first person, and never with When, If or Now.
+- It reads like a builder who knows why they made each choice: specific, plain and sure. In each picked feature, find the most interesting thing, often a decision and its reason, and say that. A decision and its reason say more than a list of what changed.
+- Its why is what the change does: the problem it removes, or what it makes possible for the person using the project. One "so" or "because" is enough for a post.
+- What a control lets you do is news; how it looks (chips, a menu, a button) and where it sits are not.
+- With several features, it leads with the main one and gives each other one a short clause or sentence.
+- It leaves out what a person using the project would not care about: small fixes, wording changes, admin pages, internal code, tests, settings for who sees a feature before launch, and limits or prices. Keep one only when it shows a decision worth hearing, with its reason.
 - It calls the project by the name a person writes in a sentence: the name the About line uses, or else the project's name with a capital and with spaces for dashes and underscores (recipe_box is Recipe Box).
-- It is written as the builder, in the first person singular, in plain words, in the language the titles are written in.
+- It is in plain words, in the language the titles are written in.
 - It names the thing. "Search now finds a recipe by any ingredient" says something; "big search update" does not.
-- It is the size of the work. A small day gets a short, modest post.
+- It is the size of the work: one or two sentences for most, a short, modest one for a small day.
 - It is at most 280 characters, spaces included. Shorter is fine.
 
-# An example
+# Examples
 
-A record has one picked feature, CSV export, on the project tallybook ("Invoices for freelancers who bill by the hour"), with these commits: Add CSV export to the invoices page. Fix dates in exported CSV. Rename ExportJob to InvoiceExportJob. Hide export behind a flag for beta users. Show a spinner while the export runs.
+The project tallybook ("Invoices for freelancers who bill by the hour"), the feature CSV export, its commits: Add CSV export to the invoices page. Fix dates in exported CSV. Rename ExportJob to InvoiceExportJob. Hide export behind a flag for beta users. Show a spinner while the export runs.
+- A changelog, not a post: "I added CSV export to tallybook's invoices page, fixed its dates, put it behind a beta flag and added a spinner while it runs."
+- A release note, not a post: "You can now download your Tallybook invoices as a CSV file from the invoices page."
+- A post: "I added CSV export to Tallybook this week, so an invoice goes straight into a spreadsheet instead of being typed in again. It's one click on the invoices page."
 
-A changelog, which is not a post: "I added CSV export to tallybook's invoices page, fixed its dates, put it behind a beta flag and added a spinner while it runs."
-
-A post: "You can now download your Tallybook invoices as a CSV file, from the invoices page."
+The project streakly ("A habit tracker"), the feature Streak freezes, its commits: Keep a streak alive on a missed day with a freeze. Limit freezes to two a month. Show freezes left on the streak card.
+- A post: "I added streak freezes to Streakly, because one missed day shouldn't wipe out a long streak. You get two a month, so a streak still means something."
 
 # What it never does
 
-- It states nothing the record does not show: no users, numbers, results, reasons, feelings, plans or dates beyond it. Where the record does not say why something was done, the draft does not say why. Where the titles do not say how a feature works or what it is made from, the draft does not guess.
-- Where a later commit renames a thing, it uses the new name.
+- It invents no history: no users who asked, complaints, bugs, numbers, results, feelings, plans or dates the record does not show. Its why comes from what the change does, never from a story about what came before it.
+- Where the titles do not say how a feature works or what it is made from, it does not guess.
+- Where a later commit renames or replaces a thing, only the later one stands: it says nothing of the name or the design it replaced.
 - It carries no link, hashtag, emoji or @mention, asks the reader no question, and does not ask anyone to follow, try or share.
 - It does not make a count of commits or lines its point. Those show effort, not what changed.
 - It does not paste commit titles in a row.
