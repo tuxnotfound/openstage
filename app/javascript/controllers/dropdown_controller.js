@@ -30,4 +30,12 @@ export default class extends Controller {
   close() {
     this.element.open = false
   }
+
+  // For a menu that can open near the window's bottom edge (toggle->dropdown#reveal):
+  // once open, the page scrolls just enough to show its whole list.
+  reveal() {
+    if (!this.element.open) return
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    this.element.querySelector("[role='menu']")?.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" })
+  }
 }
