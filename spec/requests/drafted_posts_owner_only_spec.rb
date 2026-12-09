@@ -1,10 +1,12 @@
 require "rails_helper"
 require "support/env_helper"
 
-# Drafted posts are the owner's alone until they launch (PostDraft::OPEN,
-# Pedro's word of 2026-12-09): a builder meets none of it, and the landing and
-# llms.txt keep their words without it. No example calls the model.
-RSpec.describe "Drafted posts, the owner's alone until launch", type: :request do
+# Shut, PostDraft::OPEN keeps drafted posts the owner's alone: a builder meets
+# none of it, and the landing and llms.txt keep their words without it. Open
+# since launch; the switch stays to shut them again. No example calls the model.
+RSpec.describe "Drafted posts, shut to all but the owner", type: :request do
+  before { stub_const("PostDraft::OPEN", false) }
+
   let(:owner) { create(:user, github_username: "tuxnotfound", username: "tuxnotfound") }
   let(:builder) { create(:user, username: "nora") }
 
