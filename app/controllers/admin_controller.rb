@@ -96,6 +96,7 @@ class AdminController < ApplicationController
     @week_old    = week_old.count
     @second_week = Event.second_week_user_ids(week_old).size
     @gates       = Gates::Cohort.new(strangers)
+    @tour        = Tours::Funnel.new(strangers)
   end
 
   # F2: who got the weekly emails. An open cannot be seen without a tracking

@@ -1,7 +1,9 @@
 # The dashboard's list of projects (Projects::DashboardList), as its
 # Projects tab draws it and asks for it again: a row per project with its
 # name, its colour while it wears one, and its switch, On your stage, which
-# saves where it saves today (GithubReposController); past MANY projects,
+# saves where it saves today (GithubReposController), and whether its site
+# visits wait to be set up, which the tour's third stop points at (setup,
+# no number either); past MANY projects,
 # the views with their counts, the page, and the app's words for a search
 # that finds nothing. No number.
 class DashboardProjectsSerializer < ApplicationSerializer
@@ -47,7 +49,8 @@ class DashboardProjectsSerializer < ApplicationSerializer
 
   def row_of(row)
     repo = row.repo
+    @slot ||= SiteVisits::Slot.new(repo.user)
     { id: repo.id, name: repo.name, color_class: @list.color_class(repo), pinned: row.pinned?, stage: repo.included?,
-      switch: github_repo_path(repo) }
+      switch: github_repo_path(repo), setup: Projects::Lines.new(repo, slot: @slot).visits_to_set_up? }
   end
 end

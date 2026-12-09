@@ -70,8 +70,8 @@ class DashboardLinesSerializer < ApplicationSerializer
 
   def set_up_of(line, filled:)
     case [ line.key, line.state ]
-    in [ "visits", :waiting ] then link("Continue setup", site_visits_setup_path(project: @repo.id), "Continue setting up site visits for #{@repo.name}", filled: filled)
-    in [ "visits", _ ] then link("Set up site visits", site_visits_setup_path(project: @repo.id), "Set up site visits for #{@repo.name}", filled: filled)
+    in [ "visits", :waiting ] then link("Continue setup", site_visits_setup_path(project: @repo.id), "Continue setting up site visits for #{@repo.name}", filled: filled, setup: true)
+    in [ "visits", _ ] then link("Set up site visits", site_visits_setup_path(project: @repo.id), "Set up site visits for #{@repo.name}", filled: filled, setup: true)
     else link("Set up MRR", mrr_path, "Set up MRR for #{@repo.name}", filled: filled)
     end
   end
@@ -82,7 +82,9 @@ class DashboardLinesSerializer < ApplicationSerializer
     @lines.stripe_ready? ? edit_project_path(@repo, revenue: "open", anchor: "revenue") : settings_path(tab: "integrations", project: @repo.id, anchor: "revenue")
   end
 
-  def link(label, path, aria, filled:)
-    { kind: "link", label: label, path: path, aria: aria, filled: filled }
+  # setup: it opens Set up site visits, where the dashboard's tour ends
+  # (TourIsland).
+  def link(label, path, aria, filled:, setup: false)
+    { kind: "link", label: label, path: path, aria: aria, filled: filled, setup: setup }
   end
 end

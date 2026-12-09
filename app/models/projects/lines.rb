@@ -18,13 +18,23 @@ module Projects
 
     attr_reader :repo
 
-    def initialize(repo, pins: nil)
+    # slot: the builder's SiteVisits::Slot, passed in so a list of their
+    # projects reads it once.
+    def initialize(repo, pins: nil, slot: nil)
       @repo = repo
       @pins = pins
+      @slot = slot
     end
 
     def all
       [ Line.new("commits", :switch, repo.picks?("commits"), off_stage?), *site, *revenue, pin ].compact
+    end
+
+    # Whether its site visits wait for a step that sets them up, Set up
+    # site visits or Continue setup: the project the dashboard's tour points
+    # at.
+    def visits_to_set_up?
+      site.first.state.in?(%i[set_up waiting])
     end
 
     # Whether Stripe is connected with a key it takes, so setting MRR up
@@ -40,9 +50,13 @@ module Projects
 
     private
 
+    def slot
+      @slot ||= SiteVisits::Slot.new(repo.user)
+    end
+
     def site
-      return [ line("visits", :slot) ] if SiteVisits::Slot.new(repo.user).instead_of(repo)
-      return [ line("visits", :set_up) ] unless repo.site_host && repo.counts_site_visits?
+      return [ line("visits", :slot) ] if slot.instead_of(repo)
+      return [ line("visits", :set_up) ] unless repo.site_host && repo.counts_site_visits?(slot: slot)
       return [ line("visits", :waiting) ] unless repo.site_first_visit_at
 
       [ switch("visits"), Line.new("site_visitors", :switch, repo.picks?("site_visitors"), off_stage? || repo.hides_beside?("site_visitors")) ]

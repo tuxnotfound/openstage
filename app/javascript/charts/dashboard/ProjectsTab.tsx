@@ -10,7 +10,10 @@ import type { DashboardLine, DashboardLines, DashboardList, DashboardRow, Dashbo
 // reload keeps what was open and Set up site visits comes back to them;
 // ?row= opens the list on a project's row. Every switch saves the way it
 // saves today, and a row keeps its place when its switch flips. Every word
-// but the tab's own is the server's.
+// but the tab's own is the server's. The list, its first row's switch, the
+// name of its first row whose site visits wait to be set up (its first row
+// without one), a project's numbers and their Set up site visits are where
+// the dashboard's tour points (TourIsland).
 
 export type ProjectsTabProps = {
   initial: DashboardList
@@ -74,6 +77,7 @@ export default function ProjectsTab({ initial, endpoint, open: opened, row: land
   const typing = useRef<number | undefined>(undefined)
   const moved = useRef(false)
   const selected = open && shown ? shown.id : null
+  const aim = (list.rows.find((row) => row.setup) ?? list.rows[0])?.id
 
   const ask = (changes: Partial<Ask>): Ask => ({ view: list.view, query, page: list.page, ...changes })
 
@@ -163,7 +167,7 @@ export default function ProjectsTab({ initial, endpoint, open: opened, row: land
 
   return (
     <div className={`dt-two${open ? " open" : ""}`}>
-      <section className="os-panel dt-panel dt-list" aria-label="Projects">
+      <section className="os-panel dt-panel dt-list" aria-label="Projects" data-tour="projects">
         {list.many && (
           <div className="dt-tools">
             <div className="os-pills" role="group" aria-label="Which projects">
@@ -177,9 +181,10 @@ export default function ProjectsTab({ initial, endpoint, open: opened, row: land
           </div>
         )}
         <div className="dt-head dt-lgrid" aria-hidden="true"><span>Project</span><span className="sw">On your stage</span></div>
-        {list.rows.map((row) => (
+        {list.rows.map((row, at) => (
           <div key={row.id} className={`dt-row dt-lgrid${row.stage ? "" : " off"}${row.id === selected ? " sel" : ""}`}>
             <button type="button" className={`dt-pick dt-name ${row.colorClass ?? ""}`} aria-expanded={row.id === selected}
+                    data-tour={row.id === aim ? "project" : undefined}
                     aria-label={`${row.id === selected ? "Close" : "Show"} the numbers of ${row.name}`}
                     ref={(element) => { if (element) picks.current.set(row.id, element); else picks.current.delete(row.id) }}
                     onClick={() => { if (row.id === selected) close(); else void bring(row.id) }}>
@@ -187,7 +192,7 @@ export default function ProjectsTab({ initial, endpoint, open: opened, row: land
               <span className="dt-pick-name" title={row.name}>{row.name}</span>
               <span className="dt-chev" aria-hidden="true" />
             </button>
-            <div className="dt-cell">
+            <div className="dt-cell" data-tour={at === 0 ? "stage" : undefined}>
               <button type="button" role="switch" aria-checked={row.stage} aria-label={`Show ${row.name} on your stage`} className="os-switch"
                       onClick={() => { void flipStage(row) }} />
             </div>
@@ -227,7 +232,7 @@ export function Numbers({ lines, name, close, flip, failed }: {
   lines: DashboardLines; name?: RefObject<HTMLHeadingElement | null>; close: () => void; flip: (line: DashboardLine) => void; failed: boolean
 }) {
   return (
-    <section className="dt-pane" aria-label={`The numbers of ${lines.name}`}>
+    <section className="dt-pane" aria-label={`The numbers of ${lines.name}`} data-tour="numbers">
       <button type="button" className="dt-back" onClick={close}><span className="dt-chev back" aria-hidden="true" />Projects</button>
       <div className="dt-pane-head">
         <h2 className={`os-h3 dt-pane-name ${lines.colorClass ?? ""}`} tabIndex={-1} ref={name}>
@@ -254,7 +259,9 @@ export function Numbers({ lines, name, close, flip, failed }: {
 function Control({ line, flip }: { line: DashboardLine; flip: (line: DashboardLine) => void }) {
   const control = line.control
   if (control.kind === "pro") return <span className="os-tag pro">✦ Pro</span>
-  if (control.kind === "link") return <a href={control.path} className={control.filled ? "os-btn sm" : "os-btn2 sm"} aria-label={control.aria}>{control.label}</a>
+  if (control.kind === "link") {
+    return <a href={control.path} className={control.filled ? "os-btn sm" : "os-btn2 sm"} aria-label={control.aria} data-tour={control.setup ? "setup" : undefined}>{control.label}</a>
+  }
   return (
     <button type="button" role="switch" aria-checked={control.on} aria-disabled={control.dead} aria-label={control.aria}
             className={`os-switch${control.dead ? " led" : ""}`} onClick={() => flip(line)} />

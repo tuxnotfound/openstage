@@ -116,6 +116,20 @@
     <p class="os-xs os-muted mt-2">Builders who signed up in the window, not counting you, since their signup. The last row: a project's page seen by someone who came from there.</p>
   </section>
 
+  <!-- Where the same builders left the dashboard's tour -->
+  <section class="os-panel">
+    <h2 class="os-h3">The dashboard's tour</h2>
+    <div class="mt-2.5">
+      <% @tour.rows.each do |row| %>
+        <div class="os-row os-between py-2" data-tour-step="<%= row.key %>" data-count="<%= row.count %>">
+          <span class="os-sm"><%= row.label %></span>
+          <span class="os-sm os-num font-bold"><%= row.count %> of <%= @gates.rows.size %></span>
+        </div>
+      <% end %>
+    </div>
+    <p class="os-xs os-muted mt-2">The same builders, each once. One who saw it and is in no other row left mid-tour; it shows again on their next visit. Builders who signed up before it went live never saw it.</p>
+  </section>
+
   <!-- Tagged link visits -->
   <section class="os-panel">
     <h2 class="os-h3">Visits from tagged links</h2>

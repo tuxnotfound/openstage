@@ -28,6 +28,9 @@ Rails.application.routes.draw do
   # Set up site visits: a project, its website, the line to paste and its
   # first visit, on one page that every "Set up site visits" leads to.
   resource :site_visits_setup, only: [ :show, :update ], path: "dashboard/site-visits"
+  # The dashboard's tour for a new builder: where they are in it, counted
+  # for /admin (DashboardToursController).
+  resource :dashboard_tour, only: :update, path: "dashboard/tour"
 
   # Owner-only deploy/migration diagnostics
   get "/_deploy_check", to: "diagnostics#show"

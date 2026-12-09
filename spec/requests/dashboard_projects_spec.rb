@@ -45,9 +45,20 @@ RSpec.describe "The dashboard's Projects tab", type: :request do
       list = props["initial"]
       expect(list["rows"].map { |row| row.values_at("name", "colorClass", "stage") }).to eq([ [ "app", "os-project-1", true ], [ "bare", nil, false ] ])
       expect(list["rows"].first).to eq("id" => tool.id, "name" => "app", "colorClass" => "os-project-1", "pinned" => true, "stage" => true,
-                                       "switch" => "/github_repos/#{tool.id}")
+                                       "switch" => "/github_repos/#{tool.id}", "setup" => true)
       expect(list.values_at("many", "views", "range", "empty", "count")).to eq([ false, [], nil, nil, 2 ])
       expect(props.values_at("open", "row", "endpoint")).to eq([ nil, nil, "/api/dashboard/projects" ])
+    end
+
+    it "says whose site visits wait for a step, for the tour: not once they count, nor where Free counts another project's" do
+      tool.update!(site_source: "script", site_token: "os_a", site_set_up_at: 1.hour.ago)
+      get "/dashboard"
+      expect(props["initial"]["rows"].to_h { |row| row.values_at("name", "setup") }).to eq("app" => true, "bare" => false)
+
+      tool.update!(site_first_visit_at: 1.minute.ago)
+      user.update!(pro: true)
+      get "/dashboard"
+      expect(props["initial"]["rows"].to_h { |row| row.values_at("name", "setup") }).to eq("app" => false, "bare" => true)
     end
 
     it "opens on the pinned ones past ten projects, with All and Hidden, 25 rows a page, and finds a project by name" do
@@ -103,8 +114,9 @@ RSpec.describe "The dashboard's Projects tab", type: :request do
         .to eq([ [ "Commits", "From GitHub", "switch", nil ], [ "Site visits", "Not counted yet", "link", "Set up site visits" ],
                  [ "MRR", "Not counted yet", "link", "Set up MRR" ] ])
       expect(line(tool, "visits")["control"]).to include("path" => "/dashboard/site-visits?project=#{tool.id}", "filled" => true,
-                                                        "aria" => "Set up site visits for app")
-      expect(line(tool, "mrr")["control"]).to include("path" => settings_path(tab: "integrations", project: tool.id, anchor: "revenue"), "filled" => false)
+                                                        "aria" => "Set up site visits for app", "setup" => true)
+      expect(line(tool, "mrr")["control"]).to include("path" => settings_path(tab: "integrations", project: tool.id, anchor: "revenue"), "filled" => false,
+                                                     "setup" => false)
       expect(line(tool, "commits")["control"]).to include("on" => true, "dead" => false, "path" => "/projects/#{tool.id}/numbers",
                                                          "number" => "commits", "aria" => "Show Commits for app")
     end
@@ -112,7 +124,8 @@ RSpec.describe "The dashboard's Projects tab", type: :request do
     it "says the line waits for its first visit, then counts it with site visitors beside, dead while site visits are hidden" do
       tool.update!(site_source: "script", site_token: "os_a", site_set_up_at: 1.hour.ago)
       expect(line(tool, "visits")["state"]).to eq("No visit from app.example yet")
-      expect(line(tool, "visits")["control"]).to include("label" => "Continue setup", "path" => "/dashboard/site-visits?project=#{tool.id}", "filled" => true)
+      expect(line(tool, "visits")["control"]).to include("label" => "Continue setup", "path" => "/dashboard/site-visits?project=#{tool.id}", "filled" => true,
+                                                        "setup" => true)
 
       tool.update!(site_first_visit_at: 1.minute.ago, hidden_numbers: [ "visits" ])
       expect(lines(tool).slice("visits", "site_visitors")).to eq(
@@ -128,8 +141,8 @@ RSpec.describe "The dashboard's Projects tab", type: :request do
       bare.update!(site_set_up_at: 1.day.ago, revenue_set_up_at: 1.day.ago)
 
       expect(lines(tool).slice("visits", "mrr")).to eq(
-        "visits" => [ "Free counts site visits for one project", { "kind" => "link", "label" => "Go Pro", "filled" => false } ],
-        "mrr" => [ "Free counts MRR for one project", { "kind" => "link", "label" => "Go Pro", "filled" => false } ]
+        "visits" => [ "Free counts site visits for one project", { "kind" => "link", "label" => "Go Pro", "filled" => false, "setup" => false } ],
+        "mrr" => [ "Free counts MRR for one project", { "kind" => "link", "label" => "Go Pro", "filled" => false, "setup" => false } ]
       )
       expect(line(tool, "visits")["control"]).to include("path" => "/pricing", "aria" => "Go Pro to set up site visits for app")
     end

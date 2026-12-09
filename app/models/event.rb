@@ -7,7 +7,8 @@ class Event < ApplicationRecord
   # The recap and card names stay for the rows already recorded; the year's
   # recap has its own (year_card_*), so its count never meets theirs. A
   # year_card_visit belongs to the builder whose posted link was opened, not
-  # to the visitor, who is signed out (ProfilesController).
+  # to the visitor, who is signed out (ProfilesController). A tour's detail
+  # is its step (Tours::STEPS).
   NAMES = %w[
     seen
     ref_visit
@@ -19,6 +20,7 @@ class Event < ApplicationRecord
     preview
     analytics_opened
     year_card_opened year_card_downloaded year_card_post_clicked year_card_visit
+    tour
   ].freeze
 
   validates :name, inclusion: { in: NAMES }
