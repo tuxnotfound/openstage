@@ -19,19 +19,19 @@ RSpec.describe WeeklyMailer, "drafted posts" do
     [ mail.html_part.body.to_s, mail.text_part.body.to_s ]
   end
 
-  it "offers to draft a post from the commits beside Log an entry, in both shapes" do
+  it "offers to draft an entry from the commits beside Log an entry, in both shapes" do
     html, text = bodies(described_class.week_ready(builder))
 
-    expect(text).to include("Log an entry: https://openstage.dev/dashboard\nOr draft a post from your commits: https://openstage.dev/dashboard")
+    expect(text).to include("Log an entry: https://openstage.dev/dashboard\nOr draft an entry from your commits: https://openstage.dev/dashboard")
     expect(html).to include('<a href="https://openstage.dev/dashboard" style="color: #43464D;">Log an entry</a>')
-    expect(html).to include('or <a href="https://openstage.dev/dashboard" style="color: #43464D;">draft a post from your commits</a>')
+    expect(html).to include('or <a href="https://openstage.dev/dashboard" style="color: #43464D;">draft an entry from your commits</a>')
   end
 
   it "says nothing of drafts without a key" do
     with_env("ANTHROPIC_API_KEY" => "") do
       bodies(described_class.week_ready(builder)).each do |body|
         expect(body).to include("Log an entry")
-        expect(body).not_to include("draft a post")
+        expect(body).not_to include("draft an entry")
       end
     end
   end
@@ -39,18 +39,18 @@ RSpec.describe WeeklyMailer, "drafted posts" do
   it "says nothing of drafts when no project is offered" do
     app.update!(included: false)
 
-    bodies(described_class.week_ready(builder)).each { |body| expect(body).not_to include("draft a post") }
+    bodies(described_class.week_ready(builder)).each { |body| expect(body).not_to include("draft an entry") }
   end
 
   it "says nothing of drafts where the week's list has something in it" do
     create(:entry, user: builder, entry_type: "milestone", source: "manual", title: "Opened the beta", occurred_at: 1.day.ago)
 
-    bodies(described_class.week_ready(builder)).each { |body| expect(body).not_to include("Log an entry", "draft a post") }
+    bodies(described_class.week_ready(builder)).each { |body| expect(body).not_to include("Log an entry", "draft an entry") }
   end
 
   it "leaves a follower's email as it was" do
     subscription = builder.subscriptions.create!(email: "reader@example.com", confirmed_at: 1.week.ago)
 
-    bodies(described_class.digest(subscription)).each { |body| expect(body).not_to include("Log an entry", "draft a post") }
+    bodies(described_class.digest(subscription)).each { |body| expect(body).not_to include("Log an entry", "draft an entry") }
   end
 end
