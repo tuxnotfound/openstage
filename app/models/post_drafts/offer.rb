@@ -1,7 +1,8 @@
 module PostDrafts
   # The projects a builder can ask a draft for now: each project on their
-  # stage with three or more commits a stranger sees since the later of seven
-  # days ago and the builder's last entry logged by hand on it, busiest first,
+  # stage with three or more commits a stranger sees that reached its page
+  # since the later of seven days ago and the builder's last entry logged by
+  # hand on it, busiest first,
   # then by name. And how many of the day's drafts are left, three on Free
   # and ten on Pro.
   #
@@ -15,9 +16,13 @@ module PostDrafts
 
     Row = Data.define(:repo, :commits, :since)
 
-    # The commits a stranger sees on the builder's pages.
+    # Merges carry no work of their own (git's own titles are tooling noise
+    # already); a draft reads past them, and the page keeps them.
+    MERGE_SQL = '^merge \\S+ into \\S+'.freeze
+
+    # The commits a stranger sees on the builder's pages, less merges.
     def self.commits(user)
-      user.entries.publicly_listed.without_tooling_noise.without_hidden_commits.commits
+      user.entries.publicly_listed.without_tooling_noise.without_hidden_commits.commits.where.not("entries.title ~* ?", MERGE_SQL)
     end
 
     def initialize(user, now: Time.current)
@@ -64,7 +69,7 @@ module PostDrafts
     end
 
     def window
-      self.class.commits(@user).where(occurred_at: (@now - WINDOW)..@now)
+      self.class.commits(@user).where(landed_at: (@now - WINDOW)..@now)
     end
 
     def last_logged(names)
@@ -72,7 +77,7 @@ module PostDrafts
     end
 
     def recount
-      since_logged = @logged.map { |name, at| Entry.where(repo_name: name).where("entries.occurred_at > ?", at) }.reduce(:or)
+      since_logged = @logged.map { |name, at| Entry.where(repo_name: name).where("entries.landed_at > ?", at) }.reduce(:or)
       window.merge(since_logged).group(:repo_name).count
     end
 

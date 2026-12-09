@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -55,10 +55,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_000001) do
     t.datetime "stats_fetched_at"
     t.string "branch"
     t.boolean "no_project", default: false, null: false
+    t.datetime "landed_at"
     t.index ["occurred_at"], name: "index_entries_feed", where: "((hidden = false) AND ((visibility)::text = 'public'::text))"
     t.index ["occurred_at"], name: "index_entries_feed_highlights", where: "((hidden = false) AND ((visibility)::text = 'public'::text) AND (NOT (((source)::text = 'github'::text) AND ((entry_type)::text = 'shipped'::text))))"
     t.index ["repo_name", "user_id"], name: "index_entries_on_repo_name_and_user_id"
     t.index ["user_id", "external_id"], name: "index_entries_on_user_id_and_external_id", unique: true
+    t.index ["user_id", "landed_at"], name: "index_entries_commits_landed", where: "((source)::text = 'github'::text)"
     t.index ["user_id", "occurred_at"], name: "index_entries_logged_by_user", where: "(NOT (((source)::text = 'github'::text) AND ((entry_type)::text = 'shipped'::text)))"
     t.index ["user_id", "occurred_at"], name: "index_entries_on_user_id_and_occurred_at"
     t.index ["user_id", "pinned"], name: "index_entries_on_user_id_and_pinned"
@@ -102,6 +104,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_000001) do
     t.date "day", null: false
     t.decimal "per_euro", precision: 18, scale: 6, null: false
     t.index ["currency", "day"], name: "index_exchange_rates_on_currency_and_day", unique: true
+  end
+
+  create_table "follows", force: :cascade do |t|
+    t.bigint "follower_id", null: false
+    t.bigint "followee_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["followee_id"], name: "index_follows_on_followee_id"
+    t.index ["follower_id", "followee_id"], name: "index_follows_on_follower_id_and_followee_id", unique: true
   end
 
   create_table "github_activities", force: :cascade do |t|
@@ -528,6 +539,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_000001) do
   add_foreign_key "entry_clicks", "entries"
   add_foreign_key "entry_clicks", "users"
   add_foreign_key "events", "users"
+  add_foreign_key "follows", "users", column: "followee_id"
+  add_foreign_key "follows", "users", column: "follower_id"
   add_foreign_key "github_activities", "github_repos", on_delete: :cascade
   add_foreign_key "github_activities", "users", on_delete: :cascade
   add_foreign_key "github_repo_star_counts", "github_repos", on_delete: :cascade

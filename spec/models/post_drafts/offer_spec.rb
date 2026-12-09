@@ -27,6 +27,26 @@ RSpec.describe PostDrafts::Offer do
     expect(offer).to be_any
   end
 
+  it "counts a commit from when it reached the page, so work written weeks ago and merged today is offered" do
+    commits(shipnote, 3, at: now - 20.days, landed_at: now - 1.hour)
+
+    expect(offer.rows.map { |row| [ row.repo, row.commits ] }).to eq([ [ shipnote, 3 ] ])
+  end
+
+  it "counts work merged after the last hand-logged entry, though written before it" do
+    logged(shipnote, at: now - 2.days)
+    commits(shipnote, 3, at: now - 10.days, landed_at: now - 1.hour)
+
+    expect(offer.rows.map { |row| [ row.repo, row.commits, row.since ] }).to eq([ [ shipnote, 3, now - 2.days ] ])
+  end
+
+  it "reads past a merge whatever its title, the page keeping it" do
+    commits(shipnote, 2)
+    commits(shipnote, 1, title: "Merge main into drafted-posts")
+
+    expect(offer.rows).to be_empty
+  end
+
   it "counts from the builder's last entry logged by hand on the project, of any kind" do
     commits(shipnote, 4, at: now - 3.days)
     logged(shipnote, at: now - 4.days, entry_type: "milestone")

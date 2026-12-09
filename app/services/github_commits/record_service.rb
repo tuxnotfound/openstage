@@ -47,9 +47,9 @@ module GithubCommits
     end
 
     # Merged with a merge commit or fast-forwarded: the same SHA, now on the
-    # default branch.
+    # default branch, reached today.
     def reach_default_branch(entry)
-      entry.update!(branch: nil) if branch.nil? && entry.branch.present?
+      entry.update!(branch: nil, landed_at: Time.current) if branch.nil? && entry.branch.present?
     end
 
     # A rebase, on the branch or by GitHub's "Rebase and merge", gives the commit
@@ -59,7 +59,8 @@ module GithubCommits
     end
 
     def move(entry)
-      entry.update!(external_id: commit.sha, url: url, branch: branch)
+      landed_at = branch.nil? && entry.branch.present? ? Time.current : entry.landed_at
+      entry.update!(external_id: commit.sha, url: url, branch: branch, landed_at: landed_at)
     end
 
     # The squash commit is left out when its pull request's commits are already
@@ -70,7 +71,7 @@ module GithubCommits
       shas = GithubGateway.merged_pull_numbers(repo.full_name, commit.sha, token: token).flat_map do |number|
         GithubGateway.pull_commit_shas(repo.full_name, number, token: token)
       end
-      branch_commits.where(external_id: shas).update_all(branch: nil, updated_at: Time.current).positive?
+      branch_commits.where(external_id: shas).update_all(branch: nil, landed_at: Time.current, updated_at: Time.current).positive?
     rescue ApplicationGateway::Unauthorized, ApplicationGateway::NotFound
       # The token cannot read pull requests (a GitHub App permission not yet
       # accepted), so the squash commit goes on the page as it did before.
@@ -83,7 +84,7 @@ module GithubCommits
 
     def create_entry
       commits.create!(entry_type: :shipped, external_id: commit.sha, title: title, occurred_at: commit.authored_at,
-                      url: url, repo_name: repo.full_name, branch: branch)
+                      landed_at: landed_at, url: url, repo_name: repo.full_name, branch: branch)
       true
     rescue ActiveRecord::RecordNotUnique
       # Another sync of the same builder recorded it first.
@@ -93,6 +94,14 @@ module GithubCommits
       raise unless e.record.errors.of_kind?(:external_id, :taken)
 
       false
+    end
+
+    # On the default branch, written before the repo's last sync yet not seen
+    # by it: it was merged or pushed there since, so it reached the page now.
+    # A repo's first sync has no last, so its history keeps its own days.
+    def landed_at
+      last = repo.last_synced_at
+      Time.current if branch.nil? && last && commit.authored_at < last
     end
 
     def title

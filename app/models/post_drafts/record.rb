@@ -36,9 +36,9 @@ module PostDrafts
     end
 
     def commits_head
-      return "Commits in the period, oldest first:" if commits_count <= MOST
+      return "Commits that reached the default branch in the period, oldest first:" if commits_count <= MOST
 
-      "The period's last #{MOST} commits of #{commits_count}, oldest first:"
+      "The last #{MOST} of the #{commits_count} commits that reached the default branch in the period, oldest first:"
     end
 
     def commit_lines
@@ -61,13 +61,13 @@ module PostDrafts
       [ "", "Languages, most lines first: #{top.join(', ')}" ]
     end
 
-    # The newest 60, oldest first.
+    # The 60 that reached the branch last, oldest written first.
     def listed
-      @listed ||= period_commits.order(occurred_at: :desc, id: :desc).limit(MOST).to_a.reverse
+      @listed ||= period_commits.order(landed_at: :desc, occurred_at: :desc, id: :desc).limit(MOST).sort_by { |commit| [ commit.occurred_at, commit.id ] }
     end
 
     def period_commits
-      Offer.commits(@user).where(repo_name: @repo.full_name).where("entries.occurred_at > ?", @period_start).where(occurred_at: ..@period_end)
+      Offer.commits(@user).where(repo_name: @repo.full_name).where("entries.landed_at > ?", @period_start).where(landed_at: ..@period_end)
     end
 
     # The day of the builder's first entry a stranger sees on the project.

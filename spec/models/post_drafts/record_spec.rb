@@ -32,7 +32,7 @@ RSpec.describe PostDrafts::Record do
       Started: 1 Mar 2024. The period ends on its day 1005. 4 public commits.
       Period: Mon 23 Nov to Mon 30 Nov 2026
 
-      Commits in the period, oldest first:
+      Commits that reached the default branch in the period, oldest first:
       1. Wed 25 Nov, 09:05. Widget: show the unread count (+86 -12 lines, 3 files)
       2. Fri 27 Nov, 04:30. fix: widget reads the wrong project (+4 -1 lines, 1 file)
       3. Sun 29 Nov, 17:10. Email digest: a weekly option
@@ -51,7 +51,7 @@ RSpec.describe PostDrafts::Record do
       Started: 1 Mar 2024. The period ends on its day 1005. 4 public commits.
       Period: Mon 30 Nov 2026
 
-      Commits in the period, oldest first:
+      Commits that reached the default branch in the period, oldest first:
     TEXT
     expect(record.commits_count).to eq(0)
   end
@@ -62,12 +62,18 @@ RSpec.describe PostDrafts::Record do
     expect(described_class.new(user, row, now: now).text).to include("About: Release notes people read.\n")
   end
 
+  it "reads a commit written before the period that reached the default branch in it, at the day it was written" do
+    commit("Drafts: ask for one from the entry box", "2026-11-10 09:00 UTC", landed_at: Time.zone.parse("2026-11-29 23:00 UTC"))
+
+    expect(described_class.new(user, row, now: now).text).to include("1. Tue 10 Nov, 04:00. Drafts: ask for one from the entry box\n")
+  end
+
   it "reads the newest 60 of a longer period, and counts them all" do
     62.times { |index| commit("Sync #{index}", "2026-11-26 00:00 UTC", occurred_at: Time.zone.parse("2026-11-26 00:00 UTC") + index.minutes) }
     record = described_class.new(user, row, now: now)
 
     expect(record.commits_count).to eq(65)
-    expect(record.text).to include("The period's last 60 commits of 65, oldest first:\n1. Wed 25 Nov, 19:04. Sync 4\n")
+    expect(record.text).to include("The last 60 of the 65 commits that reached the default branch in the period, oldest first:\n1. Wed 25 Nov, 19:04. Sync 4\n")
     expect(record.text).to include("60. Sun 29 Nov, 17:10. Email digest: a weekly option\n")
   end
 

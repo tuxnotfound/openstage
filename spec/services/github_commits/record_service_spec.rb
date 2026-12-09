@@ -105,6 +105,42 @@ RSpec.describe GithubCommits::RecordService do
     end
   end
 
+  # A draft counts a commit from when it reached the page where it is now
+  # (PostDrafts::Offer): a branch merged today brings its older work.
+  describe "when a commit reached the page" do
+    let(:now) { Time.utc(2026, 12, 9, 20) }
+
+    before { travel_to now }
+
+    it "is the day it was written on the repo's first sync, or when it is newer than the last one" do
+      record(commit("c1"))
+      repo.update!(last_synced_at: authored_at + 1.hour)
+      record(commit("c2", at: authored_at + 2.hours))
+
+      expect(user.entries.order(:external_id).pluck(:landed_at)).to eq([ authored_at, authored_at + 2.hours ])
+    end
+
+    it "is now for a commit written before the last sync that did not see it, merged or pushed since" do
+      repo.update!(last_synced_at: authored_at + 1.day)
+
+      record(commit("c1"))
+
+      expect(user.entries.sole.landed_at).to be_within(1.second).of(now)
+    end
+
+    it "is the day it was written on another branch, and now once it reaches the default branch, as itself or rebased" do
+      kept = branch_entry("c1")
+      rebased = branch_entry("old", title: "Fix search")
+
+      record(commit("c1"), branch: "feature")
+      expect(kept.reload.landed_at).to eq(authored_at)
+
+      record(commit("c1"))
+      record(commit("new", message: "Fix search"))
+      expect([ kept.reload.landed_at, rebased.reload.landed_at ]).to all(be_within(1.second).of(now))
+    end
+  end
+
   describe "a squash merge" do
     let(:squash) { commit("sq1", message: "Search (#12)\n\n* Add search\n* Fix search", at: Time.utc(2026, 10, 13)) }
 
@@ -117,6 +153,7 @@ RSpec.describe GithubCommits::RecordService do
       expect(record(squash).added).to be(false)
       expect(user.entries.pluck(:external_id)).to contain_exactly("c1", "c2")
       expect([ first.reload.branch, second.reload.branch ]).to eq([ nil, nil ])
+      expect([ first.landed_at, second.landed_at ]).to all(be_within(1.minute).of(Time.current))
     end
 
     it "goes on the page when none of its pull request's commits are there" do

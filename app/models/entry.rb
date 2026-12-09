@@ -45,6 +45,11 @@ class Entry < ApplicationRecord
   # repo filter, which keys off `where.not(repo_name: nil)`.
   normalizes :repo_name, with: ->(value) { value.strip.presence }
 
+  # When a commit reached the builder's pages where it is now, for a draft's
+  # period: the day it was written, unless the sync saw it reach the default
+  # branch later (GithubCommits::RecordService).
+  before_validation { self.landed_at ||= occurred_at if github? }
+
   # A commit only on a branch other than the default shows while its builder
   # keeps branch commits on in Settings. Every page reads through here, so
   # turning the switch off hides them everywhere without touching a row.
