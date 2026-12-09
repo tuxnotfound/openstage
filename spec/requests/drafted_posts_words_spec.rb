@@ -13,7 +13,7 @@ RSpec.describe "Drafted posts, the words that change", type: :request do
   it "tells llms.txt a builder can ask for a draft, and keeps that Openstage never ranks or rewrites" do
     get "/llms.txt"
 
-    expect(response.body).to include("- Ask for a draft of a post about a project. An AI model writes it from the project's public " \
+    expect(response.body).to include("- Draft an entry about a project. An AI model writes it from the project's public " \
                                      "commits, and the builder edits it and posts it themselves.\n")
     expect(response.body).to include("Openstage never ranks or rewrites what a builder wrote.")
   end
