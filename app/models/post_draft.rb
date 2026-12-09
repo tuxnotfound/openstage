@@ -26,7 +26,10 @@ class PostDraft < ApplicationRecord
     OPEN || user&.owner? || false
   end
 
+  # The owner's drafts have no end (Pedro's word, 2026-12-09).
   def self.daily_for(user)
+    return Float::INFINITY if user.owner?
+
     DAILY.fetch(user.pro? ? :pro : :free)
   end
 

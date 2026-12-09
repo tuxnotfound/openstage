@@ -129,5 +129,12 @@ RSpec.describe PostDrafts::Offer do
 
       expect(offer.drafts_left).to eq(0)
     end
+
+    it "has no end for the owner" do
+      user.update!(github_username: "tuxnotfound")
+      12.times { drafted(now - 10.minutes) }
+
+      expect(offer.drafts_left).to be_positive
+    end
   end
 end
