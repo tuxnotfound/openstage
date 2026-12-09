@@ -1,11 +1,18 @@
 require "rails_helper"
 
 RSpec.describe RecapDraft do
-  def item(type, title, repo = nil, sha: nil, merge: false)
+  def item(type, title, repo = nil, sha: nil, merge: false, source: nil)
     described_class::Item.new(
       entry_type: type, title: title, repo_name: repo,
-      sha: sha || "sha-#{title}-#{repo}", merge: merge
+      sha: sha || "sha-#{title}-#{repo}", merge: merge, source: source
     )
+  end
+
+  it "counts a Shipped entry logged by hand as an update, never a commit" do
+    draft = described_class.new(username: "me", items: [ item("shipped", "fix sync", "me/app", source: "github"),
+                                                         item("shipped", "Scheduled notes are out", "me/app", source: "manual") ])
+
+    expect([ draft.commits.map(&:title), draft.highlights.map(&:title) ]).to eq([ [ "fix sync" ], [ "Scheduled notes are out" ] ])
   end
 
   let(:busy_items) do

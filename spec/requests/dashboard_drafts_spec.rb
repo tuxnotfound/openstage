@@ -43,6 +43,13 @@ RSpec.describe "Dashboard, drafted posts", type: :request do
     end
   end
 
+  it "counts a posted draft in the week as an update, not as one more commit" do
+    create(:entry, user: user, source: "manual", entry_type: "shipped", repo_name: shipnote.full_name, title: "Scheduled notes are out.",
+                   occurred_at: 1.hour.ago)
+
+    expect(page.at_css(".dt-box-head > .dt-week").text.squish).to include("You shipped 19 commits across 2 repos. You logged 1 update.")
+  end
+
   it "keeps Post entry the entry form's first button, so Enter in its line posts the entry" do
     own = page.at_css("form.dt-form").css("button, input[type='submit']").reject { |button| button["form"] }
 

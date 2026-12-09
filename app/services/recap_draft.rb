@@ -21,6 +21,8 @@ class RecapDraft
   # the one budget that posts to both. Used for the counter, never to truncate.
   DEFAULT_LIMIT = 280
 
+  # What GitHub wrote. A Shipped entry the builder logs by hand, or posts from
+  # a draft, is one of their updates, as Entry.commits has it.
   COMMIT_TYPES = %w[shipped repo_created].freeze
 
   OPENINGS = [
@@ -44,7 +46,7 @@ class RecapDraft
   # Squash-merge appends "(#123)" to the subject; GitHub wrote that, not the user.
   PR_SUFFIX = /\s*\(#\d+\)\z/
 
-  Item      = Struct.new(:entry_type, :title, :repo_name, :sha, :merge, :occurred_at, keyword_init: true)
+  Item      = Struct.new(:entry_type, :title, :repo_name, :sha, :merge, :occurred_at, :source, keyword_init: true)
   Candidate = Struct.new(:index, :repo, :title, :noise, :day, keyword_init: true)
 
   # Entry records carry the commit SHA in external_id and no parent count, so
@@ -58,7 +60,8 @@ class RecapDraft
         repo_name:  entry.repo_name,
         sha:        entry.external_id,
         merge:      false,
-        occurred_at: entry.occurred_at
+        occurred_at: entry.occurred_at,
+        source:     entry.source
       )
     end
   end
@@ -86,11 +89,11 @@ class RecapDraft
   end
 
   def highlights
-    @highlights ||= items.reject { |item| COMMIT_TYPES.include?(item.entry_type.to_s) }
+    @highlights ||= items.reject { |item| commit?(item) }
   end
 
   def commits
-    @commits ||= items.select { |item| COMMIT_TYPES.include?(item.entry_type.to_s) }
+    @commits ||= items.select { |item| commit?(item) }
                       .uniq { |item| item.sha.presence || item.object_id }
   end
 
@@ -173,6 +176,10 @@ class RecapDraft
   end
 
   private
+
+  def commit?(item)
+    COMMIT_TYPES.include?(item.entry_type.to_s) && item.source.to_s != "manual"
+  end
 
   def noise?(item)
     return true if item.merge
