@@ -1,22 +1,15 @@
-<%# Draft an entry: the projects a draft can be asked for, busiest first, each
-    with the commits of its week. A native menu, which the dropdown
-    controller closes, and shows whole when it opens near the window's
-    bottom edge. A row sends the draft-features form beside the entry form,
-    the row saying Reading… while the model puts the project's commits into
-    features; the page comes back with them in the box to pick from
-    (draft_pick). Once the day's drafts are used, words in its place, not a
-    button. %>
+<%# Draft an entry: a native menu, which the dropdown controller closes, and
+    shows whole when it opens near the window's bottom edge or its list
+    changes. Its list is a frame (frame: one a place, as the box has two),
+    the projects or one project's features, swapped in place
+    (dashboard/draft_menu). Once the day's drafts are used, words in its
+    place, not a button. %>
 <% if offer.drafts_left.positive? %>
-  <details class="dt-draft" data-controller="dropdown" data-action="toggle->dropdown#reveal">
+  <%= tag.details class: "dt-draft", open: local_assigns[:pick].present?,
+        data: { controller: "dropdown", action: "toggle->dropdown#reveal turbo:frame-load->dropdown#reveal" } do %>
     <summary class="os-btn2">Draft an entry<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></summary>
-    <div class="dt-draft-list" role="menu">
-      <% offer.rows.each do |row| %>
-        <%= tag.button type: "submit", form: "draft-features", name: "github_repo_id", value: row.repo.id, role: "menuitem",
-              aria: { label: "Draft an entry about #{row.repo.name}, from #{pluralize(row.commits, 'commit')}" },
-              data: { turbo_submits_with: "Reading…" } do %><span><%= row.repo.name %></span><span><%= pluralize(row.commits, "commit") %></span><% end %>
-      <% end %>
-    </div>
-  </details>
+    <%= render "dashboard/draft_menu", offer: offer, pick: local_assigns[:pick], frame: frame %>
+  <% end %>
 <% else %>
   <span class="os-btn2" aria-disabled="true">No drafts left today</span>
 <% end %>

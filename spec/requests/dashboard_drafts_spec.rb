@@ -44,8 +44,10 @@ RSpec.describe "Dashboard, drafted posts", type: :request do
         .to eq([ [ "submit", "draft-features", "github_repo_id", shipnote.id.to_s, "shipnote16 commits" ],
                  [ "submit", "draft-features", "github_repo_id", quietmail.id.to_s, "quietmail3 commits" ] ])
       expect([ rows.first["aria-label"], rows.first["data-turbo-submits-with"] ]).to eq([ "Draft an entry about shipnote, from 16 commits", "Reading…" ])
+      expect(rows.map { |row| row["data-turbo-frame"] }.uniq).to eq([ acts.at_css("turbo-frame")["id"] ])
     end
-    expect(html.css(".dt-features")).to be_empty
+    expect(places(html).map { |acts| acts.at_css("details > turbo-frame")["id"] }).to eq(%w[draft-menu-shut draft-menu-open])
+    expect(html.css(".dt-feats")).to be_empty
   end
 
   it "counts a posted draft in the week as an update, not as one more commit" do
@@ -96,42 +98,65 @@ RSpec.describe "Dashboard, drafted posts", type: :request do
 
     before { @params = { features: shipnote.id } }
 
-    it "puts them in the box where the entry form was, held open: a chip a feature, the one landed last first, then the draft's row" do
+    def frame(id, params = @params)
+      get "/dashboard", params: params, headers: { "Turbo-Frame" => id }
+      Nokogiri::HTML(response.body)
+    end
+
+    it "opens the folded line's menu on them by address: the row clicked heads them, then a tick box a feature, the one landed last first, and Draft from" do
       create(:post_draft, user: user, github_repo: shipnote, entry: create(:entry, user: user, source: "manual"), commit_ids: [ commits[14].id ])
       html = page
 
-      expect(html.at_css(".dt-box[data-controller='composer']")["data-composer-held-value"]).to eq("true")
-      expect(html.css(".dt-box .dt-line, .dt-box details.dt-draft, form.dt-form[action='/entries']")).to be_empty
-      form = html.at_css("form.dt-form.dt-features.open")
-      expect([ form["action"], form["method"], form["data-controller"], form["data-composer-target"] ]).to eq([ "/post_drafts", "post", "draft-pick", "form" ])
-      expect(form.css("input[type='hidden']").to_h { |input| [ input["name"], input["value"] ] })
-        .to include("github_repo_id" => shipnote.id.to_s, "grouping_id" => grouping.id.to_s)
-      chips = form.css(".dt-chips[role='group'] label")
-      expect(chips.map { |chip| [ chip.at_css("input")["value"], chip.at_css(".os-chip").text.squish ] })
+      expect(html.at_css(".dt-box[data-controller='composer']")["data-composer-held-value"]).to be_nil
+      list = html.at_css("form.dt-form > .dt-shut details.dt-draft[open] > turbo-frame#draft-menu-shut > .dt-feats")
+      head = list.at_css("a.dt-feats-head")
+      expect([ head.text.squish, head["href"], head["data-turbo-frame"], head["aria-label"] ]).to eq([ "shipnote16 commits", "/dashboard", "draft-menu-shut", "Back to the projects" ])
+      expect(list.at_css(".dt-feats-label").text).to eq("What the post is about")
+      expect(list.css("label.dt-feat").map { |row| [ row.at_css("input")["value"], row.text.squish ] })
         .to eq([ [ "0", "Scheduled notes13 commits" ], [ "2", "Note previewsPosted" ], [ "1", "Maintenance2 commits" ] ])
-      expect(form.css(".dt-chips input").map { |box| [ box["type"], box["name"], box["checked"] ] }).to all(eq([ "checkbox", "features[]", nil ]))
-      expect(form.at_css(".dt-send > .dt-week").text.squish).to eq("Draft shipnote, last 7 days")
-      acts = form.css(".dt-send .dt-acts > *")
-      expect(acts.map { |part| [ part.name, part["class"], part.text ] }).to eq([ [ "a", "os-btn2", "Clear" ], [ "button", "os-btn", "Draft from 0 features" ] ])
-      expect([ acts.first["href"], acts.last["type"], acts.last["data-turbo-submits-with"] ]).to eq([ "/dashboard", "submit", "Drafting…" ])
+      expect(list.css("label.dt-feat input").map { |box| [ box["type"], box["form"], box["name"], box["checked"] ] }).to all(eq([ "checkbox", "draft-ask", "features[]", nil ]))
+      expect(list.at_css("input[type='hidden'][form='draft-ask'][name='grouping_id']")["value"]).to eq(grouping.id.to_s)
+      go = list.at_css("button.dt-feats-go")
+      expect([ go.text, go["form"], go["name"], go["value"], go["data-turbo-frame"], go["data-turbo-submits-with"] ])
+        .to eq([ "Draft from 0 features", "draft-ask", "github_repo_id", shipnote.id.to_s, "_top", "Drafting…" ])
+      expect(html.css("form.dt-form .dt-send .dt-feats, form.dt-form .dt-send details[open]")).to be_empty
     end
 
-    it "picks a project's one feature for the builder" do
+    it "draws the menu's list alone for its frame: the features of ?features=, else the projects" do
+      list = frame("draft-menu-open")
+
+      expect(list.at_css("turbo-frame#draft-menu-open > .dt-feats a.dt-feats-head")["data-turbo-frame"]).to eq("draft-menu-open")
+      expect(list.css(".dt-box, form.dt-form")).to be_empty
+      expect(frame("draft-menu-shut", {}).css("turbo-frame#draft-menu-shut > .dt-draft-list[role='menu'] button").map { |row| row.text.squish })
+        .to eq([ "shipnote16 commits", "quietmail3 commits" ])
+    end
+
+    it "shows a refusal from the ask over the projects, in the menu" do
+      stub_request(:post, "https://api.anthropic.com/v1/messages").to_timeout
+      post post_drafts_features_path, params: { github_repo_id: quietmail.id }, headers: { "Turbo-Frame" => "draft-menu-shut" }
+      follow_redirect!(headers: { "Turbo-Frame" => "draft-menu-shut" })
+
+      list = Nokogiri::HTML(response.body)
+      expect(list.at_css("turbo-frame#draft-menu-shut .dt-draft-alert[role='alert']").text).to eq("The draft did not arrive. Try again in a minute.")
+      expect(list.css(".dt-draft-list button").size).to eq(2)
+    end
+
+    it "ticks a project's one feature for the builder" do
       grouping.update!(features: [ { "name" => "Scheduled notes", "ids" => commits.map(&:id) } ])
-      form = page.at_css("form.dt-features")
+      list = page.at_css(".dt-feats")
 
-      expect(form.at_css(".dt-chips input")["checked"]).to be_present
-      expect(form.at_css("button.os-btn").text).to eq("Draft from 1 feature")
+      expect(list.at_css("label.dt-feat input")["checked"]).to be_present
+      expect(list.at_css("button.dt-feats-go").text).to eq("Draft from 1 feature")
     end
 
-    it "shows the box as before when the project's commits changed since, or the project is not offered or not the builder's" do
+    it "shows the projects when the project's commits changed since, or the project is not offered or not the builder's" do
       [ -> { create(:entry, user: user, repo_name: shipnote.full_name, occurred_at: 1.minute.ago) },
         -> { @params = { features: create(:github_repo).id } },
         -> { @params = { features: "x" } } ].each do |change|
         change.call
         html = page
 
-        expect(html.css(".dt-features, details[open]")).to be_empty
+        expect(html.css(".dt-feats, details[open]")).to be_empty
         expect(html.css(".dt-draft-list button[form='draft-features']")).to be_present
       end
     end

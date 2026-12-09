@@ -2,7 +2,7 @@ module PostDrafts
   # One project's features of the week for the builder to pick from, the one
   # whose commits reached its page last first, each with its commits and
   # whether drafts already posted said all of them. No grouping when the
-  # project's commits changed since it was made: the box shows as before.
+  # project's commits changed since it was made: the menu shows the projects.
   class Pick
     Feature = Data.define(:index, :name, :commits, :posted)
 

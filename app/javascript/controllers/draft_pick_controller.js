@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
-// A project's features in the entry box: Draft from counts the features
-// picked and waits for one.
+// A project's features in Draft an entry's menu: Draft from counts the
+// features ticked and waits for one.
 export default class extends Controller {
   static targets = ["go"]
 

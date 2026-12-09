@@ -36,7 +36,17 @@ class DashboardController < ApplicationController
     case (turbo_frame_request_id if turbo_frame_request?)
     when "entries-lists" then render(partial: "dashboard/entry_lists", locals: { tabs: load_entry_tabs })
     when "untagged" then render partial: "dashboard/untagged", locals: { **untagged, back: { tab: "entries" } }
+    when "draft-menu-shut", "draft-menu-open" then render_draft_menu(turbo_frame_request_id)
     end
+  end
+
+  # Draft an entry's list alone: the projects, or the features of the one
+  # ?features= names; a refusal from the ask before it shows over the projects.
+  def render_draft_menu(frame)
+    load_drafts
+    return head(:not_found) unless @draft_offer
+
+    render partial: "dashboard/draft_menu", locals: { offer: @draft_offer, pick: @draft_pick, frame: frame, alert: flash[:alert] }
   end
 
   # The entries of the last 12 months with no project: counted alone while
@@ -96,7 +106,7 @@ class DashboardController < ApplicationController
   # Drafted posts, with a key: the draft ?draft= names when it is the
   # builder's and still waits in the box, else the projects a draft can be
   # asked for, and the features of the one ?features= names, once grouped,
-  # to pick from in the box. Any other ?draft= or ?features= is ignored.
+  # to pick from in its menu. Any other ?draft= or ?features= is ignored.
   def load_drafts
     return unless AnthropicGateway.configured? && PostDraft.open_to?(current_user)
 
