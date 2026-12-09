@@ -6,9 +6,9 @@
     while a project has commits to draft from; its buttons, and a draft's
     Draft again, send the forms after the box's own (draft-features, which
     puts a project's commits into features, and draft-ask), as a form
-    cannot hold another. A draft in the box takes the form's place and holds
-    the box open. %>
-<section class="os-panel dt-box" aria-labelledby="log-update" data-controller="composer" data-tour="entry"<% if @draft %> data-composer-held-value="true"<% end %>>
+    cannot hold another. A project's features to pick, and then its draft,
+    take the form's place in the box and hold it open. %>
+<section class="os-panel dt-box" aria-labelledby="log-update" data-controller="composer" data-tour="entry"<% if @draft || @draft_pick %> data-composer-held-value="true"<% end %>>
   <div class="dt-box-head">
     <h2 id="log-update" class="os-h3">What did you build?</h2>
     <p class="dt-week">
@@ -27,13 +27,15 @@
   </div>
   <% if @draft %>
     <%= render "dashboard/draft_form", draft: @draft %>
+  <% elsif @draft_pick %>
+    <%= render "dashboard/draft_pick", pick: @draft_pick %>
   <% else %>
   <%= form_with url: entries_path, method: :post, scope: :entry, class: "dt-form",
                 data: { composer_target: "form", action: "focusin->composer#open keydown.esc->composer#escape" } do |f| %>
     <%= render "entries/type_picker", f: f, current: "milestone", id_prefix: "entry_type", css: "dt-kinds" %>
     <%= f.text_field :title, placeholder: "In one line", aria: { label: "What you built, in one line" }, class: "os-field dt-line",
           data: { composer_target: "line", action: "click->composer#open" } %>
-    <%= render "dashboard/post_entry", f: f, css: "dt-shut", pick: @draft_pick %>
+    <%= render "dashboard/post_entry", f: f, css: "dt-shut" %>
     <%= f.text_area :body, placeholder: "More detail (optional)", rows: 2, aria: { label: "More detail (optional)" }, class: "os-area dt-area" %>
     <%= f.url_field :url, placeholder: "Link (optional)", aria: { label: "Link (optional)" }, class: "os-field dt-url" %>
     <%= f.text_field :repo_name, list: "project-suggestions", placeholder: "Project / repo (optional)",

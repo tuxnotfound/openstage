@@ -3,40 +3,20 @@
     controller closes, and shows whole when it opens near the window's
     bottom edge. A row sends the draft-features form beside the entry form,
     the row saying Reading… while the model puts the project's commits into
-    features; the page comes back with the menu open on them (pick), the one
-    whose commits landed last first, a feature already posted marked so.
-    The builder ticks one or more, and Draft from sends the draft-ask form
-    with them; the back arrow shows the projects again (draft-pick
-    controller). Once the day's drafts are used, words in its place, not a
+    features; the page comes back with them in the box to pick from
+    (draft_pick). Once the day's drafts are used, words in its place, not a
     button. %>
 <% if offer.drafts_left.positive? %>
-  <% picking = local_assigns[:pick]&.grouping.present? %>
-  <%= tag.details class: "dt-draft", open: picking, data: { controller: "dropdown draft-pick", action: "toggle->dropdown#reveal" } do %>
+  <details class="dt-draft" data-controller="dropdown" data-action="toggle->dropdown#reveal">
     <summary class="os-btn2">Draft an entry<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></summary>
-    <%= tag.div class: "dt-draft-list", role: "menu", hidden: picking, data: { draft_pick_target: "projects" } do %>
+    <div class="dt-draft-list" role="menu">
       <% offer.rows.each do |row| %>
         <%= tag.button type: "submit", form: "draft-features", name: "github_repo_id", value: row.repo.id, role: "menuitem",
               aria: { label: "Draft an entry about #{row.repo.name}, from #{pluralize(row.commits, 'commit')}" },
               data: { turbo_submits_with: "Reading…" } do %><span><%= row.repo.name %></span><span><%= pluralize(row.commits, "commit") %></span><% end %>
       <% end %>
-    <% end %>
-    <% if picking %>
-      <% features = pick.features %>
-      <% ticked = features.one? ? 1 : 0 %>
-      <div class="dt-draft-list dt-pick" role="group" aria-label="What the draft is about" data-draft-pick-target="features">
-        <%= link_to dashboard_path, class: "dt-pick-back", aria: { label: "Back to the projects" }, data: { action: "draft-pick#back" } do %><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5"/></svg><span><%= pick.repo.name %></span><% end %>
-        <% features.each do |feature| %>
-          <label class="dt-pick-row">
-            <%= check_box_tag "features[]", feature.index, features.one?, id: nil, form: "draft-ask", data: { action: "draft-pick#count" } %>
-            <span><%= feature.name %></span><span><%= feature.posted ? "Posted" : pluralize(feature.commits, "commit") %></span>
-          </label>
-        <% end %>
-        <%= hidden_field_tag :grouping_id, pick.grouping.id, id: nil, form: "draft-ask" %>
-        <%= tag.button "Draft from #{pluralize(ticked, 'feature')}", type: "submit", form: "draft-ask", name: "github_repo_id", value: pick.repo.id,
-              class: "os-btn dt-pick-go", data: { draft_pick_target: "go", turbo_submits_with: "Drafting…" } %>
-      </div>
-    <% end %>
-  <% end %>
+    </div>
+  </details>
 <% else %>
   <span class="os-btn2" aria-disabled="true">No drafts left today</span>
 <% end %>

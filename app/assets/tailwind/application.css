@@ -410,27 +410,13 @@
   .dt-draft-list button:hover { background: var(--color-fill); }
   /* The row pressed, while its draft is made. */
   .dt-draft-list button:disabled { background: var(--color-fill); color: var(--color-ink-3); cursor: default; }
-  /* The second step, a project's features: the back arrow and the project's
-     name over them, a tick box a row, Draft from under them. A long name
-     keeps its row, cut short. A long list scrolls between the two, which
-     stay in view. */
-  .dt-pick { padding-block: 0; }
-  .dt-pick-back { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 6px; height: 39px; padding: 5px 10px 0 6px;
-    border-radius: 0 0 8px 8px; background: var(--color-surface); color: var(--color-ink-2); font-size: 13px; font-weight: 700; text-decoration: none; }
-  .dt-pick-back svg { flex: none; width: 13px; height: 13px; }
-  .dt-pick-back > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .dt-pick-back:hover { color: var(--color-ink); }
-  .dt-pick-row { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 8px;
-    color: var(--color-ink); font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer; }
-  .dt-pick-row:hover { background: var(--color-fill); }
-  .dt-pick-row input { flex: none; width: 15px; height: 15px; margin: 0; accent-color: var(--color-ink); cursor: pointer; }
-  .dt-pick-row > span:nth-of-type(1) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .dt-pick-row > span:nth-of-type(2) { flex: none; margin-left: 12px; font-size: 13px; font-weight: 400; color: var(--color-ink-3); }
-  /* Draft from is the box's main button, .os-btn at a row's height, over the list's own row style. */
-  .dt-draft-list .dt-pick-go { position: sticky; bottom: 5px; flex: none; justify-content: center; margin-top: 5px; border-radius: 10px;
-    background: var(--color-accent); color: var(--color-on-accent); box-shadow: 0 -5px 0 var(--color-surface), 0 5px 0 var(--color-surface); }
-  .dt-draft-list .dt-pick-go:hover { background: color-mix(in oklab, var(--color-accent) 86%, var(--color-ink)); }
-  .dt-draft-list .dt-pick-go:disabled { background: var(--color-accent); color: var(--color-on-accent); opacity: .5; cursor: not-allowed; }
+  /* A project's features in the box, where its draft will come: the kit's
+     chips across the box, wrapping, each with its commits or Posted after
+     its name, quieter. */
+  .dt-chips { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+  .dt-chips .os-chip { max-width: 100%; }
+  .dt-chips .os-chip > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dt-chip-n { flex: none; font-weight: 400; opacity: .8; }
   .dt-acts { display: inline-flex; gap: 8px; }
   /* Under the note, when the row is too narrow for both, the buttons keep to the right. */
   .dt-send > .dt-acts { margin-left: auto; }

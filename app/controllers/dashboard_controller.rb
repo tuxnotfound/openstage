@@ -96,7 +96,7 @@ class DashboardController < ApplicationController
   # Drafted posts, with a key: the draft ?draft= names when it is the
   # builder's and still waits in the box, else the projects a draft can be
   # asked for, and the features of the one ?features= names, once grouped,
-  # to pick from. Any other ?draft= or ?features= is ignored.
+  # to pick from in the box. Any other ?draft= or ?features= is ignored.
   def load_drafts
     return unless AnthropicGateway.configured? && PostDraft.open_to?(current_user)
 
@@ -104,8 +104,15 @@ class DashboardController < ApplicationController
     return if @draft
 
     @draft_offer = PostDrafts::Offer.new(current_user)
-    row = @draft_offer.rows.find { |offered| offered.repo.id.to_s == params[:features] } if params[:features].present?
-    @draft_pick = PostDrafts::Pick.new(current_user, row.repo, @draft_offer) if row && @draft_offer.drafts_left.positive?
+    @draft_pick = draft_pick if params[:features].present? && @draft_offer.drafts_left.positive?
+  end
+
+  # The features of the project ?features= names while it is offered and its
+  # grouping still holds its week's commits.
+  def draft_pick
+    row = @draft_offer.rows.find { |offered| offered.repo.id.to_s == params[:features] }
+    pick = PostDrafts::Pick.new(current_user, row.repo, @draft_offer) if row
+    pick if pick&.grouping
   end
 
   # The project whose numbers the address opens, read with the page.
