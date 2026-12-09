@@ -1,7 +1,9 @@
 <%# Post entry, and Draft an entry before it while a project has commits to
-    draft from (css: the place's own class, dt-shut for the folded line). %>
+    draft from (css: the place's own class, dt-shut for the folded line).
+    A project's features to pick (pick) open in the folded line's menu
+    alone, the one showing as the page comes, so no feature is ticked twice. %>
 <% if @draft_offer&.any? %>
-  <div class="<%= class_names("dt-acts", css) %>"><%= render "dashboard/draft_ask", offer: @draft_offer %><%= f.submit "Post entry", class: "os-btn" %></div>
+  <div class="<%= class_names("dt-acts", css) %>"><%= render "dashboard/draft_ask", offer: @draft_offer, pick: local_assigns[:pick] %><%= f.submit "Post entry", class: "os-btn" %></div>
 <% else %>
   <%= f.submit "Post entry", class: class_names("os-btn", css) %>
 <% end %>

@@ -13,6 +13,7 @@ class GithubRepo < ApplicationRecord
   has_many :revenue_products, dependent: :nullify
   # The database deletes them with the repo too.
   has_many :post_drafts, dependent: :delete_all
+  has_many :post_draft_groupings, dependent: :delete_all
 
   validates :github_repo_id, presence: true, uniqueness: { scope: :user_id }
   validates :name, presence: true

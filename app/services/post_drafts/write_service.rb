@@ -1,54 +1,50 @@
 module PostDrafts
-  # Asks the model for a post about one of a builder's projects, from the
-  # commits a stranger sees in the period the dashboard offers, and keeps what
-  # came back: a draft, a decline with the model's sentence, or a failure.
-  # It refuses with no call when there is no key, when the project is not the
-  # builder's or not offered now, or when the day's drafts are used.
-  class WriteService < ApplicationService
+  # Asks the model for a post about the features a builder picked on one of
+  # their projects, from the commits a stranger sees, and keeps what came
+  # back: a draft, a decline with the model's sentence, or a failure. It
+  # refuses with no call as AskService does, and when no feature picked is
+  # still in the week.
+  class WriteService < AskService
     PROMPT = Rails.root.join("config/prompts/post_draft.md")
     DECLINE = /\ANO_POST\b[\s:.-]*/
-    FAILED = "The draft did not arrive. Try again in a minute.".freeze
-    NUMBERS = { 3 => "three", 10 => "ten" }.freeze
 
-    attr_accessor :user, :repo
+    # picked: the places of the features in the grouping.
+    attr_accessor :grouping_id, :picked
     attr_reader :draft
 
-    validates :user, :repo, presence: true
-    validate :key_present, :repo_of_the_builder
-    validate :offered_now, :drafts_left, if: -> { errors.none? }
+    validate :features_picked, if: -> { errors.none? }
 
     private
 
     def execute
-      record = Record.new(user, offer.row_for(repo))
+      record = Record.new(user, repo, features.map { |feature| [ feature.name, commits.values_at(*feature.ids) ] })
       reply = AnthropicGateway.reply(system: PROMPT.read, text: record.text)
       keep(record, **answer(reply[:text]), input_tokens: reply[:input_tokens], output_tokens: reply[:output_tokens])
     rescue ApplicationGateway::Error => error
-      Rails.error.report(error, handled: true, context: { user_id: user.id, github_repo_id: repo.id })
+      report(error)
       keep(record, status: :failed)
       errors.add(:base, FAILED)
     end
 
-    def key_present
-      errors.add(:base, FAILED) unless AnthropicGateway.configured?
+    def features_picked
+      errors.add(:base, "Pick a feature to draft from.") if features.empty?
     end
 
-    def repo_of_the_builder
-      errors.add(:base, "No such project.") unless repo.nil? || repo.user_id == user&.id
+    # The picked features, with their commits still in the week.
+    def features
+      @features ||= grouping ? grouping.features_among(commits.keys).select { |feature| picks.include?(feature.index) } : []
     end
 
-    def offered_now
-      errors.add(:base, "No draft for #{repo.name}. It has fewer than #{Offer::LEAST} new commits.") unless offer.row_for(repo)
+    def grouping
+      @grouping ||= user.post_draft_groupings.find_by(id: grouping_id, github_repo_id: repo.id) if grouping_id.present?
     end
 
-    # The day's number shows only here, once it is reached.
-    def drafts_left
-      daily = PostDraft.daily_for(user)
-      errors.add(:base, "You have used today's #{NUMBERS.fetch(daily, daily.to_s)} drafts.") unless offer.drafts_left.positive?
+    def commits
+      @commits ||= offer.commits_for(repo).index_by(&:id)
     end
 
-    def offer
-      @offer ||= Offer.new(user)
+    def picks
+      Array(picked).compact_blank.map(&:to_i)
     end
 
     # A decline keeps the model's sentence for /admin; the builder never sees it.
@@ -59,8 +55,8 @@ module PostDrafts
     end
 
     def keep(record, **attributes)
-      @draft = user.post_drafts.create!(github_repo: repo, period_start: record.period_start, period_end: record.period_end,
-                                        commits_count: record.commits_count, **attributes)
+      @draft = user.post_drafts.create!(github_repo: repo, post_draft_grouping: grouping, picked: features.map(&:index), commit_ids: record.commits.map(&:id),
+                                        period_start: record.period_start, period_end: record.period_end, commits_count: record.commits_count, **attributes)
     end
   end
 end

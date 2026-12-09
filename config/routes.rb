@@ -102,6 +102,11 @@ Rails.application.routes.draw do
 
   # Drafted posts: one asked for from the entry box, then posted as an entry,
   # to the stage alone or on to X's compose box.
+  # A project's commits of the week are first put into features, for the
+  # builder to pick what the draft is about.
+  namespace :post_drafts do
+    resources :features, only: :create
+  end
   resources :post_drafts, only: :create do
     resource :entry, only: :create, module: :post_drafts
   end

@@ -12,12 +12,53 @@ RSpec.describe "Drafted posts", type: :request do
   # Open to every builder, as at launch (PostDraft::OPEN).
   before { stub_const("PostDraft::OPEN", true) }
 
-  before { create_list(:entry, 3, user: user, repo_name: repo.full_name, occurred_at: 1.day.ago) }
+  let!(:commits) { create_list(:entry, 3, user: user, repo_name: repo.full_name, occurred_at: 1.day.ago) }
+  let(:grouping) do
+    create(:post_draft_grouping, user: user, github_repo: repo, commit_ids: commits.map(&:id), features: [ { "name" => "Weekly digest", "ids" => commits.map(&:id) } ])
+  end
+  let(:ask) { { github_repo_id: repo.id, grouping_id: grouping.id, features: [ "0" ] } }
 
-  def answer(text)
-    body = { id: "msg_1", type: "message", role: "assistant", model: "claude-opus-5-5", content: [ { type: "text", text: text } ],
+  def answer(text, model: "claude-opus-5-5")
+    body = { id: "msg_1", type: "message", role: "assistant", model: model, content: [ { type: "text", text: text } ],
              stop_reason: "end_turn", stop_sequence: nil, usage: { input_tokens: 9_943, output_tokens: 307 } }
     stub_request(:post, url).to_return(status: 200, headers: { "Content-Type" => "application/json" }, body: body.to_json)
+  end
+
+  describe "POST /post_drafts/features" do
+    it "sends a visitor to sign in, and asks nothing" do
+      post post_drafts_features_path, params: { github_repo_id: repo.id }
+
+      expect(response).to redirect_to(root_path)
+      expect(a_request(:post, url)).not_to have_been_made
+    end
+
+    context "signed in" do
+      before { sign_in_as(user) }
+
+      it "puts the project's commits into features and opens Draft an entry on them" do
+        answer("Weekly digest: 1, 2, 3", model: "claude-haiku-5-5")
+        post post_drafts_features_path, params: { github_repo_id: repo.id }
+
+        expect(response).to redirect_to(dashboard_path(features: repo.id))
+        expect(PostDraftGrouping.sole.features).to eq([ { "name" => "Weekly digest", "ids" => commits.map(&:id) } ])
+      end
+
+      it "says the draft did not arrive when the call fails" do
+        stub_request(:post, url).to_return(status: 529, headers: { "Content-Type" => "application/json" },
+                                           body: { type: "error", error: { type: "overloaded_error", message: "Overloaded" } }.to_json)
+        post post_drafts_features_path, params: { github_repo_id: repo.id }
+
+        expect(response).to redirect_to(dashboard_path)
+        expect(flash[:alert]).to eq("The draft did not arrive. Try again in a minute.")
+      end
+
+      it "does not find another builder's project" do
+        post post_drafts_features_path, params: { github_repo_id: create(:github_repo).id }
+
+        expect(response).to have_http_status(:not_found)
+        expect(a_request(:post, url)).not_to have_been_made
+      end
+    end
   end
 
   describe "POST /post_drafts" do
@@ -38,16 +79,25 @@ RSpec.describe "Drafted posts", type: :request do
         expect(a_request(:post, url)).not_to have_been_made
       end
 
-      it "brings a draft back into the box" do
+      it "brings a draft of the features picked back into the box" do
         answer("Readers can now get a weekly digest.")
-        post post_drafts_path, params: { github_repo_id: repo.id }
+        post post_drafts_path, params: ask
 
         expect(response).to redirect_to(dashboard_path(draft: PostDraft.last.id))
+        expect(PostDraft.last).to have_attributes(post_draft_grouping: grouping, picked: [ 0 ], commit_ids: commits.map(&:id))
+      end
+
+      it "asks for a feature when none is picked" do
+        post post_drafts_path, params: ask.except(:features)
+
+        expect(response).to redirect_to(dashboard_path)
+        expect(flash[:alert]).to eq("Pick a feature to draft from.")
+        expect(a_request(:post, url)).not_to have_been_made
       end
 
       it "says a decline in fixed words, never the model's own sentence" do
         answer("NO_POST\nThe titles only say 'Merge main into fix-digest'.")
-        post post_drafts_path, params: { github_repo_id: repo.id }
+        post post_drafts_path, params: ask
 
         expect(response).to redirect_to(dashboard_path)
         expect(flash[:notice]).to eq("No draft for shipnote. There was not enough in its 3 commits to write one.")
@@ -55,7 +105,7 @@ RSpec.describe "Drafted posts", type: :request do
 
       it "says the draft did not arrive when the call fails" do
         stub_request(:post, url).to_timeout
-        post post_drafts_path, params: { github_repo_id: repo.id }
+        post post_drafts_path, params: ask
 
         expect(response).to redirect_to(dashboard_path)
         expect(flash[:alert]).to eq("The draft did not arrive. Try again in a minute.")
@@ -63,12 +113,12 @@ RSpec.describe "Drafted posts", type: :request do
 
       it "says the day's drafts are used: three on Free, ten on Pro" do
         create_list(:post_draft, 3, user: user, github_repo: repo)
-        post post_drafts_path, params: { github_repo_id: repo.id }
+        post post_drafts_path, params: ask
         expect(flash[:alert]).to eq("You have used today's three drafts.")
 
         user.update!(pro: true)
         create_list(:post_draft, 7, user: user, github_repo: repo)
-        post post_drafts_path, params: { github_repo_id: repo.id }
+        post post_drafts_path, params: ask
         expect(flash[:alert]).to eq("You have used today's ten drafts.")
         expect(a_request(:post, url)).not_to have_been_made
       end

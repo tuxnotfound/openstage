@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_000002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -184,6 +184,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_000001) do
     t.index ["user_id", "day", "page"], name: "index_page_days_on_user_id_and_day_and_page", unique: true
   end
 
+  create_table "post_draft_groupings", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "github_repo_id", null: false
+    t.bigint "commit_ids", default: [], null: false, array: true
+    t.jsonb "features", default: [], null: false
+    t.integer "input_tokens"
+    t.integer "output_tokens"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["github_repo_id"], name: "index_post_draft_groupings_on_github_repo_id"
+    t.index ["user_id", "github_repo_id", "created_at"], name: "index_post_draft_groupings_on_user_repo_created"
+  end
+
   create_table "post_drafts", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.bigint "github_repo_id", null: false
@@ -198,8 +211,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_000001) do
     t.boolean "shared_on_x", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "post_draft_grouping_id"
+    t.integer "picked", default: [], null: false, array: true
+    t.bigint "commit_ids", default: [], null: false, array: true
     t.index ["entry_id"], name: "index_post_drafts_on_entry_id"
     t.index ["github_repo_id"], name: "index_post_drafts_on_github_repo_id"
+    t.index ["post_draft_grouping_id"], name: "index_post_drafts_on_post_draft_grouping_id"
     t.index ["user_id", "created_at"], name: "index_post_drafts_on_user_id_and_created_at"
   end
 
@@ -536,8 +553,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_000001) do
   add_foreign_key "github_repos", "users"
   add_foreign_key "page_counts", "users", on_delete: :cascade
   add_foreign_key "page_days", "users", on_delete: :cascade
+  add_foreign_key "post_draft_groupings", "github_repos"
+  add_foreign_key "post_draft_groupings", "users"
   add_foreign_key "post_drafts", "entries", on_delete: :nullify
   add_foreign_key "post_drafts", "github_repos", on_delete: :cascade
+  add_foreign_key "post_drafts", "post_draft_groupings"
   add_foreign_key "post_drafts", "users", on_delete: :cascade
   add_foreign_key "profile_views", "users"
   add_foreign_key "project_clicks", "users", on_delete: :cascade

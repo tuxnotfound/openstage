@@ -8,8 +8,10 @@ RSpec.describe PostDrafts::WriteService do
 
   around { |example| with_env("ANTHROPIC_API_KEY" => "sk-test") { example.run } }
 
-  before do
-    create_list(:entry, 3, user: user, repo_name: repo.full_name, occurred_at: 1.day.ago)
+  let!(:commits) { create_list(:entry, 3, user: user, repo_name: repo.full_name, occurred_at: 1.day.ago) }
+  let(:grouping) do
+    create(:post_draft_grouping, user: user, github_repo: repo, commit_ids: commits.map(&:id),
+                                 features: [ { "name" => "Weekly digest", "ids" => commits.first(2).map(&:id) }, { "name" => "Maintenance", "ids" => [ commits.last.id ] } ])
   end
 
   def answer(text, status: 200)
@@ -19,23 +21,33 @@ RSpec.describe PostDrafts::WriteService do
     stub_request(:post, url).to_return(status: status, headers: { "Content-Type" => "application/json" }, body: body.to_json)
   end
 
-  def service(for_repo = repo)
-    described_class.new(user: user, repo: for_repo)
+  def service(for_repo = repo, picked: [ "0" ], grouping_id: grouping.id)
+    described_class.new(user: user, repo: for_repo, grouping_id: grouping_id, picked: picked)
   end
 
-  it "asks the model with the prompt and the project's record, and keeps the draft with what it read and took" do
+  it "asks the model with the prompt and the record of the features picked alone, and keeps the draft with what it read and took" do
     stub = answer("Readers can now get a weekly digest. It goes out on Mondays.")
     write = service
 
     expect(write.call).to be(true)
     expect(write.draft).to have_attributes(user: user, github_repo: repo, status: "drafted", text: "Readers can now get a weekly digest. It goes out on Mondays.",
-                                           commits_count: 3, input_tokens: 9_943, output_tokens: 307, entry: nil, shared_on_x: false)
-    expect(write.draft.period_end - write.draft.period_start).to be_within(1).of(7.days)
+                                           post_draft_grouping: grouping, picked: [ 0 ], commit_ids: commits.first(2).map(&:id), commits_count: 2,
+                                           input_tokens: 9_943, output_tokens: 307, entry: nil, shared_on_x: false)
+    expect(write.draft.period_end - write.draft.period_start).to be_within(1).of(1.day)
     expect(stub.with { |request|
       body = JSON.parse(request.body)
-      body["system"] == [ { "type" => "text", "text" => Rails.root.join("config/prompts/post_draft.md").read } ] &&
-        body["messages"].sole["content"].start_with?("Project: shipnote\n")
+      content = body["messages"].sole["content"]
+      body["model"] == "claude-opus-5-5" && body["system"] == [ { "type" => "text", "text" => Rails.root.join("config/prompts/post_draft.md").read } ] &&
+        content.start_with?("Project: shipnote\n") && content.include?("Feature: Weekly digest. Its commits") && content.exclude?(commits.last.title)
     }).to have_been_requested
+  end
+
+  it "reads several features picked, in one post" do
+    stub = answer("A post.")
+
+    expect(service(picked: [ "1", "0" ]).call).to be(true)
+    expect(PostDraft.sole).to have_attributes(picked: [ 0, 1 ], commits_count: 3)
+    expect(stub.with { |request| JSON.parse(request.body)["messages"].sole["content"].include?("Feature 2 of 2: Maintenance.") }).to have_been_requested
   end
 
   it "keeps a decline with the model's sentence, for /admin" do
@@ -54,7 +66,7 @@ RSpec.describe PostDrafts::WriteService do
 
     expect(write.call).to be(false)
     expect(write.errors.full_messages).to eq([ "The draft did not arrive. Try again in a minute." ])
-    expect(write.draft).to have_attributes(status: "failed", text: nil, input_tokens: nil, commits_count: 3)
+    expect(write.draft).to have_attributes(status: "failed", text: nil, input_tokens: nil, commits_count: 2)
   end
 
   describe "refusing, with no call" do
@@ -75,9 +87,20 @@ RSpec.describe PostDrafts::WriteService do
     end
 
     it "refuses a project not offered now" do
-      create(:entry, user: user, repo_name: repo.full_name, source: "manual", entry_type: "note", occurred_at: 1.hour.ago)
+      Entry.update_all(landed_at: 8.days.ago)
 
       expect(service.tap(&:call).errors.full_messages).to eq([ "No draft for shipnote. It has fewer than 3 new commits." ])
+    end
+
+    it "refuses with no feature picked, a feature out of the week, or another project's grouping" do
+      other = create(:post_draft_grouping, user: user, features: [ { "name" => "Theirs", "ids" => commits.map(&:id) } ])
+      Entry.where(id: commits.first(2)).update_all(landed_at: 8.days.ago)
+      create_list(:entry, 2, user: user, repo_name: repo.full_name, occurred_at: 1.hour.ago)
+
+      [ service(picked: []), service(picked: nil), service(picked: [ "0" ]), service(grouping_id: other.id), service(grouping_id: nil) ].each do |write|
+        expect(write.tap(&:call).errors.full_messages).to eq([ "Pick a feature to draft from." ])
+      end
+      expect(PostDraft.count).to eq(0)
     end
 
     it "refuses an eleventh draft the same day on Pro, saying the number only then" do

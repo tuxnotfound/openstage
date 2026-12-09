@@ -28,12 +28,14 @@ RSpec.describe "Drafted posts, the owner's alone until launch", type: :request d
     expect(draft_button?).to be(true)
   end
 
-  it "offers a builder nothing, and answers their ask and their post with a 404" do
+  it "offers a builder nothing, and answers their asks and their post with a 404" do
     repo = offered_to(builder)
     draft = create(:post_draft, user: builder, github_repo: repo)
     sign_in_as(builder)
 
     expect(draft_button?).to be(false)
+    post post_drafts_features_path, params: { github_repo_id: repo.id }
+    expect(response).to have_http_status(:not_found)
     post post_drafts_path, params: { github_repo_id: repo.id }
     expect(response).to have_http_status(:not_found)
     post post_draft_entry_path(draft), params: { entry: { post: "Readers can now get a weekly digest." } }

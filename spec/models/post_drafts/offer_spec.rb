@@ -23,7 +23,7 @@ RSpec.describe PostDrafts::Offer do
     commits(quietmail, 2)
     commits(quietmail, 5, at: now - 8.days)
 
-    expect(offer.rows.map { |row| [ row.repo, row.commits, row.since ] }).to eq([ [ shipnote, 3, now - 7.days ] ])
+    expect(offer.rows.map { |row| [ row.repo, row.commits ] }).to eq([ [ shipnote, 3 ] ])
     expect(offer).to be_any
   end
 
@@ -33,11 +33,12 @@ RSpec.describe PostDrafts::Offer do
     expect(offer.rows.map { |row| [ row.repo, row.commits ] }).to eq([ [ shipnote, 3 ] ])
   end
 
-  it "counts work merged after the last hand-logged entry, though written before it" do
-    logged(shipnote, at: now - 2.days)
-    commits(shipnote, 3, at: now - 10.days, landed_at: now - 1.hour)
+  it "keeps the whole week after an entry logged by hand: a posted feature is marked, not dropped" do
+    commits(shipnote, 4, at: now - 3.days)
+    logged(shipnote, at: now - 2.days, entry_type: "shipped")
+    commits(shipnote, 2, at: now - 1.day)
 
-    expect(offer.rows.map { |row| [ row.repo, row.commits, row.since ] }).to eq([ [ shipnote, 3, now - 2.days ] ])
+    expect(offer.rows.sole).to have_attributes(repo: shipnote, commits: 6)
   end
 
   it "reads past a merge whatever its title, the page keeping it" do
@@ -47,30 +48,13 @@ RSpec.describe PostDrafts::Offer do
     expect(offer.rows).to be_empty
   end
 
-  it "counts from the builder's last entry logged by hand on the project, of any kind" do
-    commits(shipnote, 4, at: now - 3.days)
-    logged(shipnote, at: now - 4.days, entry_type: "milestone")
-    logged(shipnote, at: now - 2.days)
-    commits(shipnote, 3, at: now - 1.day)
+  it "gives a project's newest 60 commits of the week, the last to reach its page first, for its features" do
+    commits(shipnote, 1, at: now - 9.days, title: "Old")
+    commits(shipnote, 1, at: now - 20.days, landed_at: now - 1.hour, title: "Merged today")
+    commits(shipnote, 60, at: now - 2.days, title: "Sync")
+    commits(quietmail, 3, title: "Elsewhere")
 
-    expect(offer.rows.sole).to have_attributes(repo: shipnote, commits: 3, since: now - 2.days)
-  end
-
-  it "offers nothing once the last hand-logged entry leaves fewer than three" do
-    commits(shipnote, 5, at: now - 3.days)
-    logged(shipnote, at: now - 2.days, entry_type: "shipped")
-    commits(shipnote, 2, at: now - 1.day)
-
-    expect(offer.rows).to be_empty
-    expect(offer).not_to be_any
-  end
-
-  it "keeps seven days ago as the start when the last hand-logged entry is older, or on another project" do
-    logged(shipnote, at: now - 9.days)
-    logged(quietmail, at: now - 1.hour)
-    commits(shipnote, 3)
-
-    expect(offer.rows.sole).to have_attributes(repo: shipnote, since: now - 7.days)
+    expect(offer.commits_for(shipnote).map(&:title)).to eq([ "Merged today", *[ "Sync" ] * 59 ])
   end
 
   it "leaves out a project off the stage, private entries, hidden ones, tooling noise and other builders' commits" do
@@ -109,14 +93,12 @@ RSpec.describe PostDrafts::Offer do
       count
     end
     commits(shipnote, 3)
-    logged(shipnote, at: now - 2.days)
-    commits(shipnote, 3)
     few = reads.call
 
     5.times { |index| commits(create(:github_repo, user: user, full_name: "nora/busy#{index}"), 4) }
     create(:github_repo, user: user, full_name: "nora/logged").then { |repo| logged(repo, at: now - 3.days) && commits(repo, 3) }
 
-    expect(reads.call).to eq(few).and be <= 4
+    expect(reads.call).to eq(few).and be <= 2
   end
 
   describe "#drafts_left" do

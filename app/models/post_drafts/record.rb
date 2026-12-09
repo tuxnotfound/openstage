@@ -1,30 +1,35 @@
 module PostDrafts
-  # What the model reads about one project's period, the user turn of the
-  # call: the text record() builds in the drafted-posts test
-  # (control-tower/scripts/draft-test.py), from what Openstage stores. Each
-  # commit is its title and, once read, its line counts; never its message's
-  # body, its files or its patch. Times are in the builder's zone.
+  # What the model reads about the features a builder picked on one project,
+  # the user turn of the call: the text record() builds in the drafted-posts
+  # test (control-tower/scripts/draft-test.py), from what Openstage stores,
+  # with each feature's commits under its name. Each commit is its title and,
+  # once read, its line counts; never its message's body, its files or its
+  # patch. Times are in the builder's zone.
   class Record
-    # A bot's day can hold hundreds; the newest are read.
-    MOST = 60
     LANGUAGES = 5
 
     attr_reader :period_start, :period_end
 
-    def initialize(user, row, now: Time.current)
+    # features: each picked feature's name and its commits.
+    def initialize(user, repo, features, now: Time.current)
       @user = user
-      @repo = row.repo
-      @period_start = row.since
+      @repo = repo
+      @features = features.map { |name, commits| [ name, commits.sort_by { |commit| [ commit.occurred_at, commit.id ] } ] }
+                          .sort_by { |_name, commits| [ commits.first.occurred_at, commits.first.id ] }
+      @period_start = commits.map(&:landed_at).min || now
       @period_end = now
     end
 
     def text
-      [ *head, "", commits_head, *commit_lines, *languages_lines ].join("\n") + "\n"
+      [ *head, *feature_lines, *languages_lines ].join("\n") + "\n"
     end
 
-    # Every commit in the period, the ones past the newest 60 included.
+    def commits
+      @commits ||= @features.flat_map(&:last)
+    end
+
     def commits_count
-      @commits_count ||= listed.size < MOST ? listed.size : period_commits.count
+      commits.size
     end
 
     private
@@ -35,16 +40,17 @@ module PostDrafts
         "Period: #{span}" ].compact
     end
 
-    def commits_head
-      return "Commits that reached the default branch in the period, oldest first:" if commits_count <= MOST
-
-      "The last #{MOST} of the #{commits_count} commits that reached the default branch in the period, oldest first:"
+    # Numbered on from one feature to the next.
+    def feature_lines
+      number = 0
+      @features.each_with_index.flat_map do |(name, commits), index|
+        [ "", "#{feature_label(index)}: #{name}. Its commits, oldest first:",
+          *commits.map { |commit| "#{number += 1}. #{local(commit.occurred_at).strftime('%a %-d %b, %H:%M')}. #{commit.title}#{counts(commit)}" } ]
+      end
     end
 
-    def commit_lines
-      listed.each_with_index.map do |commit, index|
-        "#{index + 1}. #{local(commit.occurred_at).strftime('%a %-d %b, %H:%M')}. #{commit.title}#{counts(commit)}"
-      end
+    def feature_label(index)
+      @features.one? ? "Feature" : "Feature #{index + 1} of #{@features.size}"
     end
 
     def counts(commit)
@@ -54,20 +60,11 @@ module PostDrafts
     end
 
     def languages_lines
-      lines = listed.each_with_object(Hash.new(0)) { |commit, sum| commit.languages.to_h.each { |name, count| sum[name] += count.to_i } }
+      lines = commits.each_with_object(Hash.new(0)) { |commit, sum| commit.languages.to_h.each { |name, count| sum[name] += count.to_i } }
       return [] if lines.empty?
 
       top = lines.each_with_index.sort_by { |(_name, count), index| [ -count, index ] }.first(LANGUAGES).map { |(name, _count), _index| name }
       [ "", "Languages, most lines first: #{top.join(', ')}" ]
-    end
-
-    # The 60 that reached the branch last, oldest written first.
-    def listed
-      @listed ||= period_commits.order(landed_at: :desc, occurred_at: :desc, id: :desc).limit(MOST).sort_by { |commit| [ commit.occurred_at, commit.id ] }
-    end
-
-    def period_commits
-      Offer.commits(@user).where(repo_name: @repo.full_name).where("entries.landed_at > ?", @period_start).where(landed_at: ..@period_end)
     end
 
     # The day of the builder's first entry a stranger sees on the project.

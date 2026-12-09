@@ -4,7 +4,8 @@
     controller). The week beside its title: what the commits and the updates
     say, and the streak. Draft an entry beside Post entry, folded or open,
     while a project has commits to draft from; its buttons, and a draft's
-    Draft again, send the form after the box's own (draft-ask), as a form
+    Draft again, send the forms after the box's own (draft-features, which
+    puts a project's commits into features, and draft-ask), as a form
     cannot hold another. A draft in the box takes the form's place and holds
     the box open. %>
 <section class="os-panel dt-box" aria-labelledby="log-update" data-controller="composer" data-tour="entry"<% if @draft %> data-composer-held-value="true"<% end %>>
@@ -32,7 +33,7 @@
     <%= render "entries/type_picker", f: f, current: "milestone", id_prefix: "entry_type", css: "dt-kinds" %>
     <%= f.text_field :title, placeholder: "In one line", aria: { label: "What you built, in one line" }, class: "os-field dt-line",
           data: { composer_target: "line", action: "click->composer#open" } %>
-    <%= render "dashboard/post_entry", f: f, css: "dt-shut" %>
+    <%= render "dashboard/post_entry", f: f, css: "dt-shut", pick: @draft_pick %>
     <%= f.text_area :body, placeholder: "More detail (optional)", rows: 2, aria: { label: "More detail (optional)" }, class: "os-area dt-area" %>
     <%= f.url_field :url, placeholder: "Link (optional)", aria: { label: "Link (optional)" }, class: "os-field dt-url" %>
     <%= f.text_field :repo_name, list: "project-suggestions", placeholder: "Project / repo (optional)",
@@ -46,6 +47,7 @@
   <% end %>
   <% if @draft || (@draft_offer&.any? && @draft_offer.drafts_left.positive?) %>
     <%= form_with url: post_drafts_path, id: "draft-ask", html: { hidden: true } do %><% end %>
+    <%= form_with url: post_drafts_features_path, id: "draft-features", html: { hidden: true } do %><% end %>
   <% end %>
   <datalist id="project-suggestions">
     <% current_user.project_names.each do |name| %><option value="<%= name %>"></option><% end %>

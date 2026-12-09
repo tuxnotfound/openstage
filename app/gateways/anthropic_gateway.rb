@@ -1,6 +1,7 @@
 # Anthropic's Messages API, through the anthropic gem, which brings its own TLS
 # verification. Its errors come out as ApplicationGateway's, so callers rescue
-# one family whatever the API. One call a drafted post, when a builder asks.
+# one family whatever the API. One call a drafted post, when a builder asks,
+# and a smaller one before it to put a project's commits into features.
 class AnthropicGateway < ApplicationGateway
   # The model the drafts were tested on (notes/DRAFT_TEST.md), at its own
   # defaults: no thinking setting and no effort, which the test measured.
@@ -22,9 +23,9 @@ class AnthropicGateway < ApplicationGateway
 
   # The model's answer to one text under a system prompt, and the tokens it
   # took: in, all three input counts added (plain, cache writes and reads),
-  # and out, thinking included.
-  def self.reply(system:, text:)
-    message = client.messages.create(model: MODEL, max_tokens: MAX_TOKENS, system_: [ { type: "text", text: system } ],
+  # and out, thinking included. The drafts' model unless one is named.
+  def self.reply(system:, text:, model: MODEL)
+    message = client.messages.create(model: model, max_tokens: MAX_TOKENS, system_: [ { type: "text", text: system } ],
                                      messages: [ { role: "user", content: text } ])
     { text: answer(message), input_tokens: input_tokens(message.usage), output_tokens: message.usage.output_tokens }
   rescue Anthropic::Errors::APIError => error

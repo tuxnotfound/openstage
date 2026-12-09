@@ -15,6 +15,8 @@ class PostDraft < ApplicationRecord
   belongs_to :user
   belongs_to :github_repo
   belongs_to :entry, optional: true
+  # What the builder picked to post about; none on a draft from before picking.
+  belongs_to :post_draft_grouping, optional: true
 
   enum :status, { drafted: "drafted", declined: "declined", failed: "failed" }, validate: true
 
