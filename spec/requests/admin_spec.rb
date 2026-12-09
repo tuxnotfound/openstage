@@ -252,7 +252,7 @@ RSpec.describe "Admin", type: :request do
         skipped = create(:user, username: "skipped", created_at: 3.days.ago)
         setup = create(:user, username: "setup", created_at: 2.days.ago)
         create(:user, username: "earlier", created_at: 45.days.ago)
-        [ [ skipped, "shown", 3 ], [ skipped, "shown", 2 ], [ skipped, "skip_2", 2 ], [ setup, "shown", 1 ], [ setup, "opened", 1 ], [ setup, "setup", 1 ], [ setup, "finished", 1 ],
+        [ [ skipped, "shown", 3 ], [ skipped, "shown", 2 ], [ skipped, "saw_2", 2 ], [ skipped, "skip_2", 2 ], [ setup, "shown", 1 ], [ setup, "saw_2", 1 ], [ setup, "saw_3", 1 ], [ setup, "opened", 1 ], [ setup, "setup", 1 ], [ setup, "finished", 1 ],
           [ owner, "shown", 1 ], [ owner, "skip_1", 1 ] ].each do |user, step, days|
           Event.create!(user: user, name: "tour", detail: step, day: days.days.ago.to_date)
         end
@@ -261,10 +261,11 @@ RSpec.describe "Admin", type: :request do
         get "/admin"
 
         expect(response.body).to include('data-tour-step="shown" data-count="2"', 'data-tour-step="skip_1" data-count="0"',
+                                         'data-tour-step="saw_2" data-count="2"', 'data-tour-step="saw_3" data-count="1"',
                                          'data-tour-step="skip_2" data-count="1"', 'data-tour-step="skip_3" data-count="0"',
                                          'data-tour-step="opened" data-count="1"', 'data-tour-step="skip_4" data-count="0"',
                                          'data-tour-step="setup" data-count="1"', 'data-tour-step="finished" data-count="1"',
-                                         "Skipped at stop 2, the stage switch", "Opened a project&#39;s numbers at stop 3")
+                                         "Saw stop 2, the stage switch", "Saw stop 3, a project&#39;s row")
       end
 
       it "reads a wider window when asked, and 30 days for anything else" do

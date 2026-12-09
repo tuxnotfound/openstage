@@ -10,8 +10,8 @@ import { csrfToken } from "../filter/ProjectsTable"
 // open, and their Set up site visits, which opens that page; it goes back
 // to the third once that is gone, the numbers closed or another project's
 // open. On that page its fifth points at the steps, with Done. Skip ends it
-// at any of the first four. It reports when it shows, when the numbers
-// open, the click and its skips, the click's report outliving the page. A
+// at any of the first four. It reports each stop as it shows, the click and
+// its skips, the click's report outliving the page. A
 // card whose part is not on the page points at its fallback; a part in a
 // hidden tab brings its tab back first; a card whose part is unseen, as the
 // list is on a phone while a project's numbers lie over it, waits unseen
@@ -25,6 +25,8 @@ export type TourStop = {
   anchor: string
   fallback: string
   stop: number
+  // The step it reports as it shows (Tours::STEPS).
+  step: string
   action: "next" | "open" | "click" | "done"
   until?: string
   title: string
@@ -32,10 +34,8 @@ export type TourStop = {
 }
 
 export type TourProps = {
-  // Where it reports its steps (DashboardToursController), and the step it
-  // reports as it shows.
+  // Where it reports its steps (DashboardToursController).
   path: string
-  start: string
   stops: TourStop[]
   // How many stops the whole tour has, on every page.
   count: number
@@ -76,6 +76,13 @@ function seen(element: HTMLElement): boolean {
   return element.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) ?? true
 }
 
+// Where the page ends without the card, which would otherwise make room for
+// itself below whatever it points at.
+function pageEnd(card: Element | null): number {
+  const bottoms = [...document.body.children].filter((each) => each !== card).map((each) => each.getBoundingClientRect().bottom)
+  return Math.max(0, ...bottoms) + window.scrollY
+}
+
 function find(anchor: string): HTMLElement | null {
   return document.querySelector<HTMLElement>(`[data-tour="${anchor}"]`)
 }
@@ -96,7 +103,7 @@ function report(path: string, step: string) {
   window.Turbo?.cache.exemptPageFromCache()
 }
 
-export default function TourIsland({ path, start, stops, count, words }: TourProps) {
+export default function TourIsland({ path, stops, count, words }: TourProps) {
   const [index, setIndex] = useState(0)
   const [gone, setGone] = useState(false)
   const [spot, setSpot] = useState<Spot | null>(null)
@@ -131,7 +138,7 @@ export default function TourIsland({ path, start, stops, count, words }: TourPro
     const measure = () => {
       const box = part.getBoundingClientRect()
       const size = card.current?.getBoundingClientRect() ?? { width: 0, height: 0 }
-      const page = { width: document.documentElement.clientWidth, height: document.documentElement.scrollHeight }
+      const page = { width: document.documentElement.clientWidth, height: pageEnd(card.current) }
       const next = place({ top: box.top + window.scrollY, left: box.left + window.scrollX, width: box.width, height: box.height }, size, page)
       setSpot((was) => (was?.top === next.top && was.left === next.left ? was : next))
       setUnseen(!seen(part))
@@ -177,7 +184,6 @@ export default function TourIsland({ path, start, stops, count, words }: TourPro
     const check = () => {
       const open = !!stop.until && usable(find(stop.until))
       if (stop.action === "open" && open) {
-        tell("opened")
         setIndex(index + 1)
       } else if (stop.action === "click" && !open) {
         setIndex(index - 1)
@@ -192,18 +198,22 @@ export default function TourIsland({ path, start, stops, count, words }: TourPro
     return () => watch.disconnect()
   })
 
+  // Kept in view wherever it goes, as its part grows or moves.
+  useEffect(() => {
+    if (!gone && spot && !unseen) card.current?.scrollIntoView({ block: "nearest" })
+  }, [gone, spot, unseen])
+
   // A card with a button of its own is read out as it comes; a card that
-  // asks for a click puts the focus on what to click. Either is kept in view.
+  // asks for a click puts the focus on what to click.
   useEffect(() => {
     if (gone || !spot || !stop) return
-    card.current?.scrollIntoView({ block: "nearest" })
     if (stop.action === "next" || stop.action === "done") title.current?.focus({ preventScroll: true })
     else find(stop.anchor)?.focus({ preventScroll: true })
   }, [gone, index, spot === null])
 
   useEffect(() => {
-    if (!gone && spot) tell(start)
-  }, [gone, spot])
+    if (!gone && spot && stop) tell(stop.step)
+  }, [gone, spot === null, index])
 
   if (gone || !stop) return null
 

@@ -24,7 +24,7 @@ describe("where the card goes", () => {
 
 describe("a card", () => {
   const stop = (fields: Partial<TourStop>): TourStop =>
-    ({ anchor: "entry", fallback: "entry", stop: 1, action: "next", title: "Post what you build", text: "Write a line when you ship.", ...fields })
+    ({ anchor: "entry", fallback: "entry", stop: 1, step: "shown", action: "next", title: "Post what you build", text: "Write a line when you ship.", ...fields })
 
   test("says which stop it is in, its title and its line", () => {
     const html = renderToStaticMarkup(<Card stop={stop({})} count={5} />)
