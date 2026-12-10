@@ -5,8 +5,9 @@
 # the axis, each gridline with its value, or each number's on a chart that
 # compares them; a tooltip per point, a row per project and a column per tip: each
 # number with lines, then any that sits beside it, which has none (line); the
-# marks of the entries shipped and published (ProgressChart::Marks); and the
-# note (CompareNote).
+# marks of the entries shipped and published (ProgressChart::Marks); the
+# note (CompareNote); and whether its last point is today, where each line
+# ends on a dot.
 class CompareChartSerializer < ApplicationSerializer
   def initialize(chart)
     @chart = chart
@@ -17,7 +18,7 @@ class CompareChartSerializer < ApplicationSerializer
       paths: @chart.paths.map { |d, color_class, number, key, start| { d: d, color_class: color_class, number: number, key: key, start: start } },
       ticks: @chart.ticks.map { |tick| { value: tick.value, top: tick.top, values: tick.values.map { |key, label| { key: key, label: label } } } },
       columns: @chart.columns.map { |column| column_of(column) }, tips: tips, axis: @chart.axis, marks: @chart.marks.map { |mark| mark_of(mark) },
-      aria_label: @chart.aria_label, note: @chart.note, none: @chart.none, indexed: @chart.indexed?
+      aria_label: @chart.aria_label, note: @chart.note, none: @chart.none, indexed: @chart.indexed?, today: @chart.window.running?
     }
   end
 

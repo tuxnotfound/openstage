@@ -78,9 +78,20 @@ export function boxed(key: string, projects: string[], all: string[]): string[] 
 }
 
 // Where a line stands at each point from its start, in percent from the
-// chart's top, read from the path the server drew: one vertex per point.
+// chart's top, read from the path the server drew (ProgressChart::Curve):
+// one vertex per point, each command's last pair.
 export function pathTops(d: string, height = HEIGHT): number[] {
-  return [...d.matchAll(/[ML]\s*-?[\d.]+\s+(-?[\d.]+)/g)].map((match) => (100 * Number(match[1])) / height)
+  return [...d.matchAll(/[MLCS]([^MLCS]*)/g)].flatMap((match) => {
+    const y = Number(match[1]?.trim().split(/\s+/).at(-1))
+    return Number.isFinite(y) ? [(100 * y) / height] : []
+  })
+}
+
+// The ground under a line: its path, closed down to the chart's foot.
+export function groundOf(d: string, height = HEIGHT): string {
+  const numbers = d.match(/-?[\d.]+/g) ?? []
+  if (numbers.length < 2) return ""
+  return `${d} L${numbers.at(-2)} ${height} L${numbers[0]} ${height} Z`
 }
 
 // Where the tooltip's box starts, in pixels from the chart's left, for a

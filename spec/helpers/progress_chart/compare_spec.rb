@@ -19,8 +19,13 @@ RSpec.describe ProgressChart::Compare do
     described_class.new(window: window(range), lines: lines, numbers: numbers, builder: true, **options)
   end
 
+  # Each path's highest vertex: every command's last pair.
   def tops(paths)
-    paths.map { |d, *| d.scan(/[ML][\d.]+ ([\d.]+)/).flatten.map(&:to_f).min }
+    paths.map { |d, *| vertices(d).map(&:last).min }
+  end
+
+  def vertices(d)
+    d.scan(/[MLCS]([^MLCS]*)/).map { |(pairs)| pairs.split.last(2).map(&:to_f) }
   end
 
   it "draws a line per project and number, each carrying its colour and its number, every number on its own round axis, named on each gridline" do
@@ -112,7 +117,7 @@ RSpec.describe ProgressChart::Compare do
 
     d, _, _, _, start = chart([ late ], numbers: [ commits ]).paths.first
 
-    expect(d.scan(/[ML]/).size).to eq(2)
+    expect(vertices(d).size).to eq(2)
     expect(start).to eq(1)
   end
 

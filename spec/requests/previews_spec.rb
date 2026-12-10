@@ -72,6 +72,23 @@ RSpec.describe "Previews", type: :request do
                                             "Free. GitHub shows Openstage as a new app and shares only your email. Never posts to your X or other accounts.")
     end
 
+    # The page after the landing draws its chart as the stages do
+    # (CompareChart): a curve a project, its ground, and a dot where it ends
+    # today, here the month of the commit.
+    it "draws its chart as a stage does: a curve, a ground under it and a dot where it ends today" do
+      repo = github_profile_repo(days: { Date.current - 3 => 4, Date.current - 95 => 2 })
+      allow(GithubProfileGateway).to receive(:profile).and_return(github_profile(repos: [ repo ]))
+      get "/preview/ada", headers: browser
+
+      chart = Nokogiri::HTML(response.body).at_css(".os-chart")
+      line = chart.at_css("svg path[fill='none']")
+      expect([ line["stroke-width"], line["d"].scan(/[MLCS]/).first(3) ]).to eq([ "3", %w[M C S] ])
+      ground = chart.at_css("svg path[fill^='url(#ground-']")
+      expect(ground["d"]).to start_with(line["d"]).and end_with("Z")
+      expect(chart.at_css("defs > .os-ground")["id"]).to eq(ground["fill"][/#([^)]+)/, 1])
+      expect(chart.css("span.os-end").size).to eq(1)
+    end
+
     # The bar comes once the projects have scrolled past and goes when the
     # last card comes up (claim_bar_controller), so it starts out of reach.
     it "repeats the claim on a bar after the projects and on the page's last card" do

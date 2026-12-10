@@ -158,12 +158,10 @@ module ProgressChart
       @words ||= CompareNote.new(self)
     end
 
-    # A vertex per point from its start. A lone point repeats, as a path of one
-    # vertex draws nothing: a number that began on the last day shows as a dot.
+    # A curve through each point from its start (Curve): a number that began
+    # on the last day shows as a dot.
     def path_of(line)
-      points = (line.start...line.values.size).map { |i| "#{num(x(i))} #{num(y(line.number, line.values[i]))}" }
-      points << points.first if points.one?
-      "M#{points.join(' L')}"
+      Curve.d((line.start...line.values.size).map { |i| [ x(i), y(line.number, line.values[i]) ] })
     end
 
     # Whether a project with lines of a number shows another beside it.
@@ -228,12 +226,6 @@ module ProgressChart
 
     def pct(value)
       (100.0 * value / WIDTH).round(2)
-    end
-
-    # 12.5 or 12, never 12.0, so the paths stay short.
-    def num(value)
-      rounded = value.to_f.round(2)
-      rounded == rounded.to_i ? rounded.to_i.to_s : rounded.to_s
     end
   end
 end

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest"
-import { apiUrl, boxed, fitting, lineOf, lineOrder, linesFrom, pageUrl, pathTops, reconcile, tipLeft, toggled, within } from "../../app/javascript/charts/filter/lines"
+import { apiUrl, boxed, fitting, groundOf, lineOf, lineOrder, linesFrom, pageUrl, pathTops, reconcile, tipLeft, toggled, within } from "../../app/javascript/charts/filter/lines"
 
 describe("the lines of the numbers drawn", () => {
   test("follow the order the page names them in", () => {
@@ -37,6 +37,15 @@ describe("the lines of the numbers drawn", () => {
 describe("a line at a point", () => {
   test("stands where the server's path put it, in percent from the top", () => {
     expect(pathTops("M0 280 L500 140 L1000 28")).toEqual([100, 50, 10])
+  })
+
+  test("stands on each curve's end, as ProgressChart::Curve draws them", () => {
+    expect(pathTops("M0 280 C166.67 210 333.33 140 500 140 S833.33 28 1000 28")).toEqual([100, 50, 10])
+  })
+
+  test("grounds on the chart's foot, from its last point back to its first", () => {
+    expect(groundOf("M100 280 C200 200 300 140 400 140")).toBe("M100 280 C200 200 300 140 400 140 L400 280 L100 280 Z")
+    expect(groundOf("")).toBe("")
   })
 })
 

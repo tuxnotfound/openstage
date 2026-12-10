@@ -56,7 +56,7 @@ RSpec.describe "The public page's chart and what shipped" do
       get "/tux", params: { range: range }
 
       expect(panel.at_css("svg[role='img']")["aria-label"]).to eq(label)
-      expect(panel.css("svg[role='img'] path").map { |path| path["d"].scan(/[ML]/).size }.max).to eq(points)
+      expect(panel.css("svg[role='img'] path[fill='none']").map { |path| path["d"].scan(/[MLCS]/).size }.max).to eq(points)
     end
   end
 
@@ -123,7 +123,7 @@ RSpec.describe "The public page's chart and what shipped" do
 
     expect(panel.css(".os-disc")).to be_empty
     expect(panel.css("ol")).to be_empty
-    expect(panel.css("svg[role='img'] path[stroke-width='4.5']").size).to eq(7)
+    expect(panel.css("svg[role='img'] path[stroke-width='3']").size).to eq(7)
   end
 
   # The tag line is on the builder's dashboard (entry_projects_spec).
@@ -150,7 +150,7 @@ RSpec.describe "The public page's chart and what shipped" do
   it "keeps each number's own line on the first paint, as the URL orders them" do
     get "/tux", params: { show: "commits" }
 
-    expect(panel.css("svg[role='img'] path").map { |path| path["stroke-dasharray"] }.uniq).to eq([ nil ])
+    expect(panel.css("svg[role='img'] path[fill='none']").map { |path| path["stroke-dasharray"] }.uniq).to eq([ nil ])
     expect(panel.css("[aria-label='Time range'] a").find { |a| a.text == "90 days" }["href"]).to eq("/tux?range=90d")
   end
 end

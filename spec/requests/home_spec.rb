@@ -141,7 +141,7 @@ RSpec.describe "Home", type: :request do
       page = Nokogiri::HTML(response.body)
       expect(response.body).to match(%r{<span class="os-num[^"]*">1</span>\s*<span[^>]*>commits, last 30 days})
       expect(page.css("[aria-label='Share of commits by project'] > div").map { |part| part["title"] }).to eq([ "site: 1 commit" ])
-      expect(page.css(".os-chart svg path").size).to eq(1)
+      expect(page.css(".os-chart svg path[fill='none']").size).to eq(1)
     end
 
     it "counts the demo page's public commits, the ones its builder hid from the lists too" do

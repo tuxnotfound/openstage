@@ -1,7 +1,7 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react"
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react"
 import type { ChartMark, CompareChartView } from "../types"
 import LineKey from "./LineKey"
-import { LINE_DASHES, lineOf, pathTops, tipLeft, type Lines } from "./lines"
+import { LINE_DASHES, groundOf, lineOf, pathTops, tipLeft, type Lines } from "./lines"
 import Mark, { MarkIcon, type Lead } from "./Marks"
 import { onWidthChange } from "./widthChange"
 
@@ -9,7 +9,10 @@ import { onWidthChange } from "./widthChange"
 // (CompareChartSerializer), as charts/_chart renders the same view: a line
 // per project and number, in the project's colour and its number's line
 // style by this page's line order, and the gridlines' values, each
-// number's beside its line's sample when the chart compares numbers. Hovering a point, dragging across it on
+// number's beside its line's sample when the chart compares numbers. A solid
+// line, its number's first, has a ground in its colour that fades to the
+// chart's foot, and, while the chart runs to today, a dot where it ends
+// above the foot. Hovering a point, dragging across it on
 // a touch screen or moving with the arrow keys once the chart has focus
 // shows a mark on each line there and one tooltip, a row per project with
 // anything at that point and a column per number drawn, each followed by
@@ -22,6 +25,11 @@ const WIDTH = 1000
 const HEIGHT = 280
 // The others, while one number's or project's lines come forward.
 const FADED = 0.14
+// A ground's colour at its line, fading to none at the chart's foot: softer
+// where many lines lay theirs over each other.
+const GROUND = 0.2
+const GROUND_CROWDED = 0.1
+const CROWD = 4
 
 export type Focus = { kind: "number" | "project"; key: string }
 type Path = CompareChartView["paths"][number]
@@ -45,6 +53,7 @@ type Props = {
 
 export default function CompareChart({ chart, lines, focus, height = "", hidden, lead }: Props) {
   const box = useRef<HTMLDivElement>(null)
+  const ground = useId()
   const [at, setAt] = useState<number | null>(null)
   const line = (path: Path) => lineOf(lines, path.number, chart.indexed)
   const paths = chart.paths.filter((path) => !hidden?.(path)).sort((a, b) => line(b) - line(a))
@@ -58,6 +67,13 @@ export default function CompareChart({ chart, lines, focus, height = "", hidden,
     const top = pathTops(path.d)[index - path.start]
     return top !== undefined && top < 99.95 ? [{ path, top }] : []
   })
+  const grounded = paths.filter((path) => line(path) === 0)
+  const groundColor = grounded.length > CROWD ? GROUND_CROWDED : GROUND
+  const colors = [...new Set(grounded.map((path) => path.colorClass))]
+  const ends = chart.today ? paths.flatMap((path) => {
+    const top = pathTops(path.d).at(-1)
+    return line(path) === 0 && top !== undefined && top < 99.95 ? [{ path, top }] : []
+  }) : []
   const shown = chart.marks.filter((mark) => !(mark.key && mark.number && hidden?.({ key: mark.key, number: mark.number })))
   const forward = (mark: ChartMark) => !lit || (focus?.kind === "number" ? mark.number === focus.key : mark.key === focus?.key)
 
@@ -95,14 +111,25 @@ export default function CompareChart({ chart, lines, focus, height = "", hidden,
         {chart.ticks.map((tick) => <div key={`grid-${tick.top}`} className="os-gridline" style={{ top: `${tick.top}%` }} />)}
         <div className="os-axis" />
         <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            {colors.map((color) => (
+              <linearGradient key={color} id={`${ground}${color}`} className={`os-ground ${color}`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopOpacity={groundColor} /><stop offset="1" stopOpacity="0" />
+              </linearGradient>
+            ))}
+          </defs>
+          {grounded.map((path) => (
+            <path key={`ground-${path.key}|${path.number}`} d={groundOf(path.d)} fill={`url(#${ground}${path.colorClass})`}
+                  className="transition-opacity duration-150" style={{ opacity: hot(path) ? 1 : 0 }} />
+          ))}
           {paths.map((path) => (
             <path key={`${path.key}|${path.number}`} d={path.d} className={`${path.colorClass} stroke-(--project) transition-opacity duration-150`}
-                  fill="none" strokeWidth="4.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke"
+                  fill="none" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke"
                   strokeDasharray={LINE_DASHES[line(path)] || undefined} style={{ opacity: hot(path) ? 1 : FADED }} />
           ))}
         </svg>
         {chart.ticks.map((tick) => (tick.value || tick.values.length > 0) && (
-          <div key={`label-${tick.top}`} className="os-ylab flex -translate-y-1/2 items-center gap-2.5" style={{ top: `${tick.top}%` }}>
+          <div key={`label-${tick.top}`} className="os-ylab flex items-center gap-2.5" style={{ top: `${tick.top}%` }}>
             {tick.value ?? tick.values.map((each) => (
               <span key={each.key} className="inline-flex items-center gap-1">
                 <LineKey line={lineOf(lines, each.key, chart.indexed)} className="static h-1.5 w-4" />{each.label}
@@ -110,7 +137,10 @@ export default function CompareChart({ chart, lines, focus, height = "", hidden,
             ))}
           </div>
         ))}
-        <div className="absolute inset-y-0 right-0 w-0.5 bg-strong" aria-hidden="true" />
+        {ends.map(({ path, top }) => (
+          <span key={`end-${path.key}|${path.number}`} aria-hidden="true" className={`os-end ${path.colorClass} transition-opacity duration-150`}
+                style={{ top: `${top}%`, opacity: hot(path) ? 1 : FADED }} />
+        ))}
         {column && <div className="pointer-events-none absolute inset-y-0 z-[1] w-px bg-ink-3" style={{ left: `${x}%` }} aria-hidden="true" />}
         {marks.map(({ path, top }) => (
           <span key={`mark-${path.key}|${path.number}`} aria-hidden="true"

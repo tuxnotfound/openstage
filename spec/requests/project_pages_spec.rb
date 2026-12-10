@@ -390,7 +390,7 @@ RSpec.describe "Project pages", type: :request do
     end
 
     def drawn
-      Nokogiri::HTML(response.body).css("svg[role='img'] path").map { |path| path["data-number"] }
+      Nokogiri::HTML(response.body).css("svg[role='img'] path[data-number]").map { |path| path["data-number"] }
     end
 
     it "puts a toggle per number above the chart, commits and site visits drawn, the chart comparing them" do

@@ -34,6 +34,8 @@ export type CompareChartView = {
   note: string | null
   none: string
   indexed: boolean
+  // Whether its last point is today, where each line ends on a dot.
+  today: boolean
 }
 
 // What an entry is, by the mark it wears (TallyService::Item#badge): a

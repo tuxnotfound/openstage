@@ -92,7 +92,7 @@ RSpec.describe Progress::DrawService do
 
     expect(by_number["commits"].last).to eq(0)
     expect(by_number["visits"].last).to eq(service.window.buckets.size - 1)
-    expect(by_number["commits"].first.scan(/[ML]/).size).to eq(service.window.buckets.size)
+    expect(by_number["commits"].first.scan(/[MLCS]/).size).to eq(service.window.buckets.size)
   end
 
   it "draws a number that began on the last point as a dot, since one vertex draws nothing" do
