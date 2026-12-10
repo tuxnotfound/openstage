@@ -78,6 +78,7 @@ class User < ApplicationRecord
     user.avatar_url ||= auth.info.image
     user.username ||= auth.info.nickname
     user.email ||= auth.info.email.presence
+    user.x_username = x_username_on_github(auth) if user.new_record?
     user
   end
 

@@ -146,6 +146,21 @@ RSpec.describe User, type: :model do
       expect(user.github_access_token).to eq("gho_test_token")
     end
 
+    it "takes the X username a new builder's GitHub profile names, hidden, and none X would not take" do
+      auth.extra = { raw_info: { twitter_username: "nora_ships" } }
+      expect(described_class.from_github_omniauth(auth)).to have_attributes(x_username: "nora_ships", show_x_username: false)
+
+      auth.extra = { raw_info: { twitter_username: "nora ships!" } }
+      expect(described_class.from_github_omniauth(auth).x_username).to be_nil
+    end
+
+    it "leaves a returning builder's X username as they left it" do
+      create(:user, github_uid: "12345", x_username: nil)
+      auth.extra = { raw_info: { twitter_username: "nora_ships" } }
+
+      expect(described_class.from_github_omniauth(auth).x_username).to be_nil
+    end
+
     it "does not overwrite existing username for returning users" do
       create(:user, github_uid: "12345", username: "custom_name")
       user = described_class.from_github_omniauth(auth)
