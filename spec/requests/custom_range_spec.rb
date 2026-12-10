@@ -93,7 +93,7 @@ RSpec.describe "Days picked for a chart's window", type: :request do
   end
 
   describe "the stage" do
-    it_behaves_like "a window of days picked", "/builder", "7-day average of commits per day by project, 1 Sep – 30 Sep", 4
+    it_behaves_like "a window of days picked", "/builder", "Commits per day by project, 1 Sep – 30 Sep", 4
 
     it "lists what shipped between them, and keeps its one canonical address" do
       get "/builder", params: { range: range }
@@ -111,7 +111,7 @@ RSpec.describe "Days picked for a chart's window", type: :request do
   end
 
   describe "a project's page" do
-    it_behaves_like "a window of days picked", "/builder/app", "7-day average of commits per day by project, 1 Sep – 30 Sep", 3
+    it_behaves_like "a window of days picked", "/builder/app", "Commits per day by project, 1 Sep – 30 Sep", 3
 
     it "keeps its one canonical address" do
       get "/builder/app", params: { range: range }

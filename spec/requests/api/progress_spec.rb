@@ -24,7 +24,7 @@ RSpec.describe "Api::Progress", type: :request do
     expect(response).to have_http_status(:ok)
     expect(json).to include("range" => "30d", "words" => "last 30 days", "drawn" => [ "commits" ], "selected" => [])
     expect(totals).to eq("commits" => "3")
-    expect(json["chart"]).to include("ariaLabel" => "7-day average of commits per day by project, last 30 days")
+    expect(json["chart"]).to include("ariaLabel" => "Commits per day by project, last 30 days", "base" => 280.0)
     expect(json["chart"]["paths"].map { |path| path.slice("number", "key") }).to eq([ { "number" => "commits", "key" => "builder/app" } ])
     expect(json["table"]["rows"].map { |row| [ row["name"], row["cells"].first["value"] ] }).to eq([ [ "app", "3" ], [ "lib", nil ] ])
     expect(json["shipped"]["items"].map { |item| item["title"] }).to eq([ "Launched" ])
@@ -126,16 +126,17 @@ RSpec.describe "Api::Progress", type: :request do
       user.update!(pro: true)
     end
 
-    it "draws them beside the commits where the builder shows them, each number on its own scale, the tooltip showing site visitors beside them" do
+    it "draws them over the commits' bars where the builder shows them, the tooltip showing site visitors beside them" do
       get "/api/progress/builder", params: { range: "30d" }
 
       expect(totals).to eq("commits" => "3", "visits" => "40")
       expect(json["drawn"]).to eq(%w[commits visits])
       expect(json["chart"]["paths"].map { |path| path["number"] }).to contain_exactly("commits", "visits")
-      expect(json["chart"]).to include("indexed" => true, "note" => nil)
+      expect(json["chart"]).to include("indexed" => false, "note" => nil, "base" => 196.0)
+      expect(json["chart"]["paths"].map { |path| [ path["number"], path["bars"] ] }).to eq([ [ "commits", true ], [ "visits", false ] ])
       expect(json["chart"]["tips"].select { |tip| tip["line"] }.pluck("key")).to eq(%w[commits visits])
       expect(json["chart"]["tips"].pluck("key", "line")).to eq([ [ "commits", true ], [ "visits", true ], [ "site_visitors", false ] ])
-      expect(json["chart"]["columns"].last["rows"].sole["values"]).to eq(%w[0.4 5.7 1.7])
+      expect(json["chart"]["columns"].last["rows"].sole["values"]).to eq(%w[0 5.7 1.7])
       expect(response.headers["Cache-Control"]).to include("public")
 
       get "/api/progress/builder", params: { range: "30d", show: "visits" }

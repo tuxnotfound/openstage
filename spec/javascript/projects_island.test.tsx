@@ -6,7 +6,7 @@ import type { ProjectListRow, ProjectListView } from "../../app/javascript/chart
 // A row of the stage's list as the server sends it (ProjectListSerializer).
 const row: ProjectListRow = {
   key: "me/sauna", name: "sauna", path: "/me/sauna", description: "Sauna math.", live: true, archived: false,
-  commits: 1, countWords: "commit in 12 months", line: "M0.0 5.1 L400.0 56.0", last: "2 days ago", edit: null, page: null, pin: null,
+  commits: 1, countWords: "commit in 12 months", bars: "M395.2 5.09h2.39v50.11h-2.39Z", last: "2 days ago", edit: null, page: null, pin: null,
 }
 
 const view: ProjectListView = {
@@ -28,18 +28,18 @@ describe("the address of a view of the list", () => {
 })
 
 describe("a row of the list", () => {
-  test("links its name to its page, outside the stage's frame, with Live, its line in ink and its count told to a screen reader", () => {
+  test("links its name to its page, outside the stage's frame, with Live, its bars in ink and its count told to a screen reader", () => {
     const html = renderToStaticMarkup(<ListRow row={row} />)
 
     expect(html).toContain('<a href="/me/sauna" class="truncate text-[15px] font-bold hover:underline" data-turbo-frame="_top">sauna</a>')
     expect(html).toContain('<span class="os-tag soft shrink-0">Live</span>')
-    expect(html).toContain('<path d="M0.0 5.1 L400.0 56.0" fill="none" class="stroke-ink-3"')
+    expect(html).toContain('<path d="M395.2 5.09h2.39v50.11h-2.39Z" class="fill-ink-3"')
     expect(html).toContain('1<span class="sr-only"> commit in 12 months</span>')
     expect(html).toContain('<span class="sr-only">Last commit </span>2 days ago')
   })
 
-  test("shows no line, count or last commit while its builder hides its commits", () => {
-    const html = renderToStaticMarkup(<ListRow row={{ ...row, commits: null, countWords: null, line: null, last: null }} />)
+  test("shows no bars, count or last commit while its builder hides its commits", () => {
+    const html = renderToStaticMarkup(<ListRow row={{ ...row, commits: null, countWords: null, bars: null, last: null }} />)
 
     expect(html).not.toContain("<svg")
     expect(html).not.toContain("commit")

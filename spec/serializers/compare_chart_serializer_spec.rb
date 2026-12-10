@@ -10,18 +10,29 @@ RSpec.describe CompareChartSerializer do
   end
 
   it "sends each line with its project, its colour and its number, and the tooltip's columns, with no note and no value on the gridlines" do
+    customers = Progress::Numbers.find("customers")
+    chart = ProgressChart::Compare.new(window: window, lines: [ line(customers, [ 3, 1 ]), line(visits, [ 0, 400 ]) ], numbers: [ customers, visits ])
+
+    json = described_class.new(chart).as_json
+
+    expect(json["paths"].map { |path| path.slice("colorClass", "number", "key", "bars") }).to eq([ { "colorClass" => "os-project-1", "number" => "visits", "key" => "me/app", "bars" => false },
+                                                                                                   { "colorClass" => "os-project-1", "number" => "customers", "key" => "me/app", "bars" => false } ])
+    expect(json["tips"]).to eq([ { "key" => "customers", "label" => "Paying customers", "line" => true }, { "key" => "visits", "label" => "Site visits", "line" => true } ])
+    expect(json["columns"].last["rows"]).to eq([ { "key" => "me/app", "name" => "app", "colorClass" => "os-project-1", "values" => %w[1 400] } ])
+    expect(json["ticks"].pluck("value")).to eq([ nil, nil ])
+    expect(json["ticks"].pluck("values")).to eq([ [ { "key" => "customers", "label" => "2" }, { "key" => "visits", "label" => "200" } ],
+                                                  [ { "key" => "customers", "label" => "4" }, { "key" => "visits", "label" => "400" } ] ])
+    expect(json).to include("indexed" => true, "base" => 280.0, "note" => nil, "none" => "Nothing this week", "axis" => [ "Oct 19", "Today" ])
+  end
+
+  it "sends commits as bars, first, under the lines, and where the lines' foot stands over them" do
     chart = ProgressChart::Compare.new(window: window, lines: [ line(commits, [ 3, 1 ]), line(visits, [ 0, 400 ]) ], numbers: [ commits, visits ])
 
     json = described_class.new(chart).as_json
 
-    expect(json["paths"].map { |path| path.slice("colorClass", "number", "key") }).to eq([ { "colorClass" => "os-project-1", "number" => "visits", "key" => "me/app" },
-                                                                                           { "colorClass" => "os-project-1", "number" => "commits", "key" => "me/app" } ])
-    expect(json["tips"]).to eq([ { "key" => "commits", "label" => "Commits", "line" => true }, { "key" => "visits", "label" => "Site visits", "line" => true } ])
-    expect(json["columns"].last["rows"]).to eq([ { "key" => "me/app", "name" => "app", "colorClass" => "os-project-1", "values" => %w[1 400] } ])
-    expect(json["ticks"].pluck("value")).to eq([ nil, nil ])
-    expect(json["ticks"].pluck("values")).to eq([ [ { "key" => "commits", "label" => "2" }, { "key" => "visits", "label" => "200" } ],
-                                                  [ { "key" => "commits", "label" => "4" }, { "key" => "visits", "label" => "400" } ] ])
-    expect(json).to include("indexed" => true, "note" => nil, "none" => "Nothing this week", "axis" => [ "Oct 19", "Today" ])
+    expect(json["paths"].map { |path| path.slice("number", "bars") }).to eq([ { "number" => "commits", "bars" => true }, { "number" => "visits", "bars" => false } ])
+    expect(json["ticks"].map { |tick| [ tick["value"], tick["values"] ] }).to eq([ [ "200", [] ], [ "400", [] ] ])
+    expect(json).to include("indexed" => false, "base" => 196.0)
   end
 
   it "heads the tooltip's columns with each number with lines and, with no line, the number beside it, each row's values in their order" do

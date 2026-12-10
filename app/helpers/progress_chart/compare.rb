@@ -1,22 +1,31 @@
 module ProgressChart
   # Every chart page's chart: a line per project and number on a window's
-  # points, in the project's colour and its number's line style. The browser
-  # gives a number its style by its place in its own line order (the first
-  # solid, the second dotted, the third dashed); the server's first paint, by
-  # its place among the numbers drawn. With two or three numbers that have
-  # lines, each is drawn on its own axis, rounded up from its peak in the
-  # window, its projects on one scale so they still compare, and every
-  # gridline names each number's value beside its line's sample; with one,
-  # the axis is that number's own.
-  # The tooltip keeps the real numbers: a row per project with anything at
-  # the point, a column per number with lines, each followed by the numbers
-  # that sit beside it (Progress::Numbers.beside), which draw nothing. The
-  # shipped and published entries its page lists sit on the lines (Marks).
-  # The words are CompareNote's.
+  # points, in the project's colour and its number's line style, and bars
+  # for a number drawn in bars (Progress::Numbers::Number#bars?), each
+  # project's part stacked on the parts of those above it in the table
+  # (Stack). The browser gives a number with lines its style by its place in
+  # its own line order among those with lines (the first solid, the second
+  # dotted, the third dashed); the server's first paint, by its place among
+  # the numbers drawn. With two or three numbers that have lines, each is
+  # drawn on its own axis, rounded up from its peak in the window, its
+  # projects on one scale so they still compare, and every gridline names
+  # each number's value beside its line's sample; with one, the axis is
+  # that number's own. Bars alone fill the chart on their stacks' own axis;
+  # under lines, as the landing's sample draws commits, they keep the foot
+  # of the chart to themselves (FOOT), the tallest stack its full height,
+  # and the lines draw above them. Bars set the points in from the chart's
+  # edges by half a step, so the first and last stand whole.
+  # The tooltip keeps the real numbers (CompareTips). The shipped and
+  # published entries its page lists sit on the lines (Marks). The words
+  # are CompareNote's.
   class Compare
     WIDTH = Trend::WIDTH
     HEIGHT = Trend::HEIGHT
     PEAK = 100.0
+    # The bars' share of the chart's height under lines, and the room
+    # between them and the lines' foot.
+    FOOT = 0.24
+    GAP = 0.06
 
     # rank: its row's place in the table; color_class: the class it wears
     # (Palette), nil past the palette; number: a Progress::Numbers::Number;
@@ -29,10 +38,6 @@ module ProgressChart
         super
       end
     end
-    # values: one per column of the tooltip (tips); "–" where the project
-    # shows none of it.
-    Row = Data.define(:repo, :name, :color_class, :values)
-    Column = Data.define(:left, :width, :mark, :title, :rows)
     # A gridline, top percent from the chart's top: value, its number's on a
     # chart of one number; values, each number's on a chart that compares
     # them, as [key, words] in the pages' order.
@@ -49,6 +54,7 @@ module ProgressChart
     attr_reader :window, :numbers, :every_line, :lone, :per, :currency, :builder
 
     delegate :aria_label, :none, to: :words
+    delegate :tips, :columns, to: :tooltip
 
     # beside: Lines of the numbers the tooltip shows beside those drawn, for
     # the projects that show them; they draw no path, set no peak or scale
@@ -79,50 +85,56 @@ module ProgressChart
       @lines ||= every_line.select { |line| line.color_class && line.total.positive? }
     end
 
-    # The numbers drawn that have lines, in the pages' order.
+    # The numbers drawn that have lines or bars, in the pages' order.
     def lined
       @lined ||= Progress::Numbers::ALL.select { |number| lines.any? { |line| line.number == number } }
     end
 
-    # The tooltip's columns: each number with lines, then the numbers that
-    # sit beside it where a project with its lines shows them, so a column
-    # no project fills never shows.
-    def tips
-      @tips ||= lined.flat_map { |number| [ number, *Progress::Numbers.beside(number).select { |other| shown_beside?(number, other) } ] }
+    # Of those, the ones drawn in lines.
+    def curved
+      @curved ||= lined.reject(&:bars?)
     end
 
+    # Whether the numbers drawn in lines each have an axis of their own.
     def indexed?
-      lined.size > 1
+      curved.size > 1
+    end
+
+    # Where the lines' foot stands in the chart, in its units: over the bars
+    # when it has both.
+    def base
+      split? ? HEIGHT * (1 - FOOT - GAP) : HEIGHT
     end
 
     def average?
       @average
     end
 
-    # [d, color class, number's key, repo, start]: the later numbers in line
-    # order first, and each number's busiest line last, so it draws on top.
+    # [d, color class, number's key, repo, start, bars?]: the bars first, the
+    # foot's part first, so the lines draw over them; then the later numbers
+    # in line order, and each number's busiest line last, so it draws on top.
     def paths
-      lines.sort_by { |line| [ -numbers.index(line.number).to_i, line.values.sum ] }.map do |line|
-        [ path_of(line), line.color_class, line.number.key, line.repo, line.start ]
+      bars = stack.paths(x: method(:x), y: method(:bar_y), width: Bars.width(WIDTH.to_f / window.buckets.size)).map do |line, d|
+        [ d, line.color_class, line.number.key, line.repo, line.start, true ]
+      end
+      bars + curves.sort_by { |line| [ -numbers.index(line.number).to_i, line.values.sum ] }.map do |line|
+        [ path_of(line), line.color_class, line.number.key, line.repo, line.start, false ]
       end
     end
 
     # None without a line, so an empty chart suggests no scale. Comparing
     # numbers, each on its own axis, a gridline carries each one's value.
+    # Bars under lines have none: the tooltip gives their values.
     def ticks
       return [] if lines.empty?
       if indexed?
         return [ PEAK / 2, PEAK ].each_with_index.map do |share, i|
-          Tick.new(value: nil, top: top(share), values: lined.map { |number| [ number.key, words.tick(number, axes.fetch(number)[i]) ] })
+          Tick.new(value: nil, top: top(share), values: curved.map { |number| [ number.key, words.tick(number, axes.fetch(number)[i]) ] })
         end
       end
 
-      scale.drop(1).map { |value| Tick.new(value: words.tick(lined.first, value), top: top(value)) }
-    end
-
-    def columns
-      buckets = window.buckets
-      buckets.map { |bucket| column(bucket, buckets.size) }
+      scaled = curved.first || lined.first
+      scale.drop(1).map { |value| Tick.new(value: words.tick(scaled, value), top: top(value)) }
     end
 
     # The first point, the middle one and the last, under the chart: today
@@ -135,27 +147,39 @@ module ProgressChart
       [ window.labels.axis(buckets.first), window.labels.axis(buckets[buckets.size / 2]), last ]
     end
 
-    # A number's highest value in the window, over every project.
-    def peak(number)
-      lines.select { |line| line.number == number }.flat_map(&:values).max.to_f
-    end
-
     def marks
       @marks ||= Marks.new(self, @items).all
     end
 
-    # Where a line stands at a point, as [left, top] in percent of the chart
-    # from its top left; on the axis without a line.
+    # Where a line stands at a point, or the top of a project's part of a
+    # bar, as [left, top] in percent of the chart from its top left; on the
+    # axis without a line; on the lines' foot for anything but a line where
+    # bars stand under lines.
     def spot(index, line = nil)
-      [ pct(x(index)), line ? (100.0 * y(line.number, line.values[index]) / HEIGHT).round(2) : 100.0 ]
+      height = if line && !line.number.bars? then y(line.number, line.values[index])
+      elsif split? || line.nil? then base
+      else bar_y(stack.top(line, index))
+      end
+      [ pct(x(index)), (100.0 * height / HEIGHT).round(2) ]
+    end
+
+    # Where a point stands across the chart, in its units: bars set every
+    # point in from the edges by half a step.
+    def x(index)
+      count = window.buckets.size
+      return WIDTH * (index + 0.5) / count if stack.any?
+
+      count == 1 ? WIDTH / 2.0 : index * WIDTH.to_f / (count - 1)
     end
 
     private
 
-    attr_reader :beside
-
     def words
       @words ||= CompareNote.new(self)
+    end
+
+    def tooltip
+      @tooltip ||= CompareTips.new(self, beside: @beside, words: words)
     end
 
     # A curve through each point from its start (Curve): a number that began
@@ -164,64 +188,58 @@ module ProgressChart
       Curve.d((line.start...line.values.size).map { |i| [ x(i), y(line.number, line.values[i]) ] })
     end
 
-    # Whether a project with lines of a number shows another beside it.
-    def shown_beside?(number, other)
-      repos = lines.select { |line| line.number == number }.map(&:repo)
-      beside.any? { |line| line.number == other && repos.include?(line.repo) }
+    # The lines with a colour drawn in bars, as they stack.
+    def stack
+      @stack ||= Stack.new(lines.select { |line| line.number.bars? })
     end
 
-    def column(bucket, count)
-      i = bucket.index
-      from = i.zero? ? 0 : (x(i - 1) + x(i)) / 2
-      to = i == count - 1 ? WIDTH : (x(i) + x(i + 1)) / 2
-      Column.new(left: pct(from), width: pct(to - from), mark: (100.0 * (x(i) - from) / (to - from)).round(1),
-                 title: "#{window.labels.bucket_title(bucket)}#{words.averaged}", rows: rows_at(i))
+    def curves
+      @curves ||= lines.reject { |line| line.number.bars? }
     end
 
-    # A row per project with anything at the point, in the table's order:
-    # by rank, after the builder's own page (analytics' one row with none).
-    def rows_at(index)
-      projects = lines.select { |line| line.values[index].positive? }.map { |line| [ line.repo, line.name, line.rank, line.color_class ] }.uniq
-      projects.sort_by { |_, name, rank| [ rank || -1, name ] }.map do |repo, name, _rank, color_class|
-        Row.new(repo: repo, name: name, color_class: color_class, values: tips.map { |number| value_at(repo, number, index) })
-      end
-    end
-
-    def value_at(repo, number, index)
-      line = (every_line + beside).find { |each| each.repo == repo && each.number == number }
-      line ? words.amount(number, line.values[index]) : "–"
-    end
-
-    def x(index)
-      count = window.buckets.size
-      count == 1 ? WIDTH / 2.0 : index * WIDTH.to_f / (count - 1)
+    def split?
+      stack.any? && curves.any?
     end
 
     # A value's height: against its number's own axis when the chart compares numbers.
     def y(number, value)
-      return HEIGHT * (1 - (value / ceiling)) unless indexed?
+      share = indexed? ? PEAK * value / axes.fetch(number).last : value
+      base * (1 - (share / ceiling))
+    end
 
-      HEIGHT * (1 - ((PEAK * value / axes.fetch(number).last) / ceiling))
+    # A stack's height: on the chart's axis alone, or, under lines, in the
+    # foot kept for the bars, which the tallest fills.
+    def bar_y(value)
+      return HEIGHT * (1 - (value / ceiling)) unless split?
+
+      HEIGHT - (HEIGHT * FOOT * value / [ stack.totals.max.to_f, 1 ].max)
     end
 
     # Each number's gridlines when the chart compares numbers, its middle
     # and its top: two round steps over its peak (Scale.two_steps), whole
     # counts unless averaged.
     def axes
-      @axes ||= lined.to_h { |number| [ number, Scale.two_steps(peak(number), whole: !average?) ] }
+      @axes ||= curved.to_h { |number| [ number, Scale.two_steps(peak(number), whole: !average?) ] }
     end
 
-    # Nice steps over the busiest point; whole counts unless averaged.
+    # A number's highest value in the window, over every project.
+    def peak(number)
+      lines.select { |line| line.number == number }.flat_map(&:values).max.to_f
+    end
+
+    # Nice steps over the busiest point of the lines, or with bars alone,
+    # over the tallest stack; whole counts unless averaged.
     def scale
-      @scale ||= Scale.ticks([ lines.flat_map(&:values).max.to_f, average? ? 1 : 4 ].max)
+      @scale ||= Scale.ticks([ (curves.any? ? curves.flat_map(&:values) : stack.totals).max.to_f, average? ? 1 : 4 ].max)
     end
 
     def ceiling
       (indexed? ? PEAK : scale.last) * Trend::HEADROOM
     end
 
+    # A gridline's place, on the lines' axis over any bars.
     def top(value)
-      (100.0 - (100.0 * value / ceiling)).round(2)
+      (base / HEIGHT * (100.0 - (100.0 * value / ceiling))).round(2)
     end
 
     def pct(value)

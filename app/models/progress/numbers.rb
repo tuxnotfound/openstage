@@ -14,8 +14,11 @@ module Progress
     # whose tooltip shows it, and without which no row shows it (shown): site
     # visitors and visitors, whose lines would only retrace those of site
     # visits and views, sit beside them. nil for every number with lines.
-    Number = Data.define(:key, :label, :one, :group, :level, :money, :pickable, :beside) do
-      def initialize(beside: nil, **fields)
+    # bars: a chart draws it as bars, each project's part stacked on the
+    # others', as the landing's sample draws commits; every other number it
+    # draws in lines.
+    Number = Data.define(:key, :label, :one, :group, :level, :money, :pickable, :beside, :bars) do
+      def initialize(beside: nil, bars: false, **fields)
         super
       end
 
@@ -25,6 +28,17 @@ module Progress
 
       def money?
         money
+      end
+
+      def bars?
+        bars
+      end
+
+      # Whether a window drawn by day draws each point as its 7-day average
+      # (Window#average?): a flow drawn in lines. A level stands where it
+      # stood, and a bar counts its own day.
+      def averaged?
+        !level? && !bars?
       end
 
       # Whether a chart draws it in lines of its own, so a toggle offers it.
@@ -44,7 +58,7 @@ module Progress
     end
 
     ALL = [
-      Number.new(key: "commits", label: "Commits", one: "commit", group: "On GitHub", level: false, money: false, pickable: true),
+      Number.new(key: "commits", label: "Commits", one: "commit", group: "On GitHub", level: false, money: false, pickable: true, bars: true),
       Number.new(key: "mrr", label: "MRR", one: "MRR", group: "On Stripe", level: true, money: true, pickable: true),
       Number.new(key: "customers", label: "Paying customers", one: "paying customer", group: "On Stripe", level: true, money: false, pickable: true),
       Number.new(key: "visits", label: "Site visits", one: "site visit", group: "On your websites", level: false, money: false, pickable: true),
@@ -57,6 +71,9 @@ module Progress
 
     # The numbers a project's builder shows its visitors or hides from them.
     PICKABLE = ALL.select(&:pickable).map(&:key).freeze
+    # The numbers a chart draws as bars (Number#bars?), as the chart's script
+    # knows them (BAR_NUMBERS in charts/filter/lines.ts).
+    BARS = ALL.select(&:bars?).map(&:key).freeze
     # The numbers Openstage's script counts on a project's website: visitors
     # see them only while it counts there (GithubRepo#public_number?).
     SITE = %w[visits site_visitors].freeze

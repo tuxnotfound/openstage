@@ -213,7 +213,7 @@ RSpec.describe "Project pages", type: :request do
 
     page = Nokogiri::HTML(response.body)
     expect(page.at_css("h1 .os-dot")).to be_nil
-    expect(page.css("svg path[data-number]").map { |path| path["class"] }.uniq).to eq([ "os-project-none stroke-(--project)" ])
+    expect(page.css("svg path[data-number]").map { |path| path["class"] }.uniq).to eq([ "os-project-none fill-(--project)" ])
     expect(page.at_css("section[aria-label='side.app']")["class"].split).to include("os-project-none")
   end
 
@@ -249,7 +249,7 @@ RSpec.describe "Project pages", type: :request do
 
     page = Nokogiri::HTML(response.body)
     expect(page.at_css("[aria-label='Time range'][role='group'] a[aria-current='page']").text).to eq("30 days")
-    expect(page.at_css("[data-react='progress'] svg[role='img']")["aria-label"]).to eq("7-day average of commits per day by project, last 30 days")
+    expect(page.at_css("[data-react='progress'] svg[role='img']")["aria-label"]).to eq("Commits per day by project, last 30 days")
     expect(page.css("[data-react='progress'] .os-big, [data-chart-table]")).to be_empty
   end
 
@@ -449,7 +449,7 @@ RSpec.describe "Project pages", type: :request do
       expect(drawn).to contain_exactly("commits", "visits")
       expect(view["chart"]["tips"]).to eq([ { "key" => "commits", "label" => "Commits", "line" => true }, { "key" => "visits", "label" => "Site visits", "line" => true },
                                             { "key" => "site_visitors", "label" => "Site visitors", "line" => false } ])
-      expect(view["chart"]["columns"].last["rows"].sole["values"]).to eq(%w[0.1 172.0 114.3])
+      expect(view["chart"]["columns"].last["rows"].sole["values"]).to eq(%w[1 172.0 114.3])
 
       sign_in_as(user)
       patch "/projects/#{repo.id}/numbers", params: { number: "site_visitors", shown: "false", back: "project" }
@@ -514,12 +514,12 @@ RSpec.describe "Project pages", type: :request do
       expect(Nokogiri::HTML(response.body).css("[data-chart-row]").to_h { |row| [ row["data-chart-row"], row.css("td").map { |cell| cell.text.squish } ] })
         .to eq("builder/side.app" => [ "Commits 1", "Site visits 1,204", "Site visitors 800" ], "builder/other" => [ "Commits 1", "Site visits –", "Site visitors –" ])
       expect([ cells.call(view["table"])["other"], tooltip.call(view["chart"]) ])
-        .to eq([ { "commits" => "1", "visits" => nil, "site_visitors" => nil }, { "side.app" => %w[0.1 172.0 114.3], "other" => %w[0.1 – –] } ])
+        .to eq([ { "commits" => "1", "visits" => nil, "site_visitors" => nil }, { "side.app" => %w[1 172.0 114.3], "other" => %w[1 – –] } ])
       expect(response.body).not_to include(*hidden)
 
       get "/api/progress/builder"
       expect([ cells.call(response.parsed_body["table"])["other"], tooltip.call(response.parsed_body["chart"])["other"] ])
-        .to eq([ { "commits" => "1", "visits" => nil, "site_visitors" => nil }, %w[0.1 – –] ])
+        .to eq([ { "commits" => "1", "visits" => nil, "site_visitors" => nil }, %w[1 – –] ])
       expect(response.body).not_to include(*hidden)
 
       # Its calendar starts at what its page shows, never at its first site visitor.
@@ -533,7 +533,7 @@ RSpec.describe "Project pages", type: :request do
       other.update!(hidden_numbers: [])
       get "/builder"
       expect([ cells.call(view["table"])["other"], tooltip.call(view["chart"])["other"] ])
-        .to eq([ { "commits" => "1", "visits" => "12,000", "site_visitors" => "9,999" }, %w[0.1 1714.3 1428.4] ])
+        .to eq([ { "commits" => "1", "visits" => "12,000", "site_visitors" => "9,999" }, %w[1 1714.3 1428.4] ])
       get "/builder/other"
       expect(view["calendar"]["earliest"]).to eq(40.days.ago.to_date.iso8601)
     end
@@ -548,11 +548,11 @@ RSpec.describe "Project pages", type: :request do
 
       get "/builder"
       expect(view["chart"]["tips"].pluck("key")).to eq(%w[commits visits site_visitors])
-      expect(tooltip.call(view["chart"])).to eq("side.app" => %w[0.1 172.0 114.3], "other" => %w[0.1 1714.3 –])
+      expect(tooltip.call(view["chart"])).to eq("side.app" => %w[1 172.0 114.3], "other" => %w[1 1714.3 –])
       expect(response.body).not_to include(*hidden)
 
       get "/api/progress/builder"
-      expect(tooltip.call(response.parsed_body["chart"])).to eq("side.app" => %w[0.1 172.0 114.3], "other" => %w[0.1 1714.3 –])
+      expect(tooltip.call(response.parsed_body["chart"])).to eq("side.app" => %w[1 172.0 114.3], "other" => %w[1 1714.3 –])
       expect(response.body).not_to include(*hidden)
 
       get "/builder/other"

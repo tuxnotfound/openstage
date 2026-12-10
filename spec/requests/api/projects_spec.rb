@@ -25,7 +25,7 @@ RSpec.describe "Api::Projects", type: :request do
     sauna = json["rows"].first
     expect(sauna).to include("key" => "builder/sauna", "name" => "sauna", "path" => "/builder/sauna", "description" => "Sauna math.", "live" => true,
                              "archived" => false, "commits" => 1, "last" => "2 days ago")
-    expect(sauna["line"]).to start_with("M0.0 ")
+    expect(sauna["bars"]).to match(/\AM[\d.]+ [\d.]+h[\d.]+v[\d.]+h-[\d.]+Z\z/)
     expect(json["rows"].map { |row| row["name"] }).to eq(%w[sauna fire])
   end
 

@@ -3,6 +3,7 @@ require "rails_helper"
 RSpec.describe ProgressChart::Compare do
   let(:commits) { Progress::Numbers.find("commits") }
   let(:visits) { Progress::Numbers.find("visits") }
+  let(:customers) { Progress::Numbers.find("customers") }
 
   # Wednesday Oct 28; the work began on Monday Oct 19, so the 90-day view
   # has two weekly points and the 30-day view ten days.
@@ -29,21 +30,65 @@ RSpec.describe ProgressChart::Compare do
   end
 
   it "draws a line per project and number, each carrying its colour and its number, every number on its own round axis, named on each gridline" do
-    compare = chart([ line("app", commits, [ 3, 1 ]), line("app", visits, [ 0, 400 ]) ])
+    compare = chart([ line("app", customers, [ 3, 1 ]), line("app", visits, [ 0, 400 ]) ], numbers: [ customers, visits ])
 
-    expect(compare.paths.map { |path| path[1..3] }).to eq([ [ "os-project-1", "visits", "builder/app" ], [ "os-project-1", "commits", "builder/app" ] ])
+    expect(compare.paths.map { |path| path[1..3] }).to eq([ [ "os-project-1", "visits", "builder/app" ], [ "os-project-1", "customers", "builder/app" ] ])
+    expect(compare.paths.map(&:last)).to eq([ false, false ])
     expect(compare.ticks.map(&:value)).to eq([ nil, nil ])
-    expect(compare.ticks.map(&:values)).to eq([ [ %w[commits 2], %w[visits 200] ], [ %w[commits 4], %w[visits 400] ] ])
-    # Visits reach their top gridline, 400; commits stand at 3 of their 4.
-    visits_top, commits_top = tops(compare.paths)
-    expect(visits_top).to be < commits_top
+    expect(compare.ticks.map(&:values)).to eq([ [ %w[customers 2], %w[visits 200] ], [ %w[customers 4], %w[visits 400] ] ])
+    # Visits reach their top gridline, 400; customers stand at 3 of their 4.
+    visits_top, customers_top = tops(compare.paths)
+    expect(visits_top).to be < customers_top
     expect(compare.ticks.last.top).to eq((100.0 * visits_top / described_class::HEIGHT).round(2))
   end
 
   it "keeps a number's projects on one scale, so they still compare" do
-    compare = chart([ line("app", commits, [ 3, 1 ]), line("lib", commits, [ 0, 1 ], rank: 1), line("app", visits, [ 0, 400 ]) ])
+    compare = chart([ line("app", customers, [ 3, 1 ]), line("lib", customers, [ 0, 1 ], rank: 1), line("app", visits, [ 0, 400 ]) ], numbers: [ customers, visits ])
 
-    expect(tops(compare.paths.select { |path| path[2] == "commits" }).uniq.size).to eq(2)
+    expect(tops(compare.paths.select { |path| path[2] == "customers" }).uniq.size).to eq(2)
+  end
+
+  describe "commits, drawn in bars" do
+    # A part's rectangle as Bars draws it: [left, top, width, height].
+    def rects(d)
+      d.scan(/M([\d.-]+) ([\d.-]+)h([\d.-]+)v([\d.-]+)/).map { |pairs| pairs.map(&:to_f) }
+    end
+
+    it "stacks each project's part on those of the projects above it in the table, on an axis over the tallest stack, set in from the edges" do
+      app = line("app", commits, [ 3, 1 ])
+      lib = line("lib", commits, [ 2, 4 ], rank: 1)
+      compare = chart([ lib, app ], numbers: [ commits ])
+
+      expect(compare.paths.map { |path| path[1..] }).to eq([ [ "os-project-1", "commits", "builder/app", 0, true ], [ "os-project-2", "commits", "builder/lib", 0, true ] ])
+      expect(compare.ticks.map(&:value)).to eq(%w[2 4 6])
+      app_rects, lib_rects = compare.paths.map { |d, *| rects(d) }
+      # Two weekly points, each in the middle of its half; a bar 30 wide.
+      expect(app_rects.map { |left, *| left }).to eq([ 235.0, 735.0 ])
+      expect(app_rects.map { |_, _, width| width }.uniq).to eq([ 30.0 ])
+      # Each lib part starts where app's ends, a hairline over it.
+      expect(lib_rects.first[1] + lib_rects.first[3] + ProgressChart::Bars::HAIRLINE).to be_within(0.02).of(app_rects.first[1])
+      # Both stacks reach 5 of the axis' 6.
+      expect(lib_rects.map { |_, top| top }.uniq.size).to eq(1)
+      expect(compare.spot(0, lib)).to eq([ 25.0, (100.0 * lib_rects.first[1] / described_class::HEIGHT).round(2) ])
+    end
+
+    it "keeps the chart's foot for bars under lines, the tallest stack its full height, the lines above them on an axis of their own" do
+      compare = chart([ line("app", commits, [ 3, 1 ]), line("app", visits, [ 0, 400 ]) ])
+      bars, visits_line = compare.paths
+
+      expect([ compare.indexed?, compare.base ]).to eq([ false, 196.0 ])
+      expect(compare.ticks.map(&:value)).to eq(%w[200 400])
+      expect(compare.ticks.map(&:values).flatten).to be_empty
+      expect(rects(bars.first).first[1]).to be_within(0.01).of(280 * (1 - described_class::FOOT))
+      expect(vertices(visits_line.first).map(&:last).max).to eq(196.0)
+      expect(compare.ticks.last.top).to eq((100.0 * vertices(visits_line.first).map(&:last).min / described_class::HEIGHT).round(2))
+    end
+
+    it "gives no part to a point a project has nothing at" do
+      compare = chart([ line("app", commits, [ 0, 2 ]) ], numbers: [ commits ])
+
+      expect(rects(compare.paths.sole.first).size).to eq(1)
+    end
   end
 
   it "keeps the real numbers in the tooltip, a row per project and a column per number, a dash where a project counts none" do
@@ -64,7 +109,7 @@ RSpec.describe ProgressChart::Compare do
 
       expect([ compare.lined.map(&:key), compare.tips.map(&:key) ]).to eq([ %w[commits visits], %w[commits visits site_visitors] ])
       expect(compare.columns.last.rows.map { |row| [ row.name, row.values ] }).to eq([ [ "app", %w[1 400 120] ], [ "lib", %w[– 90 –] ] ])
-      expect(compare.paths.map { |path| path[2] }.uniq).to eq(%w[visits commits])
+      expect(compare.paths.map { |path| path[2] }.uniq).to eq(%w[commits visits])
       expect(compare.paths).to eq(chart(lined).paths)
       expect([ compare.note, compare.aria_label ].join).not_to include("visitors")
     end
@@ -95,10 +140,11 @@ RSpec.describe ProgressChart::Compare do
   end
 
   it "has no note while every number drawn has a line, and tells a screen reader each is on its own scale" do
-    compare = chart([ line("app", commits, [ 3, 1 ]), line("app", visits, [ 0, 400 ]) ], numbers: [ visits, commits ])
+    compare = chart([ line("app", customers, [ 3, 1 ]), line("app", visits, [ 0, 400 ]) ], numbers: [ visits, customers ])
 
     expect(compare.note).to be_nil
-    expect(compare.aria_label).to eq("Commits and site visits per week by project, each on its own scale, last 90 days")
+    expect(compare.aria_label).to eq("Paying customers and site visits per week by project, each on its own scale, last 90 days")
+    expect(chart([ line("app", commits, [ 3, 1 ]), line("app", visits, [ 0, 400 ]) ]).aria_label).to eq("Commits and site visits per week by project, last 90 days")
     expect(chart([ line("app", commits, [ 3, 1 ]) ], numbers: [ commits ]).note).to be_nil
   end
 
@@ -113,9 +159,9 @@ RSpec.describe ProgressChart::Compare do
   end
 
   it "starts a line on its start, and sends the point it starts on" do
-    late = described_class::Line.new(repo: "builder/app", name: "app", rank: 0, color_class: "os-project-1", number: commits, values: [ 0, 0, 3 ], total: 3, start: 1)
+    late = described_class::Line.new(repo: "builder/app", name: "app", rank: 0, color_class: "os-project-1", number: visits, values: [ 0, 0, 3 ], total: 3, start: 1)
 
-    d, _, _, _, start = chart([ late ], numbers: [ commits ]).paths.first
+    d, _, _, _, start = chart([ late ], numbers: [ visits ]).paths.first
 
     expect(vertices(d).size).to eq(2)
     expect(start).to eq(1)
@@ -138,10 +184,10 @@ RSpec.describe ProgressChart::Compare do
   end
 
   it "averages the 30-day view to a tenth, its tooltip saying so" do
-    compare = chart([ line("app", commits, [ 0, 0, 0, 0, 0, 0, 0, 0, 0.5, 1.5 ]) ], numbers: [ commits ], range: "30d", average: true)
+    compare = chart([ line("app", visits, [ 0, 0, 0, 0, 0, 0, 0, 0, 0.5, 1.5 ]) ], numbers: [ visits ], range: "30d", average: true)
 
     expect(compare.note).to be_nil
-    expect(compare.aria_label).to eq("7-day average of commits per day by project, last 30 days")
+    expect(compare.aria_label).to eq("7-day average of site visits per day by project, last 30 days")
     expect(compare.ticks.map(&:value)).to eq([ "0.5", "1", "1.5" ])
     expect(compare.columns.last).to have_attributes(title: "Wed, Oct 28 · 7-day average")
     expect(compare.columns.last.rows.sole.values).to eq([ "1.5" ])

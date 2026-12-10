@@ -18,7 +18,10 @@ export type CalendarView = { today: string; earliest: string | null; picked: { f
 export type CompareChartView = {
   // key: the row's (TableRow); number: the number's; start: the point its
   // first vertex stands on.
-  paths: { d: string; colorClass: string; number: string; key: string; start: number }[]
+  // bars: a project's part of each bar, for a number drawn in bars.
+  paths: { d: string; colorClass: string; number: string; key: string; start: number; bars: boolean }[]
+  // Where the lines' foot stands in the chart's 280 units: over any bars.
+  base: number
   // value: the gridline's on a chart of one number, else null; values:
   // each number's on a chart that compares them, each on its own axis.
   ticks: { value: string | null; top: number; values: { key: string; label: string }[] }[]
@@ -154,7 +157,8 @@ export type ProjectListRow = {
   archived: boolean
   commits: number | null
   countWords: string | null
-  line: string | null
+  // Its weekly commits as bars, as the stage's chart draws commits.
+  bars: string | null
   last: string | null
   edit: string | null
   page: { on: boolean; path: string } | null

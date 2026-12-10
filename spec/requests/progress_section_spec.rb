@@ -48,15 +48,19 @@ RSpec.describe "The public page's chart and what shipped" do
     expect(table_rows.last).to end_with(progress_commits(monday..today, [ 6 ]).to_s)
   end
 
-  # The work began in March 2026, so 12 months are drawn from March: 8 points.
-  it "draws 30 days as a 7-day average and the other windows as counts per point, from the first commit" do
-    { "30d" => [ "7-day average of commits per day by project, last 30 days", 30 ],
+  # The work began in March 2026, so 12 months are drawn from March: 8
+  # points. A bar stands in the middle of its point's share of the chart.
+  it "draws each point's commits as bars, from the first commit" do
+    { "30d" => [ "Commits per day by project, last 30 days", 30 ],
       "90d" => [ "Commits per week by project, last 90 days", 13 ],
       "12m" => [ "Commits per month by project, last 12 months", 8 ] }.each do |range, (label, points)|
       get "/tux", params: { range: range }
 
       expect(panel.at_css("svg[role='img']")["aria-label"]).to eq(label)
-      expect(panel.css("svg[role='img'] path[fill='none']").map { |path| path["d"].scan(/[MLCS]/).size }.max).to eq(points)
+      bars = panel.css("svg[role='img'] path[data-number='commits']").flat_map { |path| path["d"].scan(/M([\d.]+) [\d.]+h([\d.]+)/) }
+      at = bars.map { |left, width| ((left.to_f + (width.to_f / 2)) * points / 1000.0) - 0.5 }
+      expect(at).to be_present
+      expect(at).to all(satisfy { |point| (point - point.round).abs < 0.01 && point.round.between?(0, points - 1) })
     end
   end
 
@@ -118,12 +122,13 @@ RSpec.describe "The public page's chart and what shipped" do
     expect(panel.at_css("[data-chart-row='#{progress_repo(0)}'] a[aria-label^='Show only']")).to be_nil
   end
 
-  it "draws the lines alone, with no numbered discs or list beside the chart" do
+  it "draws the bars alone, with no numbered discs or list beside the chart" do
     get "/tux", params: { range: "12m" }
 
     expect(panel.css(".os-disc")).to be_empty
     expect(panel.css("ol")).to be_empty
-    expect(panel.css("svg[role='img'] path[stroke-width='3']").size).to eq(7)
+    expect(panel.css("svg[role='img'] path[class*='fill-(--project)']").size).to eq(7)
+    expect(panel.css("svg[role='img'] path[stroke-width]")).to be_empty
   end
 
   # The tag line is on the builder's dashboard (entry_projects_spec).
@@ -150,7 +155,7 @@ RSpec.describe "The public page's chart and what shipped" do
   it "keeps each number's own line on the first paint, as the URL orders them" do
     get "/tux", params: { show: "commits" }
 
-    expect(panel.css("svg[role='img'] path[fill='none']").map { |path| path["stroke-dasharray"] }.uniq).to eq([ nil ])
+    expect(panel.css("svg[role='img'] path[data-number='commits']").map { |path| [ path["class"][/fill-\S+/], path["stroke-dasharray"] ] }.uniq).to eq([ [ "fill-(--project)", nil ] ])
     expect(panel.css("[aria-label='Time range'] a").find { |a| a.text == "90 days" }["href"]).to eq("/tux?range=90d")
   end
 end

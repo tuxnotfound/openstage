@@ -21,6 +21,8 @@ module ChartFilterHelper
   LINE_DASHES = [ nil, "2 9", "14 10" ].freeze
   # The same three as a toggle's or a column's sample.
   KEY_DASHES = [ nil, "0.1 5.5", "7 4.5" ].freeze
+  # The line of a number drawn in bars, whose sample is bars too.
+  BARS = -1
 
   # A dashboard eye's title (charts/_eye): whether visitors see it, and what
   # a click does, as the chart's script words it (eyeTitle).
@@ -61,10 +63,13 @@ module ChartFilterHelper
     after.size == all.size ? [] : after
   end
 
-  # The line a number wears on the first paint: its place among the numbers
-  # drawn while the chart compares numbers, else solid.
+  # The line a number wears on the first paint: bars for one drawn in bars;
+  # else its place among the numbers drawn in lines while the chart
+  # compares them, else solid.
   def chart_line(view, key)
-    view[:chart][:indexed] ? view[:drawn].index(key).to_i : 0
+    return BARS if Progress::Numbers::BARS.include?(key)
+
+    view[:chart][:indexed] ? (view[:drawn] - Progress::Numbers::BARS).index(key).to_i : 0
   end
 
   # A link's address as a GET form asks for it: its path, and its params as

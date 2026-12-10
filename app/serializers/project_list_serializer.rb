@@ -60,14 +60,14 @@ class ProjectListSerializer < ApplicationSerializer
     listing.query.present? ? %(No #{kind} named "#{listing.query}".) : "No #{kind}."
   end
 
-  # commits, line: nil while visitors do not see its commits, or it has none
+  # commits, bars: nil while visitors do not see its commits, or it has none
   # in the 52 weeks, and count_words, what a screen reader hears after the
   # count; last: nil while they do not see its commits.
   def row_of(card)
     drawn = card.commits_drawn?
     { key: card.repo, name: card.name, path: project_page_for(@user, card), description: card.description, live: card.live? == true,
       archived: card.archived? == true, commits: (card.commits if drawn), count_words: ("#{'commit'.pluralize(card.commits)} in 12 months" if drawn),
-      line: (progress_sparkline(card.weeks).first if drawn), last: (progress_ago(card.last_commit) if card.commits_shown? && card.last_commit) }
+      bars: (progress_spark_bars(card.weeks) if drawn), last: (progress_ago(card.last_commit) if card.commits_shown? && card.last_commit) }
       .merge(manage_parts(card.github_repo))
   end
 

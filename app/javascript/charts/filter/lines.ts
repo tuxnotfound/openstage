@@ -9,15 +9,22 @@ export const MAX_DRAWN = 3
 export const LINE_DASHES = ["", "2 9", "14 10"]
 // The same three as a toggle's, a column's or the tooltip's sample.
 export const KEY_DASHES = ["", "0.1 5.5", "7 4.5"]
+// The line of a number drawn in bars, whose sample is bars too, and those
+// numbers (Progress::Numbers::BARS).
+export const BARS = -1
+export const BAR_NUMBERS = ["commits"]
 // The chart's box, as ProgressChart::Compare draws in it.
 const HEIGHT = 280
 
-// The line each drawn number takes, 0 to 2, by its key.
+// The line each drawn number takes, 0 to 2, by its key, or BARS for one
+// drawn in bars, which comes first in the line order.
 export type Lines = Record<string, number>
 
-// The lines of the numbers drawn, in line order.
+// The lines of the numbers drawn, in line order: those in lines numbered
+// among themselves.
 export function linesFrom(drawn: string[]): Lines {
-  return Object.fromEntries(drawn.slice(0, MAX_DRAWN).map((key, i) => [key, i]))
+  let next = 0
+  return Object.fromEntries(drawn.slice(0, MAX_DRAWN).map((key) => [key, BAR_NUMBERS.includes(key) ? BARS : next++]))
 }
 
 // The lines once the server says which numbers it drew: each keeps its own,
@@ -29,12 +36,14 @@ export function reconcile(lines: Lines, drawn: string[]): Lines {
     if (line !== undefined) kept[key] = line
   })
   drawn.forEach((key) => {
-    if (kept[key] === undefined) kept[key] = freeLine(kept)
+    if (kept[key] === undefined) kept[key] = freeLine(kept, key)
   })
   return kept
 }
 
-function freeLine(lines: Lines): number {
+// The first line no other number in lines wears; bars for one drawn in bars.
+function freeLine(lines: Lines, key: string): number {
+  if (BAR_NUMBERS.includes(key)) return BARS
   const used = Object.values(lines)
   return [0, 1, 2].find((line) => !used.includes(line)) ?? 0
 }
@@ -50,9 +59,11 @@ export function lineOrder(lines: Lines): string[] {
   return Object.entries(lines).sort(([, a], [, b]) => a - b).map(([key]) => key)
 }
 
-// The line a number wears: its own while the chart compares numbers; drawn
-// alone, it is solid on its own axis.
+// The line a number wears: bars for one drawn in bars; its own while the
+// chart compares numbers in lines; drawn alone in lines, it is solid on its
+// own axis.
 export function lineOf(lines: Lines, key: string, indexed: boolean): number {
+  if (BAR_NUMBERS.includes(key)) return BARS
   return indexed ? lines[key] ?? 0 : 0
 }
 
@@ -64,7 +75,7 @@ export function toggled(lines: Lines, key: string, word: string): { lines: Lines
     return { lines: Object.fromEntries(Object.entries(lines).filter(([each]) => each !== key)) }
   }
   if (Object.keys(lines).length >= MAX_DRAWN) return { notice: `The chart draws three numbers at most. Switch one off to draw ${word}.` }
-  return { lines: { ...lines, [key]: freeLine(lines) } }
+  return { lines: { ...lines, [key]: freeLine(lines, key) } }
 }
 
 // The rows in view once a row's box is clicked, none for all of them; null
@@ -87,7 +98,8 @@ export function pathTops(d: string, height = HEIGHT): number[] {
   })
 }
 
-// The ground under a line: its path, closed down to the chart's foot.
+// The ground under a line: its path, closed down to its foot, the chart's
+// or, over bars, the lines' own (base).
 export function groundOf(d: string, height = HEIGHT): string {
   const numbers = d.match(/-?[\d.]+/g) ?? []
   if (numbers.length < 2) return ""

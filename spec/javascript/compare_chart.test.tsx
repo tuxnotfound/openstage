@@ -1,6 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, test } from "vitest"
 import CompareChart, { Tip, type ProjectNumber } from "../../app/javascript/charts/filter/CompareChart"
+import LineKey from "../../app/javascript/charts/filter/LineKey"
+import { BARS } from "../../app/javascript/charts/filter/lines"
 import type { ChartMark, CompareChartView } from "../../app/javascript/charts/types"
 
 // A point of a chart that draws site visits alone, as the server sends it
@@ -12,7 +14,7 @@ const column = {
   rows: [{ key: "me/app", name: "app", colorClass: "os-project-1", values: ["12.4", "3.1"] }, { key: "me/lib", name: "lib", colorClass: "os-project-2", values: ["2.0", "–"] }],
 }
 const chart = (view: Partial<CompareChartView> = {}): CompareChartView => ({
-  paths: [], ticks: [], columns: [column], tips, axis: [], marks: [], ariaLabel: "", note: null, none: "Nothing this day", indexed: false, today: true, ...view,
+  paths: [], base: 280, ticks: [], columns: [column], tips, axis: [], marks: [], ariaLabel: "", note: null, none: "Nothing this day", indexed: false, today: true, ...view,
 })
 
 function tip(view: CompareChartView, hidden?: (each: ProjectNumber) => boolean): string {
@@ -108,7 +110,7 @@ describe("a chart with nothing to draw", () => {
 })
 
 describe("the gridlines' values", () => {
-  const path = (number: string) => ({ d: "M0 100 L1000 0", colorClass: "os-project-1", number, key: "me/app", start: 0 })
+  const path = (number: string) => ({ d: "M0 100 L1000 0", colorClass: "os-project-1", number, key: "me/app", start: 0, bars: false })
   const labels = (html: string) => [...html.matchAll(/class="os-ylab[^"]*"[^>]*>(.*?)<\/div>/g)].map(([, inner = ""]) => inner)
 
   test("name one number's value on a chart of it alone", () => {
@@ -118,9 +120,9 @@ describe("the gridlines' values", () => {
   })
 
   test("name each number's value beside its line's sample on a chart that compares them, in its line style", () => {
-    const ticks = [{ value: null, top: 50, values: [{ key: "commits", label: "20" }, { key: "visits", label: "200" }] }]
-    const html = renderToStaticMarkup(<CompareChart chart={chart({ paths: [path("commits"), path("visits")], ticks, indexed: true })}
-                                                    lines={{ commits: 0, visits: 1 }} focus={null} />)
+    const ticks = [{ value: null, top: 50, values: [{ key: "mrr", label: "20" }, { key: "visits", label: "200" }] }]
+    const html = renderToStaticMarkup(<CompareChart chart={chart({ paths: [path("mrr"), path("visits")], ticks, indexed: true })}
+                                                    lines={{ mrr: 0, visits: 1 }} focus={null} />)
 
     const [label = ""] = labels(html)
     expect([...label.matchAll(/<\/svg>([^<]*)<\/span>/g)].map(([, value]) => value)).toEqual(["20", "200"])
@@ -130,13 +132,13 @@ describe("the gridlines' values", () => {
 })
 
 describe("a line's ground and its end", () => {
-  const path = (number: string, d = "M0 140 C333.33 140 666.67 70 1000 70") => ({ d, colorClass: "os-project-1", number, key: "me/app", start: 0 })
+  const path = (number: string, d = "M0 140 C333.33 140 666.67 70 1000 70") => ({ d, colorClass: "os-project-1", number, key: "me/app", start: 0, bars: false })
   const grounds = (html: string) => html.match(/ Z" fill="url\(#[^)]*os-project-1\)"/g)?.length ?? 0
   const ends = (html: string) => [...html.matchAll(/class="os-end [^"]*" style="top:([\d.]+)%/g)].map(([, top]) => Number(top))
 
   test("grounds a number's first line in its colour, and ends it on a dot while the chart runs to today", () => {
-    const html = renderToStaticMarkup(<CompareChart chart={chart({ paths: [path("commits"), path("visits")], indexed: true })}
-                                                    lines={{ commits: 0, visits: 1 }} focus={null} />)
+    const html = renderToStaticMarkup(<CompareChart chart={chart({ paths: [path("mrr"), path("visits")], indexed: true })}
+                                                    lines={{ mrr: 0, visits: 1 }} focus={null} />)
 
     expect(grounds(html)).toBe(1)
     expect(html).toContain('class="os-ground os-project-1"')
@@ -144,10 +146,45 @@ describe("a line's ground and its end", () => {
   })
 
   test("ends with no dot on a window that ended before today, or on the chart's foot", () => {
-    const past = renderToStaticMarkup(<CompareChart chart={chart({ paths: [path("commits")], today: false })} lines={{ commits: 0 }} focus={null} />)
-    const idle = renderToStaticMarkup(<CompareChart chart={chart({ paths: [path("commits", "M0 140 C333.33 140 666.67 280 1000 280")] })} lines={{ commits: 0 }} focus={null} />)
+    const past = renderToStaticMarkup(<CompareChart chart={chart({ paths: [path("visits")], today: false })} lines={{ visits: 0 }} focus={null} />)
+    const idle = renderToStaticMarkup(<CompareChart chart={chart({ paths: [path("visits", "M0 140 C333.33 140 666.67 280 1000 280")] })} lines={{ visits: 0 }} focus={null} />)
 
     expect([ends(past), ends(idle)]).toEqual([[], []])
     expect(grounds(idle)).toBe(1)
+  })
+})
+
+describe("bars", () => {
+  const bar = { d: "M6.2 200h18.6v79.2h-18.6Z", colorClass: "os-project-2", number: "commits", key: "me/lib", start: 0, bars: true }
+  const line = { d: "M16.67 140 C333.33 140 666.67 196 983.33 196", colorClass: "os-project-1", number: "visits", key: "me/app", start: 0, bars: false }
+  const lines = { commits: BARS, visits: 0 }
+
+  test("fill a project's part of each bar in its colour, under the lines, with no ground and no dot of their own", () => {
+    const html = renderToStaticMarkup(<CompareChart chart={chart({ paths: [bar, line], base: 196.0 })} lines={lines} focus={null} />)
+
+    expect(html).toContain(`d="${bar.d}" class="os-project-2 fill-(--project)`)
+    expect(html.indexOf(bar.d)).toBeLessThan(html.indexOf(line.d))
+    expect(html.match(/os-ground os-project-2/)).toBeNull()
+    expect(html.match(/os-end os-project-2/)).toBeNull()
+  })
+
+  test("leave the lines' ground on the lines' own foot, and no dot where a line ends on it", () => {
+    const html = renderToStaticMarkup(<CompareChart chart={chart({ paths: [bar, line], base: 196.0 })} lines={lines} focus={null} />)
+
+    expect(html).toContain(`d="${line.d} L983.33 196 L16.67 196 Z"`)
+    expect(html).not.toContain("os-end")
+  })
+
+  test("fade with the other projects while one comes forward", () => {
+    const html = renderToStaticMarkup(<CompareChart chart={chart({ paths: [bar, line], base: 196.0 })} lines={lines} focus={{ kind: "project", key: "me/app" }} />)
+
+    expect(html).toMatch(/fill-\(--project\) transition-opacity duration-150" style="opacity:0.14"/)
+  })
+
+  test("wear a sample of bars where a line wears its own", () => {
+    const html = renderToStaticMarkup(<LineKey line={BARS} />)
+
+    expect(html).toContain('fill="currentColor"')
+    expect(html).not.toContain("<line")
   })
 })

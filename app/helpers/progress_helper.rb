@@ -57,8 +57,21 @@ module ProgressHelper
     "#{(days / 30.4).round} months ago"
   end
 
-  # A project card's weekly commits as [line, area] paths in a box 400 by 56
-  # unless told otherwise, on the project's own scale.
+  # A project card's weekly commits as bars (ProgressChart::Bars), as its
+  # stage's chart draws commits: one path in a box 400 by 56, on the
+  # project's own scale. Every card spaces the cards' 52 weeks alike, this
+  # week at the right, so a project younger than them shows its weeks at
+  # the right and its bars stand as wide as any other card's.
+  def progress_spark_bars(weeks, width: 400, height: 56)
+    high = [ weeks.max.to_i, 1 ].max * 1.1
+    slots = [ weeks.size, Progress::SummarizeService::WEEKS ].max
+    step = width.to_f / slots
+    ProgressChart::Bars.d(weeks.map(&:to_f), nil, x: ->(i) { step * (slots - weeks.size + i + 0.5) }, y: ->(count) { height - (count / high * height) },
+                                                  width: ProgressChart::Bars.width(step))
+  end
+
+  # The same weeks as [line, area] paths, as the share cards draw them, in a
+  # box 400 by 56 unless told otherwise.
   def progress_sparkline(weeks, width: 400, height: 56)
     weeks *= 2 if weeks.size == 1
     high = [ weeks.max.to_i, 1 ].max * 1.1

@@ -8,11 +8,12 @@ import { onWidthChange } from "./widthChange"
 // Draws a chart filter's chart as the server worked it out
 // (CompareChartSerializer), as charts/_chart renders the same view: a line
 // per project and number, in the project's colour and its number's line
-// style by this page's line order, and the gridlines' values, each
+// style by this page's line order, or a project's part of each bar for a
+// number drawn in bars, under the lines, and the gridlines' values, each
 // number's beside its line's sample when the chart compares numbers. A solid
 // line, its number's first, has a ground in its colour that fades to the
-// chart's foot, and, while the chart runs to today, a dot where it ends
-// above the foot. Hovering a point, dragging across it on
+// lines' foot, and, while the chart runs to today, a dot where it ends
+// above that foot. Hovering a point, dragging across it on
 // a touch screen or moving with the arrow keys once the chart has focus
 // shows a mark on each line there and one tooltip, a row per project with
 // anything at that point and a column per number drawn, each followed by
@@ -56,23 +57,27 @@ export default function CompareChart({ chart, lines, focus, height = "", hidden,
   const ground = useId()
   const [at, setAt] = useState<number | null>(null)
   const line = (path: Path) => lineOf(lines, path.number, chart.indexed)
-  const paths = chart.paths.filter((path) => !hidden?.(path)).sort((a, b) => line(b) - line(a))
+  const shownPaths = chart.paths.filter((path) => !hidden?.(path))
+  const bars = shownPaths.filter((path) => path.bars)
+  const paths = shownPaths.filter((path) => !path.bars).sort((a, b) => line(b) - line(a))
+  // The lines' foot, in percent of the chart: a line there marks nothing.
+  const foot = (100 * chart.base) / HEIGHT - 0.05
   const picked = (path: Path) => focus !== null && (focus.kind === "number" ? path.number === focus.key : path.key === focus.key)
-  const lit = paths.some(picked)
+  const lit = shownPaths.some(picked)
   const hot = (path: Path) => !lit || picked(path)
   const index = at === null || chart.columns.length === 0 ? null : Math.min(at, chart.columns.length - 1)
   const column = index === null ? undefined : chart.columns[index]
   const x = column ? column.left + (column.width * column.mark) / 100 : 0
   const marks = index === null ? [] : paths.filter(hot).flatMap((path) => {
     const top = pathTops(path.d)[index - path.start]
-    return top !== undefined && top < 99.95 ? [{ path, top }] : []
+    return top !== undefined && top < foot ? [{ path, top }] : []
   })
   const grounded = paths.filter((path) => line(path) === 0)
   const groundColor = grounded.length > CROWD ? GROUND_CROWDED : GROUND
   const colors = [...new Set(grounded.map((path) => path.colorClass))]
   const ends = chart.today ? paths.flatMap((path) => {
     const top = pathTops(path.d).at(-1)
-    return line(path) === 0 && top !== undefined && top < 99.95 ? [{ path, top }] : []
+    return line(path) === 0 && top !== undefined && top < foot ? [{ path, top }] : []
   }) : []
   const shown = chart.marks.filter((mark) => !(mark.key && mark.number && hidden?.({ key: mark.key, number: mark.number })))
   const forward = (mark: ChartMark) => !lit || (focus?.kind === "number" ? mark.number === focus.key : mark.key === focus?.key)
@@ -118,8 +123,12 @@ export default function CompareChart({ chart, lines, focus, height = "", hidden,
               </linearGradient>
             ))}
           </defs>
+          {bars.map((path) => (
+            <path key={`${path.key}|${path.number}`} d={path.d} className={`${path.colorClass} fill-(--project) transition-opacity duration-150`}
+                  style={{ opacity: hot(path) ? 1 : FADED }} />
+          ))}
           {grounded.map((path) => (
-            <path key={`ground-${path.key}|${path.number}`} d={groundOf(path.d)} fill={`url(#${ground}${path.colorClass})`}
+            <path key={`ground-${path.key}|${path.number}`} d={groundOf(path.d, chart.base)} fill={`url(#${ground}${path.colorClass})`}
                   className="transition-opacity duration-150" style={{ opacity: hot(path) ? 1 : 0 }} />
           ))}
           {paths.map((path) => (

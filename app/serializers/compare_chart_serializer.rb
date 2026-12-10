@@ -1,7 +1,8 @@
 # A chart filter's chart as the browser draws it (ProgressChart::Compare),
 # from the object the server's chart partial renders (charts/_chart): each
 # line with its project, the class of its colour, its number, which the
-# browser gives its line style, and the point it starts on; the gridlines and
+# browser gives its line style, the point it starts on, and whether it is a
+# project's bars instead; where the lines' foot stands (base); the gridlines and
 # the axis, each gridline with its value, or each number's on a chart that
 # compares them; a tooltip per point, a row per project and a column per tip: each
 # number with lines, then any that sits beside it, which has none (line); the
@@ -15,7 +16,8 @@ class CompareChartSerializer < ApplicationSerializer
 
   def attributes
     {
-      paths: @chart.paths.map { |d, color_class, number, key, start| { d: d, color_class: color_class, number: number, key: key, start: start } },
+      paths: @chart.paths.map { |d, color_class, number, key, start, bars| { d: d, color_class: color_class, number: number, key: key, start: start, bars: bars } },
+      base: @chart.base,
       ticks: @chart.ticks.map { |tick| { value: tick.value, top: tick.top, values: tick.values.map { |key, label| { key: key, label: label } } } },
       columns: @chart.columns.map { |column| column_of(column) }, tips: tips, axis: @chart.axis, marks: @chart.marks.map { |mark| mark_of(mark) },
       aria_label: @chart.aria_label, note: @chart.note, none: @chart.none, indexed: @chart.indexed?, today: @chart.window.running?

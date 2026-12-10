@@ -1,10 +1,12 @@
 module ProgressChart
-  # The chart of the landing's sample page, the weekly emails and the share
-  # cards: one line per project through each point's commits, or each day's
-  # 7-day average over the last 30 days, with the listed entries as numbered
-  # discs on their project's line. Drawn in a 1000 by 280 box that stretches
-  # to its column; the HTML laid over it is placed in percentages, so it
-  # stays put at any width.
+  # The chart of a preview, the weekly emails and the share cards: one line
+  # per project through each point's commits, or each day's 7-day average
+  # over the last 30 days, with the listed entries as numbered discs on
+  # their project's line; on a preview, bars of each point's commits, each
+  # project's part stacked on the busier ones', as a stage draws them
+  # (Compare). Drawn in a 1000 by 280 box that stretches to its column; the
+  # HTML laid over it is placed in percentages, so it stays put at any
+  # width.
   class Trend
     WIDTH = 1000
     HEIGHT = 280
@@ -27,10 +29,15 @@ module ProgressChart
     attr_reader :section
 
     # discs: the weekly emails number the section's picks on their lines;
-    # the pages draw the lines alone.
-    def initialize(section, discs: false)
+    # the pages draw the lines alone. bars: draw bars (Bars) for lines.
+    def initialize(section, discs: false, bars: false)
       @section = section
       @show_discs = discs
+      @bars = bars
+    end
+
+    def bars?
+      @bars
     end
 
     # The entries that get discs, in date order.
@@ -38,10 +45,10 @@ module ProgressChart
       section.pick.kept
     end
 
-    # Only a window drawn by day averages (Window#average?); a calendar week
-    # counts each day.
+    # Only lines on a window drawn by day average (Window#average?); a
+    # calendar week counts each day, and so does a bar.
     def average?
-      period.average?
+      !bars? && period.average?
     end
 
     # The projects in view with commits in the window, busiest of all time
@@ -62,6 +69,11 @@ module ProgressChart
       lines.reverse.map do |line|
         [ Curve.d(line.values.each_with_index.map { |value, i| [ x(i), y(value) ] }), line.rank ]
       end
+    end
+
+    # [d, rank] per project's part of each bar, the busiest at the foot.
+    def bars
+      stack.paths(x: method(:x), y: method(:y), width: Bars.width(WIDTH.to_f / period.buckets.size)).map { |line, d| [ d, line.rank ] }
     end
 
     # The gridlines over the baseline, with their labels.
@@ -100,6 +112,8 @@ module ProgressChart
     end
 
     def note
+      return "Commits per #{labels.unit_word}, by project." if bars?
+
       average? ? "A 7-day average of commits per day, one line per project." : "Commits per #{labels.unit_word}, one line per project."
     end
 
@@ -121,8 +135,12 @@ module ProgressChart
       period.bucket_for(item.date)&.index || (period.buckets.size - 1)
     end
 
+    # Bars stand half a step in from the chart's edges, so the first and
+    # last stand whole.
     def x(index)
       count = period.buckets.size
+      return WIDTH * (index + 0.5) / count if bars?
+
       count == 1 ? WIDTH / 2.0 : index * WIDTH.to_f / (count - 1)
     end
 
@@ -145,6 +163,10 @@ module ProgressChart
       section.labels
     end
 
+    def stack
+      @stack ||= Stack.new(lines)
+    end
+
     def lined?(project)
       Palette.colored?(project.rank) || section.project == project
     end
@@ -164,9 +186,10 @@ module ProgressChart
       end
     end
 
-    # Nice steps over the busiest point; whole commits unless averaged.
+    # Nice steps over the busiest point, or the tallest bar; whole commits
+    # unless averaged.
     def scale
-      @scale ||= Scale.ticks([ lines.flat_map(&:values).max.to_f, average? ? 1 : 4 ].max)
+      @scale ||= Scale.ticks([ (bars? ? stack.totals : lines.flat_map(&:values)).max.to_f, average? ? 1 : 4 ].max)
     end
 
     def ceiling

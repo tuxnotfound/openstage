@@ -73,20 +73,18 @@ RSpec.describe "Previews", type: :request do
     end
 
     # The page after the landing draws its chart as the stages do
-    # (CompareChart): a curve a project, its ground, and a dot where it ends
-    # today, here the month of the commit.
-    it "draws its chart as a stage does: a curve, a ground under it and a dot where it ends today" do
+    # (CompareChart): a project's part of each bar, a rectangle per point
+    # it committed on, with no line, ground or dot.
+    it "draws its chart as a stage does: each project's part of each bar" do
       repo = github_profile_repo(days: { Date.current - 3 => 4, Date.current - 95 => 2 })
       allow(GithubProfileGateway).to receive(:profile).and_return(github_profile(repos: [ repo ]))
       get "/preview/ada", headers: browser
 
       chart = Nokogiri::HTML(response.body).at_css(".os-chart")
-      line = chart.at_css("svg path[fill='none']")
-      expect([ line["stroke-width"], line["d"].scan(/[MLCS]/).first(3) ]).to eq([ "3", %w[M C S] ])
-      ground = chart.at_css("svg path[fill^='url(#ground-']")
-      expect(ground["d"]).to start_with(line["d"]).and end_with("Z")
-      expect(chart.at_css("defs > .os-ground")["id"]).to eq(ground["fill"][/#([^)]+)/, 1])
-      expect(chart.css("span.os-end").size).to eq(1)
+      bars = chart.css("svg path[class*='fill-(--project)']")
+      expect(bars.size).to eq(1)
+      expect(bars.first["d"]).to match(/\A(M[\d.]+ [\d.]+h[\d.]+v[\d.]+h-[\d.]+Z){2}\z/)
+      expect(chart.css("svg path[fill='none'], defs, span.os-end")).to be_empty
     end
 
     # The bar comes once the projects have scrolled past and goes when the

@@ -22,14 +22,28 @@ RSpec.describe ProgressChart::Marks do
   end
 
   it "sits on its project's line of the first number drawn in the pages' order, wherever the page draws it" do
-    drawn = line("app", commits, [ 0, 0, 0, 0, 4, 0, 0, 0, 0, 0 ])
-    chart = ProgressChart::Compare.new(window: window, lines: [ drawn, line("app", visits, Array.new(10, 8)) ], numbers: [ visits, commits ],
+    customers = Progress::Numbers.find("customers")
+    drawn = line("app", customers, [ 0, 0, 0, 0, 4, 0, 0, 0, 0, 0 ])
+    chart = ProgressChart::Compare.new(window: window, lines: [ drawn, line("app", visits, Array.new(10, 8)) ], numbers: [ visits, customers ],
                                        items: [ item(1, 23) ])
     mark = chart.marks.sole
 
-    expect(mark).to have_attributes(key: "me/app", number: "commits", color_class: "os-project-1", column: 4)
+    expect(mark).to have_attributes(key: "me/app", number: "customers", color_class: "os-project-1", column: 4)
     expect([ mark.left, mark.top ]).to eq(chart.spot(4, drawn))
     expect(mark.top).to be < 100
+  end
+
+  it "sits on the top of its project's part of a bar, and under lines on their foot, a project's line first, as the landing flies its flags" do
+    app = line("app", commits, [ 0, 0, 0, 0, 4, 0, 0, 0, 0, 0 ])
+    lib = line("lib", commits, Array.new(10, 1), rank: 1)
+    alone = ProgressChart::Compare.new(window: window, lines: [ app, lib ], numbers: [ commits ], items: [ item(1, 23) ])
+    expect(alone.marks.sole).to have_attributes(number: "commits", top: alone.spot(4, app).last)
+    expect(alone.marks.sole.top).to be_between(0, 100).exclusive
+
+    under = ProgressChart::Compare.new(window: window, lines: [ app, line("app", visits, Array.new(10, 8)), lib ], numbers: [ commits, visits ],
+                                       items: [ item(1, 23), item(2, 23, repo: "me/lib"), item(3, 24, repo: nil) ])
+    expect(under.marks.map { |mark| [ mark.key, mark.number ] }).to eq([ [ "me/app", "visits" ], [ "me/lib", "commits" ], [ nil, nil ] ])
+    expect(under.marks.drop(1).map(&:top).uniq).to eq([ (100.0 * under.base / ProgressChart::Compare::HEIGHT).round(2) ])
   end
 
   it "keeps one mark per project and point, newest first, wearing a milestone's badge first, then a shipment's, then a post's" do

@@ -1,10 +1,22 @@
 import { describe, expect, test } from "vitest"
-import { apiUrl, boxed, fitting, groundOf, lineOf, lineOrder, linesFrom, pageUrl, pathTops, reconcile, tipLeft, toggled, within } from "../../app/javascript/charts/filter/lines"
+import { BARS, apiUrl, boxed, fitting, groundOf, lineOf, lineOrder, linesFrom, pageUrl, pathTops, reconcile, tipLeft, toggled, within } from "../../app/javascript/charts/filter/lines"
 
 describe("the lines of the numbers drawn", () => {
   test("follow the order the page names them in", () => {
-    expect(linesFrom(["visits", "commits"])).toEqual({ visits: 0, commits: 1 })
-    expect(lineOrder({ commits: 2, visits: 0 })).toEqual(["visits", "commits"])
+    expect(linesFrom(["visits", "mrr"])).toEqual({ visits: 0, mrr: 1 })
+    expect(lineOrder({ mrr: 2, visits: 0 })).toEqual(["visits", "mrr"])
+  })
+
+  test("leave commits to bars, first in the line order, and number the lines among themselves", () => {
+    const lines = linesFrom(["visits", "commits", "mrr"])
+
+    expect(lines).toEqual({ visits: 0, commits: BARS, mrr: 1 })
+    expect(lineOrder(lines)).toEqual(["commits", "visits", "mrr"])
+    expect(lineOf(lines, "commits", true)).toBe(BARS)
+    expect(lineOf(lines, "commits", false)).toBe(BARS)
+    expect(lineOf(lines, "visits", false)).toBe(0)
+    expect(toggled({ commits: BARS }, "visits", "site visits")).toEqual({ lines: { commits: BARS, visits: 0 } })
+    expect(toggled({ visits: 0 }, "commits", "commits")).toEqual({ lines: { visits: 0, commits: BARS } })
   })
 
   test("keep their own while drawn, and a new number takes the first free line", () => {
@@ -20,8 +32,9 @@ describe("the lines of the numbers drawn", () => {
   })
 
   test("follow the numbers the server drew, a new one taking a free line", () => {
-    expect(reconcile({ commits: 0, visits: 1 }, ["visits"])).toEqual({ visits: 1 })
-    expect(reconcile({ visits: 1 }, ["commits", "visits"])).toEqual({ visits: 1, commits: 0 })
+    expect(reconcile({ mrr: 0, visits: 1 }, ["visits"])).toEqual({ visits: 1 })
+    expect(reconcile({ visits: 1 }, ["mrr", "visits"])).toEqual({ visits: 1, mrr: 0 })
+    expect(reconcile({ visits: 1 }, ["commits", "visits"])).toEqual({ visits: 1, commits: BARS })
   })
 
   test("of the numbers asked for are those the page can draw, each keeping its own", () => {

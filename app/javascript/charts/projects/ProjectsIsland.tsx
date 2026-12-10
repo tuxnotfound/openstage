@@ -122,10 +122,10 @@ export function ListRow({ row, fields = null }: { row: ProjectListRow; fields?: 
         {row.description && <p className="os-xs os-muted mt-0.5 truncate">{row.description}</p>}
       </div>
       <div className="flex items-center gap-3">
-        {row.line && (
+        {row.bars && (
           <>
             <svg viewBox="0 0 400 56" preserveAspectRatio="none" aria-hidden="true" className="h-6 w-[110px] flex-none overflow-visible md:w-[150px]">
-              <path d={row.line} fill="none" className="stroke-ink-3" strokeWidth="1.75" vectorEffect="non-scaling-stroke" />
+              <path d={row.bars} className="fill-ink-3" />
             </svg>
             <span className="os-num min-w-7 text-right text-[15px]">{row.commits}<span className="sr-only"> {row.countWords}</span></span>
           </>

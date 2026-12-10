@@ -1,6 +1,7 @@
 <%# A chart filter's chart (ProgressChart::Compare, as CompareChartSerializer
     sends it): a line per project and number, in the project's colour and
-    the number's line style by its place among the numbers drawn, with its
+    the number's line style by its place among the numbers drawn in lines,
+    or a project's part of each bar for a number drawn in bars, with its
     gridlines, axis and any note, a ground under each solid line and a dot
     where it ends today (as CompareChart), and a disc on the lines for what shipped
     and was published (ProgressChart::Marks), each a link to its entry: to
@@ -10,7 +11,9 @@
     emphasis and the keyboard. view: a ChartFilterSerializer's attributes. %>
 <% chart = view[:chart] %>
 <% height = ProgressChart::Compare::HEIGHT %>
-<% solid = chart[:paths].select { |path| chart_line(view, path[:number]).zero? } %>
+<% bars, lines = chart[:paths].partition { |path| path[:bars] } %>
+<% solid = lines.select { |path| chart_line(view, path[:number]).zero? } %>
+<% base = chart[:base] %>
 <% ground = "ground-#{chart.object_id}-" %>
 <% ground_color = solid.size > 4 ? 0.1 : 0.2 %>
 <%# Nothing to draw and nothing to say, as for a visitor: no empty plot. %>
@@ -29,10 +32,13 @@
           </linearGradient>
         <% end %>
       </defs>
-      <% solid.each do |path| %>
-        <path d="<%= ProgressChart::Curve.ground(path[:d], height) %>" fill="url(#<%= ground %><%= path[:color_class] %>)"/>
+      <% bars.each do |path| %>
+        <path d="<%= path[:d] %>" class="<%= path[:color_class] %> fill-(--project)" data-number="<%= path[:number] %>"/>
       <% end %>
-      <% chart[:paths].each do |path| %>
+      <% solid.each do |path| %>
+        <path d="<%= ProgressChart::Curve.ground(path[:d], base) %>" fill="url(#<%= ground %><%= path[:color_class] %>)"/>
+      <% end %>
+      <% lines.each do |path| %>
         <% dash = ChartFilterHelper::LINE_DASHES[chart_line(view, path[:number])] %>
         <path d="<%= path[:d] %>" class="<%= path[:color_class] %> stroke-(--project)" fill="none" stroke-width="3" stroke-linejoin="round"
               stroke-linecap="round" vector-effect="non-scaling-stroke" data-number="<%= path[:number] %>"<%= %( stroke-dasharray="#{dash}").html_safe if dash %>/>
@@ -47,7 +53,7 @@
       <% end %></div>
     <% end %>
     <% solid.each do |path| %>
-      <% top = chart[:today] && ProgressChart::Curve.end_top(path[:d], height) %>
+      <% top = chart[:today] && ProgressChart::Curve.end_top(path[:d], height, base) %>
       <% if top %><span class="os-end <%= path[:color_class] %>" style="top: <%= top %>%" aria-hidden="true"></span><% end %>
     <% end %>
     <% chart[:marks].each do |mark| %>

@@ -22,12 +22,12 @@ module ProgressChart
       "#{what.upcase_first} by #{chart.per}, #{'each on its own scale, ' if chart.indexed?}#{labels.words}"
     end
 
-    # What a point's title adds on an averaged chart. A level is never
-    # averaged, so beside one it names the numbers that are.
+    # What a point's title adds on an averaged chart. A level or a bar is
+    # never averaged, so beside one it names the numbers that are.
     def averaged
       return unless chart.average?
 
-      flows = chart.lined.reject(&:level?)
+      flows = chart.lined.select(&:averaged?)
       " · 7-day average#{" of #{sentence(flows.map(&:word))}" if flows.size < chart.lined.size}"
     end
 
@@ -39,7 +39,7 @@ module ProgressChart
     # A value as the tooltip writes it: to a tenth when averaged.
     def amount(number, value)
       return Revenue::Money.write(value, chart.currency) if number&.money?
-      return format("%.1f", value) if chart.average? && !number&.level?
+      return format("%.1f", value) if chart.average? && (number.nil? || number.averaged?)
 
       ActiveSupport::NumberHelper.number_to_delimited(value.round)
     end
@@ -59,13 +59,17 @@ module ProgressChart
       chart.window.labels
     end
 
-    # The numbers it draws, per point: an average of the flows, with any level
-    # named apart, as it is never averaged.
+    # The numbers it draws, per point: an average of the flows in lines,
+    # with any level or bar named apart, as neither is averaged.
     def what
-      levels, flows = (chart.lined.presence || chart.numbers).partition(&:level?)
-      return "#{sentence((levels + flows).map(&:word))} per #{labels.unit_word}" unless chart.average?
+      drawn = chart.lined.presence || chart.numbers
+      unless chart.average?
+        levels, flows = drawn.partition(&:level?)
+        return "#{sentence((levels + flows).map(&:word))} per #{labels.unit_word}"
+      end
 
-      [ sentence(levels.map(&:word)).presence, "7-day average of #{sentence(flows.map(&:word))} per day" ].compact.join(" and ")
+      flows, rest = drawn.partition(&:averaged?)
+      sentence([ *rest.map(&:word), "7-day average of #{sentence(flows.map(&:word))} per day" ])
     end
 
     # The numbers drawn with no line, and why.

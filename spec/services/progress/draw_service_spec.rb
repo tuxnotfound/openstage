@@ -47,8 +47,10 @@ RSpec.describe Progress::DrawService do
   context "with a level" do
     let(:may) { Date.new(2026, 5, 1) }
     let(:counts) do
-      Progress::Counts.new(days: { "commits" => { "me/app" => { today - 1 => 3 } }, "mrr" => { "me/app" => { may => 10.0, Date.new(2026, 8, 2) => 20.0, today => 30.0 } } },
-                           firsts: { "commits" => { "me/app" => today - 1 }, "mrr" => { "me/app" => may } }, through: today, currency: "usd")
+      Progress::Counts.new(days: { "commits" => { "me/app" => { today - 1 => 3 } }, "visits" => { "me/app" => { today - 1 => 7 } },
+                                   "mrr" => { "me/app" => { may => 10.0, Date.new(2026, 8, 2) => 20.0, today => 30.0 } } },
+                           firsts: { "commits" => { "me/app" => today - 1 }, "visits" => { "me/app" => today - 1 }, "mrr" => { "me/app" => may } },
+                           through: today, currency: "usd")
     end
     let(:level) { row("me/app", %w[commits mrr]) }
 
@@ -69,11 +71,24 @@ RSpec.describe Progress::DrawService do
 
     it "says which numbers are averaged when a level stands beside them" do
       thirty = Progress::Window.new(range: "30d", today: today, first_activity: nil)
-      service = described_class.new(rows: [ level ], counts: counts, totals_window: thirty, show: %w[commits mrr], average: true).tap(&:call!)
+      service = described_class.new(rows: [ row("me/app", %w[visits mrr]) ], counts: counts, totals_window: thirty, show: %w[visits mrr], average: true).tap(&:call!)
 
-      expect(service.chart.columns.last.title).to end_with(" · 7-day average of commits")
-      expect(service.chart.columns.last.rows.first.values).to eq([ "0.4", "$30" ])
-      expect(service.chart.aria_label).to start_with("MRR and 7-day average of commits per day by project")
+      expect(service.chart.columns.last.title).to end_with(" · 7-day average of site visits")
+      expect(service.chart.columns.last.rows.first.values).to eq([ "$30", "1.0" ])
+      expect(service.chart.aria_label).to start_with("MRR and 7-day average of site visits per day by project")
+    end
+
+    it "counts each day's commits in bars, never averaged, beside a level and the averaged lines" do
+      thirty = Progress::Window.new(range: "30d", today: today, first_activity: nil)
+      both = row("me/app", %w[commits visits mrr])
+      service = described_class.new(rows: [ both ], counts: counts, totals_window: thirty, show: %w[commits visits mrr], average: true).tap(&:call!)
+      yesterday = service.chart.columns[-2]
+
+      expect(yesterday.title).to end_with(" · 7-day average of site visits")
+      # Yesterday's three commits, and the week's seven site visits a day.
+      expect(yesterday.rows.first.values.values_at(0, 2)).to eq([ "3", "1.0" ])
+      expect(service.chart.aria_label).to start_with("Commits, MRR and 7-day average of site visits per day by project")
+      expect(service.chart.paths.map { |path| [ path[2], path.last ] }).to eq([ [ "commits", true ], [ "mrr", false ], [ "visits", false ] ])
     end
 
     it "draws a level that fell to nothing by the window's end" do
@@ -92,7 +107,8 @@ RSpec.describe Progress::DrawService do
 
     expect(by_number["commits"].last).to eq(0)
     expect(by_number["visits"].last).to eq(service.window.buckets.size - 1)
-    expect(by_number["commits"].first.scan(/[MLCS]/).size).to eq(service.window.buckets.size)
+    # Its bars stand only where it counted: yesterday's week.
+    expect(by_number["commits"].first.scan("M").size).to eq(1)
   end
 
   it "draws a number that began on the last point as a dot, since one vertex draws nothing" do

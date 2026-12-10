@@ -20,7 +20,7 @@ module Progress
     # month or two would leave the chart a point or two. A week is the finest
     # a short history draws.
     SHORT = 13.weeks
-    # Days in a point's average, as the 30-day view's charts draw each day.
+    # Days in a point's average, as the 30-day view's lines draw each day.
     AVERAGE = 7
     # The fewest days drawn by day that draw the average: under two weeks,
     # most of a point's average would count days before the window.
@@ -65,7 +65,8 @@ module Progress
     end
 
     # Whether each point is its day's 7-day average, as the 30-day view
-    # draws commits: by day, over two weeks or more.
+    # draws a flow in lines (Numbers::Number#averaged?): by day, over two
+    # weeks or more.
     def average?
       unit == :day && (range_start..last).count >= AVERAGED
     end

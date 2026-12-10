@@ -121,7 +121,7 @@ RSpec.describe Analytics::ReportService do
 
     expect([ service.drawn.map(&:key), service.selected_keys ]).to eq([ %w[views commits], %w[page me/lib] ])
     expect(service.chart.lines.map { |line| [ line.repo, line.number.key ] }).to contain_exactly(%w[page views], %w[me/lib commits])
-    expect([ service.chart.indexed?, service.window.first ]).to eq([ true, 3.days.ago.to_date ])
+    expect([ service.chart.indexed?, service.chart.base, service.window.first ]).to eq([ false, 196.0, 3.days.ago.to_date ])
   end
 
   it "shows every page for pages it does not know, and the last 30 days for a window it does not know" do

@@ -2,9 +2,12 @@ module ProgressChart
   # What a chart filter's chart (Compare) marks on its points: the shipped
   # and published entries its page lists, one mark per project and point.
   # A mark sits on its project's line of the first number drawn, in the
-  # pages' order, that the project has; on the axis where the project has
-  # no line, and for an entry with no project, which wears ink. An entry
-  # before the chart's first point has no mark.
+  # pages' order, that the project has, a line before any bars; on the
+  # axis where the project has no line, and for an entry with no project,
+  # which wears ink. On bars it sits on the top of its project's part.
+  # Where bars stand under lines, any mark not on a line sits on the lines'
+  # foot, over the bars, as the landing's sample flies its flags
+  # (Compare#spot). An entry before the chart's first point has no mark.
   class Marks
     # The badges of its entries (TallyService::Item#badge), the one a mark
     # wears first: a milestone, then something shipped, then something
@@ -45,7 +48,7 @@ module ProgressChart
     def line_of(key)
       return unless key
 
-      @chart.lines.select { |line| line.repo == key }.min_by { |line| @chart.lined.index(line.number) }
+      @chart.lines.select { |line| line.repo == key }.min_by { |line| [ line.number.bars? ? 1 : 0, @chart.lined.index(line.number) ] }
     end
 
     # Its line's colour; on the axis its project's, while it has one.
