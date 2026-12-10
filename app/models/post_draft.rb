@@ -7,11 +7,10 @@ class PostDraft < ApplicationRecord
   # 2026-12-02, to measure whether builders want them). Nothing shows the
   # number until it is reached. A draft that did not arrive does not count.
   DAILY = { free: 3, pro: 10 }.freeze
-  # Shut, the owner's alone, in production too (Pedro's word, 2026-12-10,
-  # after the drafts were rebuilt locally; off production since 2026-12-09).
-  # Open, they are every builder's, and the landing and llms.txt carry their
-  # words.
-  OPEN = false
+  # Open to every builder (Pedro's word, 2026-12-10, after the drafts were
+  # rebuilt and tried live on his account), and the landing and llms.txt
+  # carry their words. Shut, they are the owner's alone.
+  OPEN = true
 
   belongs_to :user
   belongs_to :github_repo
