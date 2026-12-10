@@ -50,10 +50,10 @@ RSpec.describe "Drafted posts, the words that change", type: :request do
     get "/privacy"
 
     expect(Nokogiri::HTML(response.body).at_css("section[aria-labelledby='if-you-sign-in']").text.squish).to include(
-      "With Post to X, on an entry or a draft, Openstage asks for your X username when it has none, and reads your latest public " \
-      "posts on X through FxTwitter, a public service that mirrors X, for up to 15 minutes, to find the post and put your entry on " \
-      "your stage, linked to it. FxTwitter gets your X username and nothing else, and Openstage keeps the post's address and none " \
-      "of your other posts."
+      "The first time you use Post to X, on an entry or a draft, X asks you to let Openstage read your X account, and Openstage keeps " \
+      "its username and X's id for it, and no key to it. Then Openstage reads your latest public posts on X through FxTwitter, a " \
+      "public service that mirrors X, for up to 15 minutes, to find the post and put your entry on your stage, linked to it. " \
+      "FxTwitter gets your X username and nothing else, and Openstage keeps the post's address and none of your other posts."
     )
   end
 end

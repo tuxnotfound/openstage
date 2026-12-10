@@ -1,5 +1,6 @@
 class EntriesController < ApplicationController
   include EntriesSection
+  include PostsToX
 
   before_action :require_authentication
   before_action :set_entry, only: [ :show, :edit, :update, :destroy ]
@@ -53,10 +54,10 @@ class EntriesController < ApplicationController
   end
 
   def send_to_x
-    service = XSends::SendService.new(user: current_user, x_send: held_send, fields: entry_params.to_h, x_username: params[:x_username])
+    service = XSends::SendService.new(user: current_user, x_send: held_send, fields: entry_params.to_h)
     return redirect_to(dashboard_path, alert: service.errors.full_messages.to_sentence) unless service.call
 
-    redirect_to helpers.x_compose_url(service.x_send.text), allow_other_host: true, status: :see_other
+    go_to_x(service.x_send)
   end
 
   # The send the box held, when Post to X or Post entry came from it.

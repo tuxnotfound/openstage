@@ -3,7 +3,7 @@ require "rails_helper"
 RSpec.describe FindOnXJob do
   include ActiveJob::TestHelper
 
-  let(:user) { create(:user, x_username: "nora_ships") }
+  let(:user) { create(:user, x_username: "nora_ships", x_user_id: "77") }
   let(:x_send) { create(:x_send, user: user, sent_at: 1.minute.ago) }
   let(:sent_at) { x_send.sent_at.iso8601(6) }
 

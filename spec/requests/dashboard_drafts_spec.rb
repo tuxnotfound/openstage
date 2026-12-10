@@ -45,7 +45,7 @@ RSpec.describe "Dashboard, drafted posts", type: :request do
     expect(places(html).map { |acts| acts.element_children.map { |part| label(part) } })
       .to eq([ [ "Draft an entry", "Post entry" ], [ "Draft an entry", "Post to X", "Post entry" ] ])
     places(html).each do |acts|
-      menu = acts.at_css("details.dt-draft:not(.dt-xask)")
+      menu = acts.at_css("details.dt-draft")
       expect([ menu["data-controller"], menu["open"], menu.at_css("summary")["class"] ]).to eq([ "dropdown", nil, "os-btn2" ])
       rows = menu.css(".dt-draft-list button")
       expect(rows.map { |row| [ row["type"], row["form"], row["name"], row["value"], row.text.squish ] })
@@ -75,7 +75,7 @@ RSpec.describe "Dashboard, drafted posts", type: :request do
   it "shows the box as today without a key" do
     with_env("ANTHROPIC_API_KEY" => "") do
       html = page
-      expect(html.css(".dt-draft:not(.dt-xask), .dt-shut.dt-acts, #draft-ask")).to be_empty
+      expect(html.css(".dt-draft, .dt-shut.dt-acts, #draft-ask")).to be_empty
       expect([ html.at_css(".dt-box-head > .dt-week"), html.at_css("form.dt-form > input.os-btn.dt-shut") ]).to all(be_present)
       expect(places(html).map { |acts| acts.element_children.map { |part| label(part) } }).to eq([ [ "Post to X", "Post entry" ] ])
     end
@@ -85,7 +85,7 @@ RSpec.describe "Dashboard, drafted posts", type: :request do
     Entry.update_all(landed_at: 8.days.ago)
 
     html = page
-    expect(html.css(".dt-draft:not(.dt-xask), .dt-shut.dt-acts, #draft-ask, #draft-features")).to be_empty
+    expect(html.css(".dt-draft, .dt-shut.dt-acts, #draft-ask, #draft-features")).to be_empty
     expect(places(html).map { |acts| acts.element_children.map { |part| label(part) } }).to eq([ [ "Post to X", "Post entry" ] ])
   end
 
@@ -93,7 +93,7 @@ RSpec.describe "Dashboard, drafted posts", type: :request do
     create_list(:post_draft, 3, user: user, github_repo: shipnote)
     html = page
 
-    expect(html.css(".dt-box details:not(.dt-xask), #draft-ask, #draft-features, [form='draft-ask']")).to be_empty
+    expect(html.css(".dt-box details, #draft-ask, #draft-features, [form='draft-ask']")).to be_empty
     expect(places(html).map { |acts| acts.at_css("span.os-btn2[aria-disabled='true']").text }).to eq([ "No drafts left today" ] * 2)
   end
 
@@ -196,7 +196,7 @@ RSpec.describe "Dashboard, drafted posts", type: :request do
       expect(form.at_css(".dt-send > .dt-week").text.squish)
         .to eq("Draft AI wrote this from 16 commits to shipnote. Read it before it goes out under your name.")
       expect(form.css(".dt-send .dt-acts > *").map { |button| [ button["class"], label(button) ] })
-        .to eq([ [ "os-btn2", "Clear" ], [ "os-btn2", "Draft again" ], [ "os-btn2", "Post entry" ], [ "dt-draft dt-xask", "Post to X" ] ])
+        .to eq([ [ "os-btn2", "Clear" ], [ "os-btn2", "Draft again" ], [ "os-btn2", "Post entry" ], [ "os-btn", "Post to X" ] ])
       expect(form.at_css(".dt-acts a")["href"]).to eq("/dashboard")
       again = form.at_css("button[form='draft-ask']")
       expect([ again["name"], again["value"], again["data-turbo-submits-with"] ]).to eq([ "github_repo_id", shipnote.id.to_s, "Drafting…" ])
@@ -206,30 +206,20 @@ RSpec.describe "Dashboard, drafted posts", type: :request do
       expect(form.css("form")).to be_empty
     end
 
-    it "asks for the X username under Post to X when Openstage has none, the field off until the ask opens" do
-      ask = page.at_css("form.dt-form.draft details.dt-xask")
+    it "goes to X with Post to X in a tab of its own, whether or not Openstage has read the builder's X account" do
+      [ nil, "77" ].each do |x_user_id|
+        user.update!(x_user_id: x_user_id)
+        form = page.at_css("form.dt-form.draft")
 
-      expect([ ask["data-controller"], ask["data-action"], ask.at_css("summary")["class"] ]).to eq([ "dropdown x-name", "toggle->x-name#toggle", "os-btn" ])
-      field = ask.at_css("input[name='x_username']")
-      expect([ ask.at_css("label[for='x_username']").text, field["placeholder"], field["required"], field["disabled"] ])
-        .to eq([ "X username", "@", "required", "disabled" ])
-      to_x = ask.at_css("button[name='to_x']")
-      expect([ to_x.text, to_x["class"], to_x["formtarget"], to_x["data-turbo"], to_x["data-action"] ])
-        .to eq([ "Post to X", "os-btn", "_blank", "false", "composer#sent x-name#sent" ])
-    end
-
-    it "asks for no X username when Openstage has one: Post to X goes at once" do
-      user.update!(x_username: "nora_ships")
-      form = page.at_css("form.dt-form.draft")
-
-      expect(form.css("input[name='x_username'], details.dt-xask")).to be_empty
-      to_x = form.at_css(".dt-acts > button[name='to_x']")
-      expect([ to_x.text, to_x["class"], to_x["formtarget"], to_x["data-turbo"], to_x["data-action"] ]).to eq([ "Post to X", "os-btn", "_blank", "false", "composer#sent" ])
+        expect(form.css("input[name='x_username'], details")).to be_empty
+        to_x = form.at_css(".dt-acts > button[name='to_x']")
+        expect([ to_x.text, to_x["class"], to_x["formtarget"], to_x["data-turbo"], to_x["data-action"] ]).to eq([ "Post to X", "os-btn", "_blank", "false", "composer#sent" ])
+      end
     end
 
     context "sent to X" do
       before do
-        user.update!(x_username: "nora_ships")
+        user.update!(x_username: "nora_ships", x_user_id: "77")
         create(:x_send, user: user, post_draft: draft, sent_at: 2.minutes.ago,
                         fields: { "entry_type" => "released", "post" => "Shipnote notes can be scheduled now.", "url" => "https://shipnote.app",
                                   "repo_name" => "", "occurred_at" => "2026-12-10T14:02" })
@@ -258,7 +248,7 @@ RSpec.describe "Dashboard, drafted posts", type: :request do
     end
 
     it "is not offered again while it waits in the box" do
-      expect(page.css(".dt-draft:not(.dt-xask)")).to be_empty
+      expect(page.css(".dt-draft")).to be_empty
     end
 
     it "has no Draft again when it was drafted before features were picked" do

@@ -1,9 +1,10 @@
 require "rails_helper"
+require "support/env_helper"
 
 RSpec.describe XSends::SendService do
   include ActiveJob::TestHelper
 
-  let(:user) { create(:user, x_username: "nora_ships") }
+  let(:user) { create(:user, x_username: "nora_ships", x_user_id: "77") }
   let(:repo) { create(:github_repo, user: user, full_name: "nora/shipnote") }
   let(:draft) { create(:post_draft, user: user, github_repo: repo) }
   let(:draft_fields) do
@@ -54,24 +55,16 @@ RSpec.describe XSends::SendService do
     expect(held.reload.fields["title"]).to eq("Dark mode is live")
   end
 
-  it "saves the X username given in the ask when Openstage has none, and keeps one it has" do
-    user.update!(x_username: nil)
-    service(x_username: "@nora_ships").call
-    expect(user.reload.x_username).to eq("nora_ships")
+  it "sends for a builder whose X account is not read yet while X's page can read it, and refuses while it cannot" do
+    user.update!(x_user_id: nil)
 
-    typed(x_username: "someone_else").call
-    expect(user.reload.x_username).to eq("nora_ships")
-  end
-
-  it "refuses Post to X with no X username, and an X username X would not take, keeping nothing" do
-    user.update!(x_username: nil)
-    expect(typed.tap(&:call).errors.full_messages).to eq([ "Add your X username to post to X." ])
-
-    sending = service(x_username: "nora ships!")
-    expect(sending.call).to be(false)
-    expect(sending.errors.full_messages).to eq([ "X username takes letters, numbers and underscores, up to 15" ])
-    expect(XSend.count).to eq(0)
-    expect(FindOnXJob).not_to have_been_enqueued
+    with_env("X_CLIENT_ID" => "", "X_CLIENT_SECRET" => "") do
+      expect(typed.tap(&:call).errors.full_messages).to eq([ "Post to X isn't set up yet." ])
+      expect(XSend.count).to eq(0)
+    end
+    with_env("X_CLIENT_ID" => "client", "X_CLIENT_SECRET" => "secret") do
+      expect(typed.call).to be(true)
+    end
   end
 
   it "refuses what Post entry refuses: an empty post or line, a bad link, a draft posted, another builder's" do

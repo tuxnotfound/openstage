@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_000003) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_000004) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -517,6 +517,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_000003) do
     t.datetime "rolled_up_to"
     t.string "rolled_up_zone"
     t.datetime "tour_ended_at"
+    t.string "x_user_id"
+    t.datetime "x_connected_at"
     t.index "lower((username)::text)", name: "index_users_on_lower_username"
     t.index ["github_uid"], name: "index_users_on_github_uid", unique: true
     t.index ["signup_ref"], name: "index_users_on_signup_ref"

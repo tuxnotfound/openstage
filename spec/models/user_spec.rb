@@ -154,6 +154,14 @@ RSpec.describe User, type: :model do
       expect(described_class.from_github_omniauth(auth).x_username).to be_nil
     end
 
+    it "takes GitHub's X username as the builder's word, not a connected X account" do
+      auth.extra = { raw_info: { twitter_username: "nora_ships" } }
+      user = described_class.from_github_omniauth(auth)
+      user.save!
+
+      expect(user.x_connected?).to be(false)
+    end
+
     it "leaves a returning builder's X username as they left it" do
       create(:user, github_uid: "12345", x_username: nil)
       auth.extra = { raw_info: { twitter_username: "nora_ships" } }
@@ -237,6 +245,24 @@ RSpec.describe User, type: :model do
 
       expect(stored(user)).not_to include("gho_plain")
       expect(user.reload.github_access_token).to eq("gho_plain")
+    end
+  end
+
+  describe "the X account read on X's page" do
+    let(:user) { create(:user, x_username: "Nora_Ships", x_user_id: "2244994945", x_connected_at: 1.day.ago) }
+
+    it "stays connected while the X username stays, or X gives it again" do
+      user.update!(display_name: "Nora")
+      expect(user.reload.x_connected?).to be(true)
+
+      user.update!(x_username: "Nora_Builds", x_user_id: "2244994945", x_connected_at: Time.current)
+      expect(user.reload.x_connected?).to be(true)
+    end
+
+    it "is no longer connected once the builder types an X username by hand" do
+      user.update!(x_username: "someone_else")
+
+      expect(user.reload).to have_attributes(x_connected?: false, x_user_id: nil, x_connected_at: nil)
     end
   end
 end

@@ -1,11 +1,12 @@
 module PostDrafts
   # Posts the draft in the entry box as an entry, with Post entry. Post to X,
-  # in a tab of its own, goes on to X's compose box with the post in it, and
-  # the entry waits until the post is found on X (XSends::SendService); it
-  # needs the builder's X username, which the ask beside the button gives
-  # when Openstage has none. Not there for a builder drafts are not open to
-  # yet (PostDraft::OPEN).
+  # in a tab of its own, goes on to X's compose box with the post in it, by
+  # X's page that reads the builder's X account the first time (PostsToX),
+  # and the entry waits until the post is found on X (XSends::SendService).
+  # Not there for a builder drafts are not open to yet (PostDraft::OPEN).
   class EntriesController < ApplicationController
+    include PostsToX
+
     before_action :require_authentication
     before_action -> { head :not_found unless PostDraft.open_to?(current_user) }
 
@@ -22,10 +23,10 @@ module PostDrafts
     private
 
     def send_to_x(draft)
-      service = XSends::SendService.new(user: current_user, draft: draft, fields: entry_params, x_username: params[:x_username])
+      service = XSends::SendService.new(user: current_user, draft: draft, fields: entry_params)
       return redirect_to(dashboard_path(draft: draft.id), alert: service.errors.full_messages.to_sentence) unless service.call
 
-      redirect_to helpers.x_compose_url(service.x_send.text), allow_other_host: true, status: :see_other
+      go_to_x(service.x_send)
     end
 
     def entry_params

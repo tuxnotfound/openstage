@@ -16,7 +16,7 @@ module XSends
     private
 
     def execute
-      return unless x_send.waiting? && handle.present?
+      return unless x_send.waiting? && x_send.user.x_connected?
 
       post = FxTwitterGateway.posts(handle).find { |each| sent?(each) }
       @found = false

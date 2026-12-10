@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe XSends::FindService do
-  let(:user) { create(:user, x_username: "Nora_Ships") }
+  let(:user) { create(:user, x_username: "Nora_Ships", x_user_id: "77") }
   let(:repo) { create(:github_repo, user: user, full_name: "nora/shipnote") }
   let(:sent_at) { Time.zone.parse("2026-12-10 14:02:30") }
   let(:post) { "Shipnote got a weekly digest. It goes out on Mondays, in each reader's own time zone." }
@@ -76,6 +76,16 @@ RSpec.describe XSends::FindService do
     x_send.update!(sent_at: 16.minutes.ago)
     described_class.new(x_send: x_send).call
 
+    expect(FxTwitterGateway).not_to have_received(:posts)
+  end
+
+  it "does not look while the builder's X account is not read, as an X username typed by hand may not be the one that posts" do
+    allow(FxTwitterGateway).to receive(:posts)
+    user.update!(x_user_id: nil)
+    finding = described_class.new(x_send: x_send)
+
+    expect(finding.call).to be(true)
+    expect(finding.found).to be_nil
     expect(FxTwitterGateway).not_to have_received(:posts)
   end
 end

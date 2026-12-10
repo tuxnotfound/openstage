@@ -82,10 +82,9 @@ export default class extends Controller {
   }
 
   // Post to X was pressed: once this tab is left and shown again, its page
-  // comes back as it now is, the box holding what it sent. Not when the
-  // form stops short, as Post to X's ask with no X username in it does.
-  sent(event) {
-    if (event?.currentTarget?.form?.checkValidity() === false || this.back) return
+  // comes back as it now is, the box holding what it sent.
+  sent() {
+    if (this.back) return
     this.back = () => {
       const page = window.location.href
       if (document.visibilityState === "hidden") this.left = true

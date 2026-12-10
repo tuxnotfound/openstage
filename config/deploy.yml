@@ -74,6 +74,9 @@ env:
     - R2_ENDPOINT
     - R2_BUCKET
     - ANTHROPIC_API_KEY
+    # The X app's, for Post to X's read of a builder's X account (XGateway).
+    - X_CLIENT_ID
+    - X_CLIENT_SECRET
   clear:
     RAILS_LOG_LEVEL: info
 

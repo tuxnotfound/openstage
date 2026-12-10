@@ -20,7 +20,7 @@ RSpec.describe "Drafted posts, shut to all but the owner", type: :request do
 
   def draft_button?
     get "/dashboard"
-    Nokogiri::HTML(response.body).at_css(".dt-draft:not(.dt-xask)").present?
+    Nokogiri::HTML(response.body).at_css(".dt-draft").present?
   end
 
   it "offers the owner Draft an entry" do

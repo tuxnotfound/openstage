@@ -52,8 +52,9 @@ class ApplicationGateway
       request(Net::HTTP::Get, path, query:, headers:)
     end
 
-    def post(path, body: nil, query: {}, headers: {})
-      request(Net::HTTP::Post, path, query:, headers:, body:)
+    # body: sent as JSON; form: sent as a form, as OAuth's token endpoints take it.
+    def post(path, body: nil, form: nil, query: {}, headers: {})
+      request(Net::HTTP::Post, path, query:, headers:, body:, form:)
     end
 
     def put(path, body: nil, query: {}, headers: {})
@@ -73,7 +74,7 @@ class ApplicationGateway
     end
 
     # TLS certificates are always verified. Never pass verify_mode here.
-    def request(verb, path, query:, headers:, body: nil)
+    def request(verb, path, query:, headers:, body: nil, form: nil)
       uri = URI("#{base_url}#{path}")
       uri.query = URI.encode_www_form(query) if query.any?
 
@@ -82,6 +83,7 @@ class ApplicationGateway
         http_request["Content-Type"] = "application/json"
         http_request.body = body.to_json
       end
+      http_request.set_form_data(form) if form
 
       response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https",
         open_timeout: OPEN_TIMEOUT, read_timeout: READ_TIMEOUT) { |http| http.request(http_request) }

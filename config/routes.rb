@@ -112,6 +112,10 @@ Rails.application.routes.draw do
   end
   # Clear, on the entry box while it holds an entry sent with Post to X.
   resources :x_sends, only: :destroy
+  # X's page sends the builder back here after Post to X first reads their X account.
+  resource :x_account, only: [] do
+    get :callback
+  end
 
   # Checkout / Billing
   post "/checkout", to: "checkouts#create", as: :checkout

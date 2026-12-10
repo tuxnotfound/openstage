@@ -1,4 +1,5 @@
 require "rails_helper"
+require "support/env_helper"
 
 # Post to X on an entry typed in the box: X's compose box in a tab of its
 # own, the entry posted once the post is found on X, the box holding it till
@@ -6,7 +7,7 @@ require "rails_helper"
 RSpec.describe "Post to X, from the entry box", type: :request do
   include ActiveJob::TestHelper
 
-  let(:user) { create(:user, username: "nora", x_username: "nora_ships") }
+  let(:user) { create(:user, username: "nora", x_username: "nora_ships", x_user_id: "77", x_connected_at: 1.day.ago) }
   let(:fields) do
     { entry: { entry_type: "shipped", title: "Shipped dark mode", body: "Every page follows the system.", url: "https://shipnote.app",
                repo_name: "nora/shipnote", occurred_at: "2026-12-10T14:02" } }
@@ -39,23 +40,73 @@ RSpec.describe "Post to X, from the entry box", type: :request do
       expect(FindOnXJob).to have_been_enqueued.with(x_send.id, x_send.sent_at.iso8601(6))
     end
 
-    it "refuses Post to X with no X username, or with what Post entry refuses, and keeps nothing" do
-      user.update!(x_username: nil)
-      post entries_path, params: fields.merge(to_x: "1")
-      expect(response).to redirect_to(dashboard_path)
-      expect(flash[:alert]).to eq("Add your X username to post to X.")
+    it "refuses what Post entry refuses, and keeps nothing" do
+      post entries_path, params: fields.deep_merge(entry: { title: "" }, to_x: "1")
 
-      post entries_path, params: fields.deep_merge(entry: { title: "" }, to_x: "1", x_username: "nora_ships")
+      expect(response).to redirect_to(dashboard_path)
       expect(flash[:alert]).to eq("Title can't be blank")
       expect(XSend.count).to eq(0)
     end
 
-    it "takes the X username from Post to X's ask, kept hidden" do
-      user.update!(x_username: nil)
-      post entries_path, params: fields.merge(to_x: "1", x_username: "x.com/nora_ships")
+    context "the first time, with the builder's X account not read" do
+      let(:token_url) { "https://api.x.com/2/oauth2/token" }
+      let(:me_url) { "https://api.x.com/2/users/me" }
+      let(:json) { { "Content-Type" => "application/json" } }
 
-      expect(user.reload).to have_attributes(x_username: "nora_ships", show_x_username: false)
-      expect(XSend.count).to eq(1)
+      around { |example| with_env("X_CLIENT_ID" => "client", "X_CLIENT_SECRET" => "secret") { example.run } }
+
+      before { user.update!(x_username: "typed_by_hand") }
+
+      def go_to_x_page
+        post entries_path, params: fields.merge(to_x: "1")
+        Rack::Utils.parse_query(URI(response.location).query)
+      end
+
+      it "sends the tab to X's page that asks to read the account, keeping the entry for X" do
+        query = go_to_x_page
+
+        expect(response).to have_http_status(:see_other)
+        expect(response.location).to start_with("https://x.com/i/oauth2/authorize?")
+        expect(query).to include("response_type" => "code", "client_id" => "client", "redirect_uri" => "http://www.example.com/x_account/callback",
+                                 "scope" => "tweet.read users.read", "code_challenge_method" => "S256")
+        expect([ query["state"].size, query["code_challenge"].size ]).to eq([ 32, 43 ])
+        expect(XSend.sole).to have_attributes(user: user, entry: nil)
+      end
+
+      it "reads the account X sends back, then goes on to X's compose box with the entry" do
+        state = go_to_x_page["state"]
+        stub_request(:post, token_url).with(basic_auth: %w[client secret], body: hash_including("code" => "c0de", "grant_type" => "authorization_code"))
+          .to_return(status: 200, headers: json, body: { token_type: "bearer", access_token: "t0ken" }.to_json)
+        stub_request(:get, me_url).with(headers: { "Authorization" => "Bearer t0ken" })
+          .to_return(status: 200, headers: json, body: { data: { id: "2244994945", name: "Nora", username: "Nora_Ships" } }.to_json)
+
+        get callback_x_account_path, params: { code: "c0de", state: state }
+
+        expect(response.location).to eq("https://x.com/intent/tweet?text=Shipped+dark+mode%0A%0AEvery+page+follows+the+system.%0A%0Ahttps%3A%2F%2Fshipnote.app")
+        expect(user.reload).to have_attributes(x_user_id: "2244994945", x_username: "Nora_Ships", show_x_username: false, x_connected?: true)
+      end
+
+      it "reads nothing when X's page was refused, or the answer is not the one it sent the builder away for, and says so in the box" do
+        state = go_to_x_page["state"]
+        get callback_x_account_path, params: { error: "access_denied", state: state }
+
+        expect(response).to redirect_to(dashboard_path)
+        expect(flash[:alert]).to eq("Your X account wasn't connected.")
+        expect(box.at_css("form.dt-form.open [data-x-unread]").text).to eq("Your X account isn't connected. Post to X connects it.")
+
+        go_to_x_page
+        get callback_x_account_path, params: { code: "c0de", state: "someone-elses" }
+        expect(flash[:alert]).to eq("Your X account wasn't connected.")
+        expect(user.reload).to have_attributes(x_user_id: nil, x_username: "typed_by_hand")
+        expect(WebMock).not_to have_requested(:post, token_url)
+      end
+
+      it "refuses while X's page cannot read the account, keeping nothing" do
+        with_env("X_CLIENT_ID" => "", "X_CLIENT_SECRET" => "") { post entries_path, params: fields.merge(to_x: "1") }
+
+        expect(flash[:alert]).to eq("Post to X isn't set up yet.")
+        expect(XSend.count).to eq(0)
+      end
     end
 
     it "holds the box open, filled in as sent, while the post is looked for on X, the page coming again" do
