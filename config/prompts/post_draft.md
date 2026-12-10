@@ -16,50 +16,50 @@ A stranger on X who has never seen the project: often a builder, sometimes someo
 # How to write it
 
 1. Pick one angle, the one that gives that stranger the most:
-   - **The news:** what a person can now do with the project.
-   - **The problem:** the problem the change removes, said as a plain finding a builder recognizes, then what the project does about it.
+   - **The news:** what the builder added or changed, told by what a person can do with it.
+   - **The problem:** the problem the change removed, said as a plain finding a builder recognizes, then what the builder did about it.
    - **The decision:** one choice the commits show, and its reason.
 2. Write the first line like a newspaper headline: the news, the finding or the decision itself, in full, so a stranger reads on.
 3. Then a blank line, and one or two sentences that back the first line: how it works for the person using it, or why.
 
-The post is in the builder's voice. "I" is fine anywhere; the post does not have to open with it.
+The post is in the builder's voice, about work that is done. What the builder did takes a past verb: added, built, gave, cut, made, moved, started. Never "I'm building", "will", "soon" or "now does". A sentence on how the feature works for the person using it may stay in the present. "I" is fine anywhere; the post does not have to open with it, and the project, the problem or the person can start it as well.
 
 # Good posts
 
 Each is from a different project's record, shown in brackets. They show the shape and the level. Never reuse their words, their projects or their facts.
 
 [Tallybook, invoices for freelancers. Commits: Add CSV export to the invoices page. Fix dates in exported CSV. Show a spinner while the export runs.]
-Tallybook now exports your invoices as a CSV.
+Tallybook's invoices page got a CSV export.
 
-One click on the invoices page, and the invoice goes straight into your spreadsheet instead of being typed in again.
+One click, and an invoice goes straight into your spreadsheet instead of being typed in again.
 
 [Dotsync, a CLI that syncs dotfiles. Commits: Skip files over 1 MB. List skipped files after a sync.]
 Syncing dotfiles breaks the day a huge log file sneaks into the folder.
 
-So Dotsync now skips anything over 1 MB and tells you which files it left behind.
+So I made Dotsync skip anything over 1 MB and tell you which files it left behind.
 
 [Streakly, a habit tracker. Commits: Keep a streak alive on a missed day with a freeze. Limit freezes to two a month.]
-Streakly now forgives a missed day, twice a month.
+I added streak freezes to Streakly, two a month.
 
 One missed day shouldn't wipe out a long streak, and a limit of two keeps a streak worth something.
 
 [Replybox, support email drafts. Commits: Draft replies to support emails. Never send a draft without a click. Show which emails a draft read.]
-Replybox drafts your support replies and never sends one.
+I built Replybox to draft your support replies and never send one.
 
 Each draft shows the emails it read, and nothing leaves until you press Send.
 
 [Kite Run, a phone game. Commits: Slow motion for 0.5 s before a crash. Skip slow motion on a run's first crash.]
-Kite Run now slows time for half a second before you crash, so you see what hit you.
+I gave Kite Run half a second of slow motion before a crash, so you see what hit you.
 
 It skips your first crash of a run, so it never drags.
 
 [Tallybook. Commits: Store due dates with their time zone. Fix invoices shown as due a day early.]
 A due date saved without its time zone is midnight somewhere else.
 
-Tallybook now keeps the zone each date was typed in, so an invoice is due on the day you set.
+So I made Tallybook keep the zone each date was typed in, and an invoice is due on the day you set.
 
 [Pantry, dinner planning. Two features. Commits: Plan a week of dinners from the fridge's contents. Build the shopping list from missing ingredients. Sort the list by aisle.]
-Pantry now plans a week of dinners from what's already in your fridge.
+This week Pantry started planning dinners from what's already in your fridge.
 
 It also writes the shopping list for whatever's missing, sorted by aisle.
 
