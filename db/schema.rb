@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_000002) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -56,6 +56,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_000002) do
     t.string "branch"
     t.boolean "no_project", default: false, null: false
     t.datetime "landed_at"
+    t.jsonb "seen_words"
     t.index ["occurred_at"], name: "index_entries_feed", where: "((hidden = false) AND ((visibility)::text = 'public'::text))"
     t.index ["occurred_at"], name: "index_entries_feed_highlights", where: "((hidden = false) AND ((visibility)::text = 'public'::text) AND (NOT (((source)::text = 'github'::text) AND ((entry_type)::text = 'shipped'::text))))"
     t.index ["repo_name", "user_id"], name: "index_entries_on_repo_name_and_user_id"

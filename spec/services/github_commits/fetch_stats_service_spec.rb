@@ -35,7 +35,7 @@ RSpec.describe GithubCommits::FetchStatsService do
   end
 
   it "asks only once per commit, and never for old, hidden or excluded repos' commits" do
-    commit("done", stats_fetched_at: 1.hour.ago)
+    commit("done", stats_fetched_at: 1.hour.ago, seen_words: [])
     commit("old", at: 9.weeks.ago)
     commit("hidden", hidden: true)
     commit("excluded", repo: "tux/other")
@@ -49,7 +49,39 @@ RSpec.describe GithubCommits::FetchStatsService do
     stub_commit("gone", [], status: 404)
 
     fetch
-    expect(entry.reload).to have_attributes(additions: nil, stats_fetched_at: be_present)
+    expect(entry.reload).to have_attributes(additions: nil, seen_words: [], stats_fetched_at: be_present)
+  end
+
+  describe "the words people see" do
+    let(:patch) { "@@ -0,0 +1 @@\n+<h1>Your week in commits</h1>\n" }
+
+    it "keeps the words a commit added where people see them" do
+      entry = commit("abc")
+      stub_commit("abc", [ { filename: "app/views/home/index.html.erb", additions: 1, deletions: 0, patch: patch } ])
+
+      fetch
+      expect(entry.reload.seen_words).to eq([ "Your week in commits" ])
+    end
+
+    it "keeps none from a private repo" do
+      GithubRepo.find_by!(full_name: "tux/app").update!(private_repo: true)
+      entry = commit("abc")
+      stub_commit("abc", [ { filename: "app/views/home/index.html.erb", additions: 1, deletions: 0, patch: patch } ])
+
+      fetch
+      expect(entry.reload).to have_attributes(seen_words: [], additions: 1)
+    end
+
+    it "reads a commit of the drafts' week again for them, once, and never an older one" do
+      entry = commit("abc", stats_fetched_at: 1.hour.ago, landed_at: 2.days.ago)
+      commit("older", stats_fetched_at: 1.hour.ago, landed_at: 8.days.ago)
+      commit("read", stats_fetched_at: 1.hour.ago, landed_at: 1.day.ago, seen_words: [])
+      stub_commit("abc", [ { filename: "app/views/home/index.html.erb", additions: 1, deletions: 0, patch: patch } ])
+
+      expect(fetch.fetched).to eq(1)
+      expect(entry.reload.seen_words).to eq([ "Your week in commits" ])
+      expect(fetch.fetched).to eq(0)
+    end
   end
 
   it "stops when GitHub runs out of calls, leaving the rest for the next sync" do

@@ -1,7 +1,9 @@
 module GithubCommits
   # Reads the lines each recent commit added and removed, and the languages
-  # they were in, so the week card can show how much code moved. A batch per
-  # run, newest first; the rest wait for the next sync.
+  # they were in, so the week card can show how much code moved; and the
+  # words it added where people see them, which a drafted post reads. A batch
+  # per run, newest first; the rest wait for the next sync. A commit of the
+  # drafts' week read before the words were kept is read again for them.
   class FetchStatsService < ApplicationService
     WINDOW = 8.weeks
     BATCH = 200
@@ -32,26 +34,31 @@ module GithubCommits
       @fetched = 0
       repos = user.github_repos.index_by(&:full_name)
       pending.each do |entry|
-        record(entry, GithubGateway.commit_files(entry.repo_name, entry.external_id, token: tokens.for(repos[entry.repo_name])))
+        repo = repos[entry.repo_name]
+        record(entry, repo, GithubGateway.commit_files(entry.repo_name, entry.external_id, token: tokens.for(repo)))
       rescue ApplicationGateway::Unauthorized, ApplicationGateway::RateLimited
         # Out of calls, or the token lost access. The next sync carries on.
         break
       rescue ApplicationGateway::ClientError
         # Gone from GitHub (force-pushed away, repo deleted): nothing to count.
-        entry.update!(stats_fetched_at: Time.current)
+        entry.update!(stats_fetched_at: Time.current, seen_words: [])
       end
     end
 
     def pending
-      user.entries.listed.where(source: :github, entry_type: :shipped, stats_fetched_at: nil, occurred_at: WINDOW.ago..)
-          .where(repo_name: user.github_repos.included_repos.select(:full_name)).where.not(external_id: nil)
-          .order(occurred_at: :desc).limit(BATCH)
+      commits = user.entries.listed.where(source: :github, entry_type: :shipped).where.not(external_id: nil)
+                    .where(repo_name: user.github_repos.included_repos.select(:full_name))
+      commits.where(stats_fetched_at: nil, occurred_at: WINDOW.ago..)
+             .or(commits.where(seen_words: nil, landed_at: PostDrafts::Offer::WINDOW.ago..))
+             .order(occurred_at: :desc).limit(BATCH)
     end
 
-    def record(entry, files)
+    # A private repo's words are never kept: its code is the builder's alone.
+    def record(entry, repo, files)
       counted = files.reject { |file| GENERATED.match?(file.filename) }
       entry.update!(additions: counted.sum(&:additions), deletions: counted.sum(&:deletions), files_changed: counted.size,
-                    languages: languages(counted), stats_fetched_at: Time.current)
+                    languages: languages(counted), seen_words: repo.private_repo? ? [] : PostDrafts::SeenWords.from(counted),
+                    stats_fetched_at: Time.current)
       @fetched += 1
     end
 

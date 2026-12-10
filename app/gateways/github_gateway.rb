@@ -6,7 +6,9 @@
 class GithubGateway < ApplicationGateway
   API_VERSION = "2022-11-28".freeze
 
-  CommitFile = Data.define(:filename, :additions, :deletions)
+  # patch: the file's changed lines as GitHub shows them; none for a binary
+  # file or one too large. Read for the words people see, never kept.
+  CommitFile = Data.define(:filename, :additions, :deletions, :patch)
   Release = Data.define(:id, :name, :tag_name, :html_url, :published_at, :author_login, :draft)
   PullRequest = Data.define(:id, :number, :title, :merged_at, :author_login)
   Deployment = Data.define(:id, :environment, :created_at)
@@ -41,7 +43,7 @@ class GithubGateway < ApplicationGateway
   def self.commit_files(full_name, sha, token:)
     body = get("/repos/#{repo_path(full_name)}/commits/#{ERB::Util.url_encode(sha)}", headers: auth(token))
     body[:files].to_a.map do |file|
-      CommitFile.new(filename: file[:filename].to_s, additions: file[:additions].to_i, deletions: file[:deletions].to_i)
+      CommitFile.new(filename: file[:filename].to_s, additions: file[:additions].to_i, deletions: file[:deletions].to_i, patch: file[:patch])
     end
   end
 

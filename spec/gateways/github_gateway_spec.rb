@@ -39,16 +39,16 @@ RSpec.describe GithubGateway do
   end
 
   describe ".commit_files" do
-    it "reads each changed file's lines with the given token" do
+    it "reads each changed file's lines and patch with the given token" do
       stub_request(:get, "https://api.github.com/repos/tux/app/commits/abc123")
         .with(headers: { "Authorization" => "Bearer gho_x", "X-GitHub-Api-Version" => "2022-11-28" })
         .to_return(status: 200, headers: json, body: { stats: { additions: 12, deletions: 3 },
-                                                       files: [ { filename: "app/a.rb", additions: 10, deletions: 3, changes: 13 },
+                                                       files: [ { filename: "app/a.rb", additions: 10, deletions: 3, changes: 13, patch: "@@ -1 +1 @@\n+x" },
                                                                 { filename: "README.md", additions: 2, deletions: 0, changes: 2 } ] }.to_json)
 
       files = described_class.commit_files("tux/app", "abc123", token: "gho_x")
-      expect(files).to eq([ GithubGateway::CommitFile.new(filename: "app/a.rb", additions: 10, deletions: 3),
-                            GithubGateway::CommitFile.new(filename: "README.md", additions: 2, deletions: 0) ])
+      expect(files).to eq([ GithubGateway::CommitFile.new(filename: "app/a.rb", additions: 10, deletions: 3, patch: "@@ -1 +1 @@\n+x"),
+                            GithubGateway::CommitFile.new(filename: "README.md", additions: 2, deletions: 0, patch: nil) ])
     end
 
     it "escapes the owner and repo but keeps the slash between them" do
