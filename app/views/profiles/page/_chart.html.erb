@@ -37,8 +37,9 @@
       <div class="os-ylab" style="top: <%= tick.top %>%"><%= tick.value %></div>
     <% end %>
     <% (chart.bars? ? [] : chart.paths).each do |d, rank| %>
-      <% if (top = ProgressChart::Curve.end_top(d, height)) %>
-        <span class="os-end <%= project_class(rank) %>" style="top: <%= top %>%" aria-hidden="true"></span>
+      <% left, top = ProgressChart::Curve.end_at(d, ProgressChart::Trend::WIDTH, height) %>
+      <% if top %>
+        <span class="os-end <%= project_class(rank) %>" style="left: <%= left %>%; top: <%= top %>%" aria-hidden="true"></span>
       <% end %>
     <% end %>
 

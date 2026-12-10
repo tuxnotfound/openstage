@@ -182,19 +182,19 @@ RSpec.describe "Project pages", type: :request do
     end
   end
 
-  it "lays its first panel out as the landing's, its picture under its numbers and its follow box under what it is" do
+  it "lays its first panel out as the landing's, its follow box under what it is, and heads its details with its picture" do
     user.github_repos.find_by(full_name: "builder/side.app").update!(image_edit: "https://side.example/cover.png")
 
     get "/builder/side.app"
 
-    header = Nokogiri::HTML(response.body).at_css("section[aria-label='side.app']")
+    page = Nokogiri::HTML(response.body)
+    header = page.at_css("section[aria-label='side.app']")
     expect(header["class"].split).to include("os-panel", "os-stage")
     expect(header.at_css(".os-stage-who h1").text.squish).to eq("side.app")
     expect(header.at_css(".os-stage-who .os-hero-try [data-subscribe-box]")).to be_present
     expect(header.at_css("[data-react='progress']")["class"]).to eq("os-stage-island")
-    picture = header.at_css("img[src='https://side.example/cover.png']")
-    expect(picture.parent).to eq(header)
-    expect(picture["class"].split).to include("os-stage-picture")
+    expect(header.css("img[src='https://side.example/cover.png']")).to be_empty
+    picture = page.at_css("aside[aria-labelledby='details'] h2#details + img[src='https://side.example/cover.png']")
     expect(picture["data-controller"]).to eq("picture")
     expect(picture.key?("data-loading")).to be(true)
     expect(picture["class"]).to include("data-loading:animate-pulse")

@@ -36,8 +36,8 @@
 <% color = project_class(project.rank) %>
 <%# Laid out as the landing's first screen, as a builder's page is
     (os-stage): the project where the pitch stands, its follow box where the
-    landing has its box, its numbers at the top right (charts/readout) with
-    its picture under them, and its chart under both. %>
+    landing has its box, its numbers at the top right (charts/readout), and
+    its chart under both. Its picture heads its details, below. %>
 <section class="os-panel os-stage <%= ProgressChart::Palette.alone_class(project.rank) %>" aria-label="<%= project.name %>">
   <div class="os-stage-who">
     <div class="os-hero-tags">
@@ -74,11 +74,6 @@
       <div class="os-hero-try"><%= render "project_pages/follow", user: @user, card: card %></div>
     <% end %>
   </div>
-  <% if picture %>
-    <img src="<%= picture %>" alt="" data-controller="picture" data-action="load->picture#loaded error->picture#broken" data-loading
-         class="os-stage-picture aspect-[2/1] w-full rounded-[12px] bg-(--project)/12 object-cover data-loading:animate-pulse">
-  <% end %>
-
   <%# The numbers this project shows and the window, at the top right, over its chart. %>
   <% chart = @focus.page.chart %>
   <% serializer = ProgressViewSerializer.new(chart) %>
@@ -97,24 +92,30 @@
     <%= render "profiles/page/recent", user: @user, groups: @focus.page.recent, by_project: false, repo: card&.github_repo if @focus.page.recent.any? %>
   </div>
 
-  <%# Its facts as visitors see them (FocusService#facts); then its other
-      builders and the builder's other projects, each without what its own
-      builder hides. The first of them names the panel, and with none there
-      is no panel. %>
+  <%# Its picture and its facts as visitors see them (FocusService#facts);
+      then its other builders and the builder's other projects, each without
+      what its own builder hides. The first of them names the panel, and with
+      none there is no panel. %>
   <% facts = @focus.facts %>
-  <% heading = [ ("details" if facts.any?), ("co-builders" if @focus.co_builders.any?), ("more-from" if @focus.others.any?) ].compact.first %>
+  <% heading = [ ("details" if picture || facts.any?), ("co-builders" if @focus.co_builders.any?), ("more-from" if @focus.others.any?) ].compact.first %>
   <% if heading %>
-    <aside class="os-panel min-w-0 flex-[1_1_300px]" aria-labelledby="<%= heading %>">
-      <% if facts.any? %>
+    <aside class="os-panel min-w-0 flex-[1_1_300px] <%= ProgressChart::Palette.alone_class(project.rank) %>" aria-labelledby="<%= heading %>">
+      <% if picture || facts.any? %>
         <h2 id="details" class="os-h3">Details</h2>
-        <dl class="mt-2.5">
-          <% facts.each do |fact| %>
-            <div class="os-row flex justify-between gap-4 py-2.5">
-              <dt class="os-sm os-muted"><%= fact.label %></dt>
-              <dd class="os-sm m-0 min-w-0 text-right font-semibold [overflow-wrap:anywhere]"><%= fact.value %></dd>
-            </div>
-          <% end %>
-        </dl>
+        <% if picture %>
+          <img src="<%= picture %>" alt="" data-controller="picture" data-action="load->picture#loaded error->picture#broken" data-loading
+               class="mt-3.5 aspect-[2/1] w-full rounded-[10px] bg-(--project)/12 object-cover data-loading:animate-pulse">
+        <% end %>
+        <% if facts.any? %>
+          <dl class="mt-2.5">
+            <% facts.each do |fact| %>
+              <div class="os-row flex justify-between gap-4 py-2.5">
+                <dt class="os-sm os-muted"><%= fact.label %></dt>
+                <dd class="os-sm m-0 min-w-0 text-right font-semibold [overflow-wrap:anywhere]"><%= fact.value %></dd>
+              </div>
+            <% end %>
+          </dl>
+        <% end %>
       <% end %>
 
       <%# The eight busiest; a big team's page says how many more. %>

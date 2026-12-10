@@ -113,6 +113,14 @@ export function pathTops(d: string, height = HEIGHT): number[] {
   })
 }
 
+// Where a path ends, in percent from the chart's left and top: its last
+// pair, which bars set half a step in from the chart's edge.
+export function pathEnd(d: string, width: number, height = HEIGHT): { left: number; top: number } | undefined {
+  const numbers = d.match(/-?[\d.]+/g) ?? []
+  if (numbers.length < 2) return undefined
+  return { left: (100 * Number(numbers.at(-2))) / width, top: (100 * Number(numbers.at(-1))) / height }
+}
+
 // The ground under a line: its path, closed down to its foot, the chart's
 // or, over bars, the lines' own (base).
 export function groundOf(d: string, height = HEIGHT): string {

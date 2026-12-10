@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react"
 import type { ChartMark, CompareChartView } from "../types"
 import LineKey from "./LineKey"
-import { LINE_DASHES, groundOf, lineOf, pathTops, tipLeft, type Lines } from "./lines"
+import { LINE_DASHES, groundOf, lineOf, pathEnd, pathTops, tipLeft, type Lines } from "./lines"
 import Mark, { MarkIcon, type Lead } from "./Marks"
 import { onWidthChange } from "./widthChange"
 
@@ -89,8 +89,8 @@ export default function CompareChart({ chart, lines, focus, height = "", hidden,
   const ticks = stage ? [] : chart.ticks
   const colors = [...new Set(grounded.map((path) => path.colorClass))]
   const ends = chart.today ? paths.flatMap((path) => {
-    const top = pathTops(path.d).at(-1)
-    return line(path) === 0 && top !== undefined && top < foot ? [{ path, top }] : []
+    const end = pathEnd(path.d, WIDTH)
+    return line(path) === 0 && end && end.top < foot ? [{ path, ...end }] : []
   }) : []
   const shown = chart.marks.filter((mark) => !(mark.key && mark.number && hidden?.({ key: mark.key, number: mark.number })))
   const forward = (mark: ChartMark) => !lit || (focus?.kind === "number" ? mark.number === focus.key : mark.key === focus?.key)
@@ -159,9 +159,9 @@ export default function CompareChart({ chart, lines, focus, height = "", hidden,
             ))}
           </div>
         ))}
-        {ends.map(({ path, top }) => (
+        {ends.map(({ path, left, top }) => (
           <span key={`end-${path.key}|${path.number}`} aria-hidden="true" className={`os-end ${path.colorClass} ${stage ? "pulse" : ""} transition-opacity duration-150`}
-                style={{ top: `${top}%`, opacity: hot(path) ? 1 : FADED }} />
+                style={{ left: `${left}%`, top: `${top}%`, opacity: hot(path) ? 1 : FADED }} />
         ))}
         {column && <div className="pointer-events-none absolute inset-y-0 z-[1] w-px bg-ink-3" style={{ left: `${x}%` }} aria-hidden="true" />}
         {marks.map(({ path, top }) => (

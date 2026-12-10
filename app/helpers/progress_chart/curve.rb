@@ -37,12 +37,13 @@ module ProgressChart
       "#{d} L#{numbers[-2]} #{height} L#{numbers.first} #{height} Z"
     end
 
-    # Where a line ends, in percent from the chart's top; nil on its foot
-    # (the chart's, or over bars the lines' own), where a line that counts
-    # nothing today ends with no dot.
-    def end_top(d, height, foot = height)
-      y = d.scan(/-?[\d.]+/).last.to_f
-      (100.0 * y / height).round(2) if y < foot
+    # Where a line ends, in percent from the chart's left and top: its last
+    # point, which bars set half a step in from the chart's edge. nil on its
+    # foot (the chart's, or over bars the lines' own), where a line that
+    # counts nothing today ends with no dot.
+    def end_at(d, width, height, foot = height)
+      x, y = d.scan(/-?[\d.]+/).last(2).map(&:to_f)
+      [ (100.0 * x / width).round(2), (100.0 * y / height).round(2) ] if y < foot
     end
 
     # A tangent per point: inside, the gentler of its two sides', none where

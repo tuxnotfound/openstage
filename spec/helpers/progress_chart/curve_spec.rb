@@ -45,4 +45,9 @@ RSpec.describe ProgressChart::Curve do
     expect(described_class.d([ [ 500, 140 ] ])).to eq("M500 140 L500 140")
     expect(described_class.d([])).to eq("")
   end
+
+  it "ends a line on its last point, set in from the edge where bars set it, and nowhere on its foot" do
+    expect(described_class.end_at(described_class.d([ [ 16.67, 140 ], [ 983.33, 70 ] ]), 1000, 280)).to eq([ 98.33, 25.0 ])
+    expect(described_class.end_at("M0 140 C333.33 140 666.67 196 1000 196", 1000, 280, 196)).to be_nil
+  end
 end

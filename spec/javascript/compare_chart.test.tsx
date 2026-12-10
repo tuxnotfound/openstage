@@ -142,7 +142,7 @@ describe("the gridlines' values", () => {
 describe("a line's ground and its end", () => {
   const path = (number: string, d = "M0 140 C333.33 140 666.67 70 1000 70") => ({ d, colorClass: "os-project-1", number, key: "me/app", start: 0, bars: false })
   const grounds = (html: string) => html.match(/ Z" fill="url\(#[^)]*os-project-1\)"/g)?.length ?? 0
-  const ends = (html: string) => [...html.matchAll(/class="os-end [^"]*" style="top:([\d.]+)%/g)].map(([, top]) => Number(top))
+  const ends = (html: string) => [...html.matchAll(/class="os-end [^"]*" style="left:[\d.]+%;top:([\d.]+)%/g)].map(([, top]) => Number(top))
 
   test("grounds a number's first line in its colour, and ends it on a dot while the chart runs to today", () => {
     const html = renderToStaticMarkup(<CompareChart chart={chart({ paths: [path("mrr"), path("visits")], indexed: true })}
@@ -181,6 +181,13 @@ describe("bars", () => {
     expect(html.indexOf(bar.d)).toBeLessThan(html.indexOf(line.d))
     expect(html.match(/os-ground os-project-2/)).toBeNull()
     expect(html.match(/os-end os-project-2/)).toBeNull()
+  })
+
+  test("set a line's dot on its last point, half a bar in from the chart's edge", () => {
+    const rising = { ...line, d: "M16.67 196 C333.33 196 666.67 140 983.33 140" }
+    const html = renderToStaticMarkup(<CompareChart chart={chart({ paths: [bar, rising], base: 196.0 })} lines={lines} focus={null} />)
+
+    expect(html).toMatch(/class="os-end os-project-1 [^"]*" style="left:98\.333\d*%;top:50%/)
   })
 
   test("leave the lines' ground on the lines' own foot, and no dot where a line ends on it", () => {
