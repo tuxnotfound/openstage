@@ -86,6 +86,16 @@ RSpec.describe PostDrafts::Record do
     TEXT
   end
 
+  it "puts the words a commit added where people see them under it" do
+    repo.update!(description: nil)
+    digest.update!(landed_at: now - 1.hour, seen_words: [ "Get a weekly digest", "Sent on Mondays." ])
+
+    expect(record([ [ "Weekly email digest", [ digest ] ] ]).text).to include(<<~TEXT)
+      1. Sun 29 Nov, 17:10. Email digest: a weekly option
+         Words people see: "Get a weekly digest"; "Sent on Mondays."
+    TEXT
+  end
+
   it "reads the builder's own words about the project first" do
     repo.update!(description_edit: "Release notes people read.")
 

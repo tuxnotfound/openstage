@@ -29,7 +29,8 @@ RSpec.describe "Drafted posts, the words that change", type: :request do
     expect(parts.index("If you ask for a draft")).to eq(parts.index("If you connect Stripe") + 1)
     expect(page.at_css("section[aria-labelledby='if-you-ask-for-a-draft']").text.squish).to include(
       "When you ask for a draft, Openstage sends the project's name, the line about it, when it started and how many public commits " \
-      "it has, and the titles, times, line and file counts and languages of its public commits for the period to Anthropic, whose " \
+      "it has, and the titles, times, line and file counts and languages of its public commits for the period, with the words they " \
+      "added where people see them, such as a button's label or a message, to Anthropic, whose " \
       "model writes the draft. Nothing private goes with them, and no email, token or key. Openstage keeps the draft and the number " \
       "of tokens it took."
     )

@@ -3,7 +3,8 @@ module PostDrafts
   # the user turn of the call: the text record() builds in the drafted-posts
   # test (control-tower/scripts/draft-test.py), from what Openstage stores,
   # with each feature's commits under its name. Each commit is its title and,
-  # once read, its line counts; never its message's body, its files or its
+  # once read, its line counts and the words it added where people see them
+  # (SeenWords); never its message's body, its files or the rest of its
   # patch. Times are in the builder's zone. On Draft again, the drafts already
   # written for the same features end it, so the next takes another angle.
   class Record
@@ -48,7 +49,7 @@ module PostDrafts
       number = 0
       @features.each_with_index.flat_map do |(name, commits), index|
         [ "", "#{feature_label(index)}: #{name}. Its commits, oldest first:",
-          *commits.map { |commit| "#{number += 1}. #{local(commit.occurred_at).strftime('%a %-d %b, %H:%M')}. #{commit.title}#{counts(commit)}" } ]
+          *commits.flat_map { |commit| [ "#{number += 1}. #{local(commit.occurred_at).strftime('%a %-d %b, %H:%M')}. #{commit.title}#{counts(commit)}", *seen(commit) ] } ]
       end
     end
 
@@ -60,6 +61,11 @@ module PostDrafts
       return "" unless commit.stats_fetched_at
 
       " (+#{commit.additions.to_i} -#{commit.deletions.to_i} lines, #{commit.files_changed.to_i} file#{'s' unless commit.files_changed == 1})"
+    end
+
+    def seen(commit)
+      words = commit.seen_words.to_a
+      words.any? ? [ "   Words people see: #{words.map { |text| "\"#{text}\"" }.join('; ')}" ] : []
     end
 
     def languages_lines
