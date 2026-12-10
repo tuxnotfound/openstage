@@ -50,6 +50,29 @@ RSpec.describe PostDrafts::WriteService do
     expect(stub.with { |request| JSON.parse(request.body)["messages"].sole["content"].include?("Feature 2 of 2: Maintenance.") }).to have_been_requested
   end
 
+  it "sends, on Draft again, the newest five drafts already written for the same features, of any day, oldest first" do
+    drafts = Array.new(6) { |index| create(:post_draft, user: user, github_repo: repo, post_draft_grouping: grouping, picked: [ 0 ], text: "Draft #{index + 1}", created_at: (7 - index).days.ago) }
+    drafts.last.update!(entry: create(:entry, user: user))
+    create(:post_draft, user: user, github_repo: repo, post_draft_grouping: grouping, picked: [ 0 ], status: "declined", text: "Nothing to say.", created_at: 1.day.ago)
+    create(:post_draft, user: user, github_repo: repo, post_draft_grouping: grouping, picked: [ 0, 1 ], text: "Both features.", created_at: 1.day.ago)
+    create(:post_draft, user: user, github_repo: repo, picked: [ 0 ], text: "Another grouping.", created_at: 1.day.ago)
+    create(:post_draft, user: create(:user), github_repo: repo, post_draft_grouping: grouping, picked: [ 0 ], text: "Another builder.")
+    stub = answer("A sixth angle.")
+
+    expect(service.call).to be(true)
+    expect(stub.with { |request|
+      JSON.parse(request.body)["messages"].sole["content"]
+          .end_with?("The drafts already written for these features:\n---\nDraft 2\n---\nDraft 3\n---\nDraft 4\n---\nDraft 5\n---\nDraft 6\n---\n")
+    }).to have_been_requested
+  end
+
+  it "sends no drafts the first time" do
+    stub = answer("A post.")
+
+    expect(service.call).to be(true)
+    expect(stub.with { |request| JSON.parse(request.body)["messages"].sole["content"].exclude?("another draft") }).to have_been_requested
+  end
+
   it "keeps a decline with the model's sentence, for /admin" do
     answer("NO_POST\nThe titles only say 'sync'.")
     write = service

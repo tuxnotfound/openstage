@@ -4,24 +4,27 @@ module PostDrafts
   # test (control-tower/scripts/draft-test.py), from what Openstage stores,
   # with each feature's commits under its name. Each commit is its title and,
   # once read, its line counts; never its message's body, its files or its
-  # patch. Times are in the builder's zone.
+  # patch. Times are in the builder's zone. On Draft again, the drafts already
+  # written for the same features end it, so the next takes another angle.
   class Record
     LANGUAGES = 5
 
     attr_reader :period_start, :period_end
 
     # features: each picked feature's name and its commits.
-    def initialize(user, repo, features, now: Time.current)
+    # drafts: the texts already written for them, oldest first.
+    def initialize(user, repo, features, drafts: [], now: Time.current)
       @user = user
       @repo = repo
       @features = features.map { |name, commits| [ name, commits.sort_by { |commit| [ commit.occurred_at, commit.id ] } ] }
                           .sort_by { |_name, commits| [ commits.first.occurred_at, commits.first.id ] }
+      @drafts = drafts
       @period_start = commits.map(&:landed_at).min || now
       @period_end = now
     end
 
     def text
-      [ *head, *feature_lines, *languages_lines ].join("\n") + "\n"
+      [ *head, *feature_lines, *languages_lines, *drafts_lines ].join("\n") + "\n"
     end
 
     def commits
@@ -65,6 +68,12 @@ module PostDrafts
 
       top = lines.each_with_index.sort_by { |(_name, count), index| [ -count, index ] }.first(LANGUAGES).map { |(name, _count), _index| name }
       [ "", "Languages, most lines first: #{top.join(', ')}" ]
+    end
+
+    def drafts_lines
+      return [] if @drafts.empty?
+
+      [ "", "The builder asked for another draft. The drafts already written for these features:", *@drafts.flat_map { |draft| [ "---", draft ] }, "---" ]
     end
 
     # The day of the builder's first entry a stranger sees on the project.

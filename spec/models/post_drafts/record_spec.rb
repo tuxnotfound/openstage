@@ -62,6 +62,30 @@ RSpec.describe PostDrafts::Record do
     TEXT
   end
 
+  it "ends with the drafts already written for the features, oldest first, when the builder asks again" do
+    repo.update!(description: nil)
+    digest.update!(landed_at: now - 1.hour)
+    again = described_class.new(user, repo, [ [ "Weekly email digest", [ digest ] ] ], drafts: [ "Readers can now get a weekly digest.", "A digest nobody opens.\n\nSo it goes out on Mondays." ], now: now)
+
+    expect(again.text).to eq(<<~TEXT)
+      Project: shipnote
+      Started: 1 Mar 2024. The period ends on its day 1005. 4 public commits.
+      Period: Mon 30 Nov 2026
+
+      Feature: Weekly email digest. Its commits, oldest first:
+      1. Sun 29 Nov, 17:10. Email digest: a weekly option
+
+      The builder asked for another draft. The drafts already written for these features:
+      ---
+      Readers can now get a weekly digest.
+      ---
+      A digest nobody opens.
+
+      So it goes out on Mondays.
+      ---
+    TEXT
+  end
+
   it "reads the builder's own words about the project first" do
     repo.update!(description_edit: "Release notes people read.")
 
