@@ -2,16 +2,22 @@
     box has a line and a detail; Shipped, its project and now filled in.
     Under it, what wrote it, from what, and whose it becomes; then Clear,
     which leaves it, and Draft again, the same ask with the same features,
-    where Draft an entry stands (Pedro's word, 2026-12-02). Post entry puts it on the stage. Post to X does the same in a tab of its
+    where Draft an entry stands (Pedro's word, 2026-12-02). Post entry puts it on the stage. Post to X does it in a tab of its
     own, which goes on to X's compose box; the tab left behind loads the
-    dashboard again when the builder comes back to it (composer controller). %>
+    page again when the builder comes back to it (composer controller).
+    With the builder's X username, the entry waits for the post on X: the
+    box keeps it as it was sent, and says so, the page coming again until
+    the post is found and the draft leaves the box, then that it was not
+    found. Without one, a field beside Post to X asks for it. %>
+<% sent = draft.x_sent || {} %>
 <%= form_with url: post_draft_entry_path(draft), scope: :entry, class: "dt-form draft open", data: { composer_target: "form" } do |f| %>
-  <%= render "entries/type_picker", f: f, current: "shipped", id_prefix: "entry_type", css: "dt-kinds" %>
-  <%= f.text_area :post, value: draft.text, placeholder: "Your post", aria: { label: "Your post" }, class: "os-area dt-area" %>
-  <%= f.url_field :url, placeholder: "Link (optional)", aria: { label: "Link (optional)" }, class: "os-field dt-url" %>
-  <%= f.text_field :repo_name, value: draft.github_repo.full_name, list: "project-suggestions", placeholder: "Project / repo (optional)",
-        aria: { label: "Project / repo (optional)" }, class: "os-field dt-repo" %>
-  <%= f.datetime_local_field :occurred_at, value: Time.current.strftime("%Y-%m-%dT%H:%M"), aria: { label: "When" }, class: "os-field dt-when" %>
+  <%= render "entries/type_picker", f: f, current: sent["kind"].presence || "shipped", id_prefix: "entry_type", css: "dt-kinds" %>
+  <%= f.text_area :post, value: sent["post"] || draft.text, placeholder: "Your post", aria: { label: "Your post" }, class: "os-area dt-area" %>
+  <%= f.url_field :url, value: sent["link"], placeholder: "Link (optional)", aria: { label: "Link (optional)" }, class: "os-field dt-url" %>
+  <%= f.text_field :repo_name, value: sent.key?("project") ? sent["project"] : draft.github_repo.full_name, list: "project-suggestions",
+        placeholder: "Project / repo (optional)", aria: { label: "Project / repo (optional)" }, class: "os-field dt-repo" %>
+  <%= f.datetime_local_field :occurred_at, value: sent["occurred_at"].presence || Time.current.strftime("%Y-%m-%dT%H:%M"), aria: { label: "When" },
+        class: "os-field dt-when" %>
   <div class="dt-send">
     <% if draft.post_draft_grouping_id %>
       <% draft.picked.each do |index| %><%= hidden_field_tag "features[]", index, id: nil, form: "draft-ask" %><% end %>
@@ -19,7 +25,13 @@
     <% end %>
     <p class="dt-week">
       <span class="t">Draft</span>
-      <span>AI wrote this from <b><%= pluralize(draft.commits_count, "commit") %></b> to <%= draft.github_repo.name %>. Read it before it goes out under your name.</span>
+      <% if draft.waiting_on_x? %>
+        <span data-controller="reload" data-x-wait>Looking for your post on X. Once it's there, the entry goes on your stage.</span>
+      <% elsif draft.missed_on_x? %>
+        <span data-x-missed>Your post wasn't found on X. Post entry puts it on your stage.</span>
+      <% else %>
+        <span>AI wrote this from <b><%= pluralize(draft.commits_count, "commit") %></b> to <%= draft.github_repo.name %>. Read it before it goes out under your name.</span>
+      <% end %>
     </p>
     <span class="dt-acts">
       <%= link_to "Clear", dashboard_path, class: "os-btn2" %>
@@ -27,6 +39,10 @@
         <button type="submit" form="draft-ask" name="github_repo_id" value="<%= draft.github_repo_id %>" class="os-btn2" data-turbo-submits-with="Drafting…">Draft again</button>
       <% end %>
       <%= f.submit "Post entry", class: "os-btn2" %>
+      <% if current_user.x_username.blank? %>
+        <%= text_field_tag :x_username, nil, placeholder: "X username", aria: { label: "X username" }, autocapitalize: "off", spellcheck: false,
+              class: "os-field dt-xname" %>
+      <% end %>
       <button type="submit" name="to_x" value="1" class="os-btn" formtarget="_blank" data-turbo="false" data-action="composer#sent">Post to X</button>
     </span>
   </div>

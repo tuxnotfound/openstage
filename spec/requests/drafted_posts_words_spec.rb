@@ -32,7 +32,20 @@ RSpec.describe "Drafted posts, the words that change", type: :request do
       "it has, and the titles, times, line and file counts and languages of its public commits for the period, with the words they " \
       "added where people see them, such as a button's label or a message, to Anthropic, whose " \
       "model writes the draft. Nothing private goes with them, and no email, token or key. Openstage keeps the draft and the number " \
-      "of tokens it took."
+      "of tokens it took.",
+      "With Post to X, when Openstage has your X username, it reads your latest public posts on X through FxTwitter, a public service " \
+      "that mirrors X, for up to 15 minutes, to find the post and link your entry to it. FxTwitter gets your X username and nothing " \
+      "else, and Openstage keeps the post's address and none of your other posts."
+    )
+  end
+
+  it "says on the privacy page that signing in with GitHub gives the X username on the profile, kept hidden" do
+    get "/privacy"
+
+    expect(Nokogiri::HTML(response.body).at_css("section[aria-labelledby='if-you-sign-in']").text.squish).to include(
+      "Signing in with GitHub gives Openstage your GitHub username, name, avatar and email, the X username on your GitHub profile " \
+      "if it names one, which stays hidden as one you give in Settings does, and a token to read your repositories' commits, " \
+      "which it stores encrypted."
     )
   end
 end

@@ -439,6 +439,8 @@
   .dt-draft-list .dt-feats-go:disabled { background: var(--color-accent); color: var(--color-on-accent); opacity: .5; cursor: not-allowed; }
   .dt-draft-alert { margin: 4px 10px 6px; max-width: 240px; font-size: 13px; color: var(--color-down); white-space: normal; }
   .dt-acts { display: inline-flex; gap: 8px; }
+  /* The X username Post to X asks for when Openstage has none, as wide as a button. */
+  .dt-acts > .dt-xname { width: 150px; }
   /* Under the note, when the row is too narrow for both, the buttons keep to the right. */
   .dt-send > .dt-acts { margin-left: auto; }
   /* A draft in the box: the post takes the left column, tall enough to show 280 characters at every width. */

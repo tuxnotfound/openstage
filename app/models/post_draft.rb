@@ -11,6 +11,8 @@ class PostDraft < ApplicationRecord
   # rebuilt and tried live on his account), and the landing and llms.txt
   # carry their words. Shut, they are the owner's alone.
   OPEN = true
+  # How long Openstage looks for a draft on X after Post to X (FindOnXJob).
+  ON_X = 15.minutes
 
   belongs_to :user
   belongs_to :github_repo
@@ -38,5 +40,15 @@ class PostDraft < ApplicationRecord
 
   def posted?
     entry_id.present?
+  end
+
+  # Sent to X with Post to X, and looked for there still.
+  def waiting_on_x?
+    x_sent_at.present? && !posted? && x_sent_at > ON_X.ago
+  end
+
+  # Sent to X, and not found there in the time it was looked for.
+  def missed_on_x?
+    x_sent_at.present? && !posted? && x_sent_at <= ON_X.ago
   end
 end

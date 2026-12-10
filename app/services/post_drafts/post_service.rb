@@ -2,15 +2,18 @@ module PostDrafts
   # Puts a draft on the builder's stage as an entry logged by hand, from the
   # post as it stands in the box: its first sentence is the entry's line and
   # the rest its detail. Ties the draft to the entry, and marks whether it
-  # went on to X. Refuses a draft that is not the builder's or already posted;
-  # an empty post fails as an entry with no line does.
+  # went on to X, and where, once found there (FindOnXService). Refuses a
+  # draft that is not the builder's or already posted, also when Post entry
+  # and a find on X come at once; an empty post fails as an entry with no
+  # line does.
   class PostService < ApplicationService
     # The kinds a builder logs by hand (entries/_type_picker).
     KINDS = %w[milestone shipped note link released].freeze
     # The first sentence ends at a . ! or ? that a space follows.
     FIRST_SENTENCE = /\A(.+?[.!?])\s+(\S.*)\z/m
+    POSTED = "This draft is already posted.".freeze
 
-    attr_accessor :user, :draft, :post, :kind, :link, :project, :occurred_at, :to_x
+    attr_accessor :user, :draft, :post, :kind, :link, :project, :occurred_at, :to_x, :x_post_url
     attr_reader :entry
 
     validates :user, :draft, presence: true
@@ -20,9 +23,12 @@ module PostDrafts
 
     def execute
       transaction do
+        draft.lock!
+        next errors.add(:base, POSTED) if draft.posted?
+
         @entry = user.entries.create(source: :manual, entry_type: kind.presence_in(KINDS) || "shipped", title: line, body: detail,
                                      url: link, repo_name: project, occurred_at: occurred_at)
-        absorb_errors(entry) && draft.update!(entry: entry, shared_on_x: to_x.present?)
+        absorb_errors(entry) && draft.update!(entry: entry, shared_on_x: to_x.present?, x_post_url: x_post_url)
       end
     end
 
@@ -31,7 +37,7 @@ module PostDrafts
     end
 
     def draft_not_posted
-      errors.add(:base, "This draft is already posted.") if draft&.posted?
+      errors.add(:base, POSTED) if draft&.posted?
     end
 
     def line

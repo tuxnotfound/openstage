@@ -8,8 +8,9 @@ import { Controller } from "@hotwired/stimulus"
 // its line. The fields only hide, so what was typed in them stays.
 // With a draft in it (held), the box comes open and stays so: a click
 // outside and Escape leave it as it is. After Post to X, which opens X in a
-// tab of its own, this tab loads the dashboard again once the builder comes
-// back to it, so the box is folded and the entry and its message show.
+// tab of its own, this tab loads its page again once the builder comes back
+// to it: the draft waiting for its post on X, or, posted, the entry and its
+// message.
 const TIME = 420
 const EASE = "cubic-bezier(.33, 1, .68, 1)"
 const SLIDE = "translateY(-28px)"
@@ -80,13 +81,14 @@ export default class extends Controller {
     this.close()
   }
 
-  // Post to X was pressed: once this tab is left and shown again, the
-  // dashboard comes back as it now is.
+  // Post to X was pressed: once this tab is left and shown again, its page
+  // comes back as it now is, the draft in it still when it waits for X.
   sent() {
     if (this.back) return
     this.back = () => {
+      const page = window.location.href
       if (document.visibilityState === "hidden") this.left = true
-      else if (this.left) window.Turbo ? window.Turbo.visit("/dashboard", { action: "replace" }) : window.location.assign("/dashboard")
+      else if (this.left) window.Turbo ? window.Turbo.visit(page, { action: "replace" }) : window.location.assign(page)
     }
     document.addEventListener("visibilitychange", this.back)
   }

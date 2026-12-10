@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_000002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -215,6 +215,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_000001) do
     t.bigint "post_draft_grouping_id"
     t.integer "picked", default: [], null: false, array: true
     t.bigint "commit_ids", default: [], null: false, array: true
+    t.datetime "x_sent_at"
+    t.jsonb "x_sent"
+    t.string "x_post_url"
     t.index ["entry_id"], name: "index_post_drafts_on_entry_id"
     t.index ["github_repo_id"], name: "index_post_drafts_on_github_repo_id"
     t.index ["post_draft_grouping_id"], name: "index_post_drafts_on_post_draft_grouping_id"

@@ -185,7 +185,9 @@ RSpec.describe "Dashboard, drafted posts", type: :request do
       expect(form.at_css(".dt-send > .dt-week").text.squish)
         .to eq("Draft AI wrote this from 16 commits to shipnote. Read it before it goes out under your name.")
       expect(form.css(".dt-send .dt-acts > *").map { |button| [ button["class"], button.name == "input" ? button["value"] : button.text ] })
-        .to eq([ [ "os-btn2", "Clear" ], [ "os-btn2", "Draft again" ], [ "os-btn2", "Post entry" ], [ "os-btn", "Post to X" ] ])
+        .to eq([ [ "os-btn2", "Clear" ], [ "os-btn2", "Draft again" ], [ "os-btn2", "Post entry" ], [ "os-field dt-xname", nil ], [ "os-btn", "Post to X" ] ])
+      x_username = form.at_css("input.dt-xname")
+      expect([ x_username["name"], x_username["placeholder"], x_username["aria-label"], x_username["value"] ]).to eq([ "x_username", "X username", "X username", nil ])
       expect(form.at_css(".dt-acts a")["href"]).to eq("/dashboard")
       again = form.at_css("button[form='draft-ask']")
       expect([ again["name"], again["value"], again["data-turbo-submits-with"] ]).to eq([ "github_repo_id", shipnote.id.to_s, "Drafting…" ])
@@ -195,6 +197,41 @@ RSpec.describe "Dashboard, drafted posts", type: :request do
       expect(form.css("form")).to be_empty
       to_x = form.at_css("button[name='to_x']")
       expect([ to_x["formtarget"], to_x["data-turbo"], to_x["data-action"] ]).to eq([ "_blank", "false", "composer#sent" ])
+    end
+
+    it "asks for no X username when Openstage has one" do
+      user.update!(x_username: "nora_ships")
+
+      expect(page.css("form.dt-form.draft input[name='x_username']")).to be_empty
+    end
+
+    context "sent to X" do
+      before do
+        user.update!(x_username: "nora_ships")
+        draft.update!(x_sent_at: 2.minutes.ago, x_sent: { "post" => "Shipnote notes can be scheduled now.", "kind" => "released",
+                                                         "link" => "https://shipnote.app", "project" => "", "occurred_at" => "2026-12-10T14:02" })
+      end
+
+      it "keeps the box as it was sent, and says it looks for the post on X, the page coming again meanwhile" do
+        form = page.at_css("form.dt-form.draft.open")
+
+        expect(form.at_css("textarea[name='entry[post]']").text.strip).to eq("Shipnote notes can be scheduled now.")
+        expect(form.at_css("input[name='entry[entry_type]'][checked]")["value"]).to eq("released")
+        expect(form.at_css("input[name='entry[url]']")["value"]).to eq("https://shipnote.app")
+        expect(form.at_css("input[name='entry[repo_name]']")["value"]).to eq("")
+        expect(form.at_css("input[name='entry[occurred_at]']")["value"]).to eq("2026-12-10T14:02")
+        wait = form.at_css(".dt-send > .dt-week [data-x-wait]")
+        expect([ wait.text, wait["data-controller"] ]).to eq([ "Looking for your post on X. Once it's there, the entry goes on your stage.", "reload" ])
+        expect(form.css(".dt-acts > *").map { |button| button.name == "input" ? button["value"] : button.text }).to include("Post entry", "Post to X")
+      end
+
+      it "says the post was not found once its time on X is over, and comes again no more" do
+        draft.update!(x_sent_at: 16.minutes.ago)
+        form = page.at_css("form.dt-form.draft.open")
+
+        expect(form.at_css(".dt-send > .dt-week [data-x-missed]").text).to eq("Your post wasn't found on X. Post entry puts it on your stage.")
+        expect(form.css("[data-controller='reload']")).to be_empty
+      end
     end
 
     it "is not offered again while it waits in the box" do

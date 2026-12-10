@@ -151,7 +151,7 @@ RSpec.describe "Drafted posts", type: :request do
         expect(draft.reload).to have_attributes(entry: Entry.manual.sole, shared_on_x: false)
       end
 
-      it "puts it on the stage with Post to X, then sends the tab to X's compose box with the post, and leaves the message for the dashboard" do
+      it "puts it on the stage with Post to X when Openstage has no X username, then sends the tab to X's compose box with the post, and leaves the message for the dashboard" do
         post post_draft_entry_path(draft), params: fields.merge(to_x: "1")
 
         expect(response).to have_http_status(:see_other)
@@ -160,6 +160,48 @@ RSpec.describe "Drafted posts", type: :request do
 
         get dashboard_path
         expect(response.body).to include("Entry posted. To link your post on X, edit the entry and paste its address.")
+      end
+
+      context "with the builder's X username" do
+        include ActiveJob::TestHelper
+
+        it "posts nothing yet with Post to X: keeps the box as sent, looks for the post on X, and sends the tab to X's compose box" do
+          user.update!(x_username: "nora_ships")
+          post post_draft_entry_path(draft), params: fields.merge(to_x: "1")
+
+          expect(response).to have_http_status(:see_other)
+          expect(response.location).to eq("https://x.com/intent/tweet?text=Readers+can+now+get+a+weekly+digest.+It+goes+out+on+Mondays+%26+in+your+zone.")
+          expect(flash[:notice].to_s).not_to start_with("Entry posted")
+          expect(Entry.manual.count).to eq(0)
+          expect(draft.reload.x_sent).to include("post" => "Readers can now get a weekly digest. It goes out on Mondays & in your zone.")
+          expect(FindOnXJob).to have_been_enqueued.with(draft.id, draft.x_sent_at.iso8601(6))
+        end
+
+        it "takes it from the field beside Post to X, saved for the next time" do
+          post post_draft_entry_path(draft), params: fields.merge(to_x: "1", x_username: "@nora_ships")
+
+          expect(user.reload.x_username).to eq("nora_ships")
+          expect(user.show_x_username).to be(false)
+          expect(Entry.manual.count).to eq(0)
+          expect(FindOnXJob).to have_been_enqueued
+        end
+
+        it "keeps the draft in the box with the refusal for an X username X would not take" do
+          post post_draft_entry_path(draft), params: fields.merge(to_x: "1", x_username: "nora ships!")
+
+          expect(response).to redirect_to(dashboard_path(draft: draft.id))
+          expect(flash[:alert]).to eq("X username takes letters, numbers and underscores, up to 15")
+          expect(draft.reload.x_sent_at).to be_nil
+        end
+
+        it "still puts it on the stage with Post entry while it waits" do
+          user.update!(x_username: "nora_ships")
+          post post_draft_entry_path(draft), params: fields.merge(to_x: "1")
+          post post_draft_entry_path(draft), params: fields
+
+          expect(flash[:notice]).to eq("Entry posted.")
+          expect(draft.reload).to have_attributes(entry: Entry.manual.sole, shared_on_x: false)
+        end
       end
 
       it "keeps the draft in the box with the refusal when the post is empty" do

@@ -57,6 +57,21 @@ RSpec.describe PostDrafts::PostService do
     expect(other.reload).to have_attributes(entry: Entry.last, shared_on_x: true)
   end
 
+  it "keeps where the post is on X, once found there" do
+    service(to_x: true, x_post_url: "https://x.com/nora/status/42").call
+
+    expect(draft.reload).to have_attributes(shared_on_x: true, x_post_url: "https://x.com/nora/status/42")
+  end
+
+  it "refuses a draft posted since it was read, as when Post entry and a find on X come at once" do
+    posting = service
+    PostDraft.where(id: draft.id).update_all(entry_id: create(:entry, user: user, source: "manual").id)
+
+    expect(posting.call).to be(false)
+    expect(posting.errors.full_messages).to eq([ "This draft is already posted." ])
+    expect(Entry.manual.count).to eq(1)
+  end
+
   it "refuses an empty post as an entry with no line is refused, and leaves the draft as it was" do
     posting = service(post: "  ")
 
