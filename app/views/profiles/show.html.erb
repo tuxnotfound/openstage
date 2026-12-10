@@ -4,7 +4,9 @@
 <% content_for :canonical, stage_canonical_url(@user, @page&.list) %>
 <% content_for :og_type, "profile" %>
 <% content_for :og_image, share_card(@year_card || og_builder_url(@user.username)) %>
-<% content_for :main_class, "os-wrap pt-1.5" %>
+<%# The landing's width, its header's too, as the page takes its look. %>
+<% content_for :wrap, "os-wide" %>
+<% content_for :main_class, "os-wide pt-1.5" %>
 <% if @empty %>
   <% content_for :head do %><meta name="robots" content="noindex"><% end %>
 <% end %>

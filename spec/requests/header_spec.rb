@@ -50,6 +50,14 @@ RSpec.describe "The header", type: :request do
     expect(header.text).not_to include("Make your own stage", "Sign in")
   end
 
+  it "gives a visitor a builder's page at the landing's width, the header's and the page's" do
+    user = create(:user)
+    get "/#{user.username}", headers: browser
+
+    expect(header["class"]).to eq("os-wide")
+    expect(Nokogiri::HTML(response.body).at_css("main")["class"]).to start_with("os-wide")
+  end
+
   it "keeps the dashboard's width for a member on every page, so the menu never moves, and the pages' width for a visitor" do
     get "/pricing", headers: browser
     expect(header["class"]).to eq("os-wrap")

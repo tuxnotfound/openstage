@@ -771,7 +771,7 @@
    under both. The chart's island lends its parts to the panel's grid. Under
    1,024 px it stacks, the numbers after who, as the landing does. */
 @layer components {
-  .os-stage { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 48px; align-items: start; }
+  .os-stage { --panel-pad: clamp(18px, 3.6vw, 52px); display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 48px; align-items: start; }
   .os-stage:not(:has(.os-stage-read)) { grid-template-columns: minmax(0, 1fr); }
   .os-stage > *, .os-stage-island > * { grid-column: 1 / -1; }
   .os-stage-island { display: contents; }
