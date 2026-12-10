@@ -5,16 +5,10 @@
    components further down are the drafts' kit, class for class, so a draft's
    markup ports to a view as it stands. */
 
-/* Dark when the visitor picked it, or when they have not picked and the system
-   is dark (color_theme). */
+/* Dark unless the visitor picked light (color_theme). */
 @custom-variant dark {
   &:where([data-theme="dark"], [data-theme="dark"] *) {
     @slot;
-  }
-  @media (prefers-color-scheme: dark) {
-    &:where(body:not([data-theme]), body:not([data-theme]) *) {
-      @slot;
-    }
   }
 }
 

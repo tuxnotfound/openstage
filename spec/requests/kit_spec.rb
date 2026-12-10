@@ -15,18 +15,20 @@ RSpec.describe "Kit", type: :request do
     expect(response.body).to include('data-controller="theme"')
   end
 
-  it "follows the system setting until the visitor picks" do
-    get "/_kit"
-
-    expect(body_tag).not_to include("data-theme")
-  end
-
-  it "follows the visitor's pick" do
-    cookies[:theme] = "dark"
-
+  it "is dark until the visitor picks" do
     get "/_kit"
 
     expect(body_tag).to include('data-theme="dark"')
+    expect(response.body).to include('<meta name="theme-color" content="#0E0F12">')
+  end
+
+  it "follows the visitor's pick" do
+    cookies[:theme] = "light"
+
+    get "/_kit"
+
+    expect(body_tag).to include('data-theme="light"')
+    expect(response.body).to include('<meta name="theme-color" content="#FFFFFF">')
   end
 
   it "ignores a theme it does not know" do
@@ -34,7 +36,7 @@ RSpec.describe "Kit", type: :request do
 
     get "/_kit"
 
-    expect(body_tag).not_to include("data-theme")
+    expect(body_tag).to include('data-theme="dark"')
   end
 
   # Every page is in the new look, so none is pinned to light any more.

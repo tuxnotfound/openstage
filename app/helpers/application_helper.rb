@@ -71,10 +71,10 @@ module ApplicationHelper
     ])
   end
 
-  # The body's data-theme: the visitor's pick, or the system's until they
-  # pick (nil).
+  # The body's data-theme: the visitor's pick, else dark, whatever the
+  # system's setting.
   def color_theme
-    cookies[:theme].presence_in(%w[light dark])
+    cookies[:theme].presence_in(%w[light dark]) || "dark"
   end
 
   # The token of Openstage's own project (OPENSTAGE_PROJECT_TOKEN), whose
