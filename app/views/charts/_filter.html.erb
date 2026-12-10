@@ -1,17 +1,17 @@
 <%# A chart filter's first paint, as the chart's script draws it (ProgressIsland)
     and as it reads without the script: the numbers and the window over the
-    chart, the chart, and the projects' table under it. A project's page has
-    a row of numbers and window; the dashboard puts the window beside Your
-    activity, adds each number's change, and its table is where the builder
-    picks what visitors see.
+    chart, the chart, and the projects' table under it. The dashboard puts
+    the window beside Your activity, adds each number's change, and its
+    table is where the builder picks what visitors see.
     view: a ProgressViewSerializer's attributes; mode: "page", "project" or
     "dashboard"; path_for: the page's address for some params changed; step:
     what its builder can do while the chart has nothing to draw (chart_step). %>
 <% dashboard = mode == "dashboard" %>
-<%# A builder's page reads its numbers out at the top right of its first
-    panel, as the landing's sample does (charts/readout), and its chart
-    takes the sample's look (charts/chart, stage). %>
-<% stage = mode == "page" %>
+<%# A builder's page and a project's page read their numbers out at the
+    top right of their first panel, as the landing's sample does
+    (charts/readout), and their chart takes the sample's look (charts/chart,
+    stage). %>
+<% stage = !dashboard %>
 <% body = capture do %>
   <%= render "charts/chart", view: view, height: (dashboard ? "h-[260px]" : (ChartFilterHelper::STAGE_HEIGHT if stage)), lead: (dashboard ? "entries" : "news"), stage: stage %>
   <% if (step = local_assigns[:step]) && view[:chart][:paths].empty? %>
@@ -28,13 +28,7 @@
   </div>
   <div class="mt-5"><%= render "charts/toggles", view: view, path_for: path_for, changes: true %></div>
   <%= body %>
-<% elsif stage %>
+<% else %>
   <%= render "charts/readout", view: view, path_for: path_for %>
   <div class="os-stage-body"><%= body %></div>
-<% else %>
-  <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-    <%= render "charts/toggles", view: view, path_for: path_for %>
-    <%= render "charts/window", view: view, path_for: path_for, css: "max-md:flex max-md:w-full max-md:justify-between" %>
-  </div>
-  <%= body %>
 <% end %>

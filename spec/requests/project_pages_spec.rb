@@ -182,14 +182,19 @@ RSpec.describe "Project pages", type: :request do
     end
   end
 
-  it "shows the project's picture beside what it is" do
+  it "lays its first panel out as the landing's, its picture under its numbers and its follow box under what it is" do
     user.github_repos.find_by(full_name: "builder/side.app").update!(image_edit: "https://side.example/cover.png")
 
     get "/builder/side.app"
 
     header = Nokogiri::HTML(response.body).at_css("section[aria-label='side.app']")
+    expect(header["class"].split).to include("os-panel", "os-stage")
+    expect(header.at_css(".os-stage-who h1").text.squish).to eq("side.app")
+    expect(header.at_css(".os-stage-who .os-hero-try [data-subscribe-box]")).to be_present
+    expect(header.at_css("[data-react='progress']")["class"]).to eq("os-stage-island")
     picture = header.at_css("img[src='https://side.example/cover.png']")
-    expect(picture).to be_present
+    expect(picture.parent).to eq(header)
+    expect(picture["class"].split).to include("os-stage-picture")
     expect(picture["data-controller"]).to eq("picture")
     expect(picture.key?("data-loading")).to be(true)
     expect(picture["class"]).to include("data-loading:animate-pulse")
@@ -244,7 +249,7 @@ RSpec.describe "Project pages", type: :request do
     end
   end
 
-  it "opens on another window from the pills, with no figure over the chart" do
+  it "opens on another window from the pills, with no table under the chart" do
     get "/builder/side.app", params: { range: "30d" }
 
     page = Nokogiri::HTML(response.body)
@@ -385,8 +390,15 @@ RSpec.describe "Project pages", type: :request do
       names.any? ? names.join(" / ") : pill.text.squish
     end
 
-    def toggles
-      Nokogiri::HTML(response.body).css("[aria-label='Numbers on the chart'] > *").map { |toggle| [ toggle.text.squish, toggle["aria-current"] == "true" ] }
+    # The pills at the top right, by name, each with whether its number is
+    # the one read out; a page with one number has none.
+    def pills
+      Nokogiri::HTML(response.body).css(".os-stage-read [aria-label='Numbers on the chart'] a").map { |pill| [ named(pill), pill["aria-current"] == "true" ] }
+    end
+
+    # The number read out big at the top right, and what it counts.
+    def readout
+      Nokogiri::HTML(response.body).css(".os-stage-read .os-hero-big, .os-stage-read .os-hero-what").map(&:text)
     end
 
     # The chart script's first view (ProgressViewSerializer), from the JSON
@@ -399,14 +411,18 @@ RSpec.describe "Project pages", type: :request do
       Nokogiri::HTML(response.body).css("svg[role='img'] path[data-number]").map { |path| path["data-number"] }
     end
 
-    it "puts a toggle per number above the chart, commits and site visits drawn, the chart comparing them" do
+    it "reads site visits out at the top right with a pill per number, over its commits in bars, the chart comparing them" do
       get "/builder/side.app"
-      expect(toggles).to eq([ [ "Commits 1", true ], [ "Site visits 1,204", true ] ])
+      expect(pills).to eq([ [ "Commits", false ], [ "Site visits / Visits", true ] ])
+      expect(readout).to eq([ "1,204", "site visits, last 30 days" ])
+      expect(drawn).to contain_exactly("commits", "visits")
+      expect(Nokogiri::HTML(response.body).css(".os-chart.stage .os-gridline, .os-chart.stage .os-ylab")).to be_empty
       expect(Nokogiri::HTML(response.body).css(".os-chart ~ .os-note")).to be_empty
 
       get "/builder/side.app", params: { show: "visits", range: "30d" }
       page = Nokogiri::HTML(response.body)
-      expect(toggles).to eq([ [ "+ Commits 1", false ], [ "Site visits 1,204", true ] ])
+      expect(pills).to eq([ [ "Commits", false ], [ "Site visits / Visits", true ] ])
+      expect(drawn).to eq([ "visits" ])
       expect(page.css(".os-big")).to be_empty
       expect(page.css(".os-chart ~ .os-note")).to be_empty
       props = JSON.parse(page.at_css("#progress-props").text)
@@ -418,40 +434,45 @@ RSpec.describe "Project pages", type: :request do
       repo.update!(hidden_numbers: [ "commits" ])
       get "/builder/side.app"
 
-      expect(toggles).to eq([ [ "Site visits 1,204", true ] ])
+      expect(pills).to be_empty
+      expect(readout).to eq([ "1,204", "site visits, last 30 days" ])
+      expect(drawn).to eq([ "visits" ])
     end
 
     it "keeps them off the page while switched off, or while Free counts the project set up first" do
       repo.update!(hidden_numbers: %w[visits site_visitors])
       get "/builder/side.app"
-      expect(toggles).to eq([ [ "Commits 1", true ] ])
+      expect(pills).to be_empty
+      expect(readout).to eq([ "1", "commit, last 30 days" ])
 
       repo.update!(hidden_numbers: [])
       user.update!(pro: false)
       get "/builder/side.app"
-      expect(toggles).to eq([ [ "Commits 1", true ], [ "Site visits 1,204", true ] ])
+      expect(pills).to eq([ [ "Commits", false ], [ "Site visits / Visits", true ] ])
 
       first = create(:github_repo, user: user, homepage: "https://first.example", site_source: "script", site_set_up_at: 10.days.ago)
       get "/builder/side.app"
-      expect(toggles).to eq([ [ "Commits 1", true ] ])
+      expect(pills).to be_empty
+      expect(readout).to eq([ "1", "commit, last 30 days" ])
       expect(response.body).not_to include("1,204", "Site visitors")
 
       first.destroy!
       get "/builder/side.app"
-      expect(toggles).to eq([ [ "Commits 1", true ], [ "Site visits 1,204", true ] ])
+      expect(pills).to eq([ [ "Commits", false ], [ "Site visits / Visits", true ] ])
     end
 
     it "keeps site visitors off the page until the first visit, as it keeps site visits" do
       repo.update!(site_first_visit_at: nil)
       get "/builder/side.app"
 
-      expect(toggles).to eq([ [ "Commits 1", true ] ])
+      expect(pills).to be_empty
+      expect(readout).to eq([ "1", "commit, last 30 days" ])
       expect(response.body).not_to include("Site visitors")
     end
 
     it "shows site visitors to everyone by default in the tooltip beside site visits, never as a line even when asked, and drops them while the builder switches them off" do
       get "/builder/side.app", params: { show: "site_visitors", range: "30d" }
-      expect(toggles).to eq([ [ "Commits 1", true ], [ "Site visits 1,204", true ] ])
+      expect(pills).to eq([ [ "Commits", false ], [ "Site visits / Visits", true ] ])
       expect(drawn).to contain_exactly("commits", "visits")
       expect(view["chart"]["tips"]).to eq([ { "key" => "commits", "label" => "Commits", "line" => true }, { "key" => "visits", "label" => "Site visits", "line" => true },
                                             { "key" => "site_visitors", "label" => "Site visitors", "line" => false } ])
@@ -461,7 +482,7 @@ RSpec.describe "Project pages", type: :request do
       patch "/projects/#{repo.id}/numbers", params: { number: "site_visitors", shown: "false", back: "project" }
       delete sign_out_path
       get "/builder/side.app", params: { show: "site_visitors" }
-      expect(toggles).to eq([ [ "Commits 1", true ], [ "Site visits 1,204", true ] ])
+      expect(pills).to eq([ [ "Commits", false ], [ "Site visits / Visits", true ] ])
       expect(view["chart"]["tips"].pluck("key")).to eq(%w[commits visits])
       expect(response.body).not_to include("Site visitors", "site_visitors")
       get "/builder"
@@ -487,9 +508,8 @@ RSpec.describe "Project pages", type: :request do
       get "/builder"
 
       page = Nokogiri::HTML(response.body)
-      pills = page.css(".os-stage-read [aria-label='Numbers on the chart'] a")
-      expect(pills.map { |pill| [ named(pill), pill["aria-current"] ] }).to eq([ [ "Commits", nil ], [ "Site visits / Visits", "true" ] ])
-      expect(page.css(".os-stage-read .os-hero-big, .os-stage-read .os-hero-what").map(&:text)).to eq([ "1,204", "site visits, last 30 days" ])
+      expect(pills).to eq([ [ "Commits", false ], [ "Site visits / Visits", true ] ])
+      expect(readout).to eq([ "1,204", "site visits, last 30 days" ])
       expect(page.css("svg[role='img'] path[data-number]").map { |path| path["data-number"] }.uniq).to eq(%w[commits visits])
       expect(page.css("svg[role='img'] path[data-number='commits']").map { |path| path["style"] }.uniq).to eq([ "opacity: 0.42" ])
       expect(page.css(".os-chart.stage .os-gridline, .os-chart.stage .os-ylab")).to be_empty

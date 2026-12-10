@@ -187,7 +187,9 @@ RSpec.describe "MRR on the chart pages", type: :request do
       get "/builder/shipnote"
       expect(figure).to be_nil
       expect(response.body).not_to include("Verified with Stripe")
-      expect(Nokogiri::HTML(response.body).at_css("[aria-label='Numbers on the chart']").text.squish).to eq("Commits 1")
+      page = Nokogiri::HTML(response.body)
+      expect(page.css("[aria-label='Numbers on the chart']")).to be_empty
+      expect(page.css(".os-stage-read .os-hero-big, .os-stage-read .os-hero-what").map(&:text)).to eq([ "1", "commit, last 30 days" ])
     end
 
     it "shows them again after its first sale" do

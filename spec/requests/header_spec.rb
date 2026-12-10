@@ -50,12 +50,18 @@ RSpec.describe "The header", type: :request do
     expect(header.text).not_to include("Make your own stage", "Sign in")
   end
 
-  it "gives a visitor a builder's page at the landing's width, the header's and the page's" do
-    user = create(:user)
-    get "/#{user.username}", headers: browser
+  it "gives a visitor a builder's page and a project's page at the landing's width, the header's and the page's" do
+    user = create(:user, username: "builder")
+    create(:github_repo, user: user, name: "app", full_name: "builder/app")
+    create(:entry, user: user, repo_name: "builder/app", occurred_at: 1.day.ago)
 
-    expect(header["class"]).to eq("os-wide")
-    expect(Nokogiri::HTML(response.body).at_css("main")["class"]).to start_with("os-wide")
+    [ "/builder", "/builder/app" ].each do |path|
+      get path, headers: browser
+
+      expect(response).to have_http_status(:ok), path
+      expect(header["class"]).to eq("os-wide"), path
+      expect(Nokogiri::HTML(response.body).at_css("main")["class"]).to start_with("os-wide"), path
+    end
   end
 
   it "keeps the dashboard's width for a member on every page, so the menu never moves, and the pages' width for a visitor" do

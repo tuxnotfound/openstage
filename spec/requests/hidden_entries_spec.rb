@@ -22,8 +22,7 @@ RSpec.describe "Entries the builder hid", type: :request do
 
   # The builder's page reads its number out; a project's page has its toggle.
   def numbers_on_chart
-    read = page.css(".os-stage-read .os-hero-big, .os-stage-read .os-hero-what")
-    read.any? ? read.map(&:text).join(" ") : page.at_css("[aria-label='Numbers on the chart']").text.squish
+    page.css(".os-stage-read .os-hero-big, .os-stage-read .os-hero-what").map(&:text).join(" ")
   end
 
   def expect_none_listed
@@ -45,7 +44,7 @@ RSpec.describe "Entries the builder hid", type: :request do
     get "/builder/app", params: { range: "30d" }
 
     details = page.css("dl div, dl > *").map { |node| node.text.squish }.join(" | ")
-    expect(numbers_on_chart).to eq("Commits 4")
+    expect(numbers_on_chart).to eq("4 commits, last 30 days")
     expect(details).to include("Commits, all time 4", "Shipped and published 2")
     expect(response.body).to include("Shown launch")
     expect_none_listed

@@ -3,7 +3,7 @@ import type { NumberView } from "../types"
 import type { Target } from "../useView"
 import { readKey, type Lines } from "./lines"
 
-// A builder's page's numbers at the top right of its first panel, as the
+// A builder's or a project's page's numbers at the top right of its first panel, as the
 // landing's sample reads its own out (charts/_readout): the number drawn in
 // lines big, else the one in bars, with what it counts; a pill per number
 // the page has while it has two or more, each asking for its view on click

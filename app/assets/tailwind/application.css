@@ -765,11 +765,14 @@
   }
 }
 
-/* A builder's page's first panel, as the landing's first screen: who they
-   are where the pitch stands (profiles/page/identity), their numbers at the
-   top right (charts/readout, filter/Readout), and the chart and its table
-   under both. The chart's island lends its parts to the panel's grid. Under
-   1,024 px it stacks, the numbers after who, as the landing does. */
+/* A builder's page's first panel, and a project's page's, as the landing's
+   first screen: who or what it is where the pitch stands
+   (profiles/page/identity, project_pages/show), the numbers at the top
+   right (charts/readout, filter/Readout), a project's picture under them,
+   and the chart and its table under all of it. The chart's island lends its
+   parts to the panel's grid. Under 1,024 px it stacks, the picture and the
+   numbers after who, as the landing does. The picture takes the numbers'
+   width and never sets it. */
 @layer components {
   .os-stage { --panel-pad: clamp(18px, 3.6vw, 52px); display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 48px; align-items: start; }
   .os-stage:not(:has(.os-stage-read)) { grid-template-columns: minmax(0, 1fr); }
@@ -781,8 +784,13 @@
   .os-stage-numbers { margin-top: 18px; }
   .os-stage-window { margin-top: 8px; }
   .os-stage-body { margin-top: 30px; }
+  .os-stage:has(.os-stage-picture) { grid-template-rows: auto 1fr; }
+  .os-stage:has(.os-stage-picture) .os-stage-who { grid-row: 1 / span 2; }
+  .os-stage .os-stage-picture { grid-column: 2; grid-row: 2; contain: inline-size; margin-top: 28px; }
   @media (width < 64rem) {
-    .os-stage { grid-template-columns: minmax(0, 1fr); }
+    .os-stage, .os-stage:has(.os-stage-picture) { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+    .os-stage:has(.os-stage-picture) .os-stage-who { grid-row: 1; }
+    .os-stage .os-stage-picture { grid-column: 1; grid-row: auto; contain: none; }
     .os-stage .os-stage-read { grid-column: 1; grid-row: auto; align-items: flex-start; margin-top: 30px; text-align: left; }
     .os-stage-read .os-hero-big { font-size: 56px; }
   }
