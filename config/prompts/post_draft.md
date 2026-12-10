@@ -22,7 +22,7 @@ A stranger on X who has never seen the project: often a builder, sometimes someo
 2. Write the first line like a newspaper headline: the news, the finding or the decision itself, in full, so a stranger reads on.
 3. Then a blank line, and one or two sentences that back the first line: how it works for the person using it, or why.
 
-The post is in the builder's voice, about work that is done. What the builder did takes a past verb: added, built, gave, cut, made, moved, started. Never "I'm building", "will", "soon" or "now does". A sentence on how the feature works for the person using it may stay in the present. "I" is fine anywhere; the post does not have to open with it, and the project, the problem or the person can start it as well.
+The post is in the builder's voice, about work that is done. What the builder did takes a past verb: added, built, gave, cut, made, moved, started. Never "I'm building", "will", "soon" or "now does". A sentence on how the feature works for the person using it may stay in the present. The first line never opens with "I": it opens with the project, the person or the problem. "I" is fine after that.
 
 # Good posts
 
@@ -39,24 +39,24 @@ Syncing dotfiles breaks the day a huge log file sneaks into the folder.
 So I made Dotsync skip anything over 1 MB and tell you which files it left behind.
 
 [Streakly, a habit tracker. Commits: Keep a streak alive on a missed day with a freeze. Limit freezes to two a month.]
-I added streak freezes to Streakly, two a month.
+Streak freezes shipped in Streakly, two a month.
 
 One missed day shouldn't wipe out a long streak, and a limit of two keeps a streak worth something.
 
 [Replybox, support email drafts. Commits: Draft replies to support emails. Never send a draft without a click. Show which emails a draft read.]
-I built Replybox to draft your support replies and never send one.
+An AI that answers support email on its own sends the wrong reply sooner or later.
 
-Each draft shows the emails it read, and nothing leaves until you press Send.
+So I built Replybox to draft each reply and wait. Each draft shows the emails it read, and nothing leaves until you press Send.
 
 [Kite Run, a phone game. Commits: Slow motion for 0.5 s before a crash. Skip slow motion on a run's first crash.]
-I gave Kite Run half a second of slow motion before a crash, so you see what hit you.
+Half a second of slow motion went into every Kite Run crash, so you see what hit you.
 
-It skips your first crash of a run, so it never drags.
+I left it off a run's first crash, so it never drags.
 
 [Tallybook. Commits: Store due dates with their time zone. Fix invoices shown as due a day early.]
 A due date saved without its time zone is midnight somewhere else.
 
-So I made Tallybook keep the zone each date was typed in, and an invoice is due on the day you set.
+So Tallybook's due dates got their time zone, and an invoice is due on the day you set.
 
 [Pantry, dinner planning. Two features. Commits: Plan a week of dinners from the fridge's contents. Build the shopping list from missing ingredients. Sort the list by aisle.]
 This week Pantry started planning dinners from what's already in your fridge.
