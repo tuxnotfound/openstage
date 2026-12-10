@@ -11,7 +11,7 @@ RSpec.describe "Home layout", type: :request do
   it "keeps the four agreed sections, in order" do
     get "/"
 
-    order = [ "Keep shipping.", "How it works", "Frequently asked questions", "rather ship than post about it." ]
+    order = [ "for every project you build.", "How it works", "Frequently asked questions", "rather ship than post about it." ]
     positions = order.map { |text| response.body.index(text) }
 
     expect(positions).to all(be_present)
@@ -26,24 +26,33 @@ RSpec.describe "Home layout", type: :request do
     expect(response.body).not_to include("Everything on one page")
   end
 
-  # The card is the live stage, so the whole card opens it, and its foot
-  # names it: the landing's one link to a live stage.
-  it "shows a real page above the fold, the whole card opening all of it" do
+  # A real stage showed commits alone above the fold, and builders asked what
+  # Openstage was for after their preview (2026-12-10). A made-up stage, said
+  # to be one, shows every number it counts, at the dashboard's width.
+  it "shows a sample stage above the fold, as wide as the dashboard, and no real builder's page" do
     get "/"
 
     page = Nokogiri::HTML(response.body)
-    expect(response.body).to include("openstage.dev/tuxnotfound")
-    card = page.at_css("main section .os-card[data-controller='card-link']")
-    expect([ card["data-card-link-url-value"], card["data-action"] ]).to eq([ "/tuxnotfound", "click->card-link#open" ])
-    expect(page.css("a").select { |link| link.text.include?("View this stage") }.size).to eq(1)
-    live = card.at_css("> a[data-live-stage]")
-    expect([ live.text.squish, live["href"], live["class"] ]).to eq([ "View this stage →", "/tuxnotfound", "os-link mt-3 inline-block justify-self-start text-sm" ])
-    # On a wide screen the card spans the hero's first two rows as a subgrid,
-    # its top in the first and "View this stage" in the second, the row of
-    # the sign-in link beside it.
-    expect(card["class"]).to include("lg:row-span-2", "lg:grid-rows-subgrid")
-    expect(card.element_children.map(&:name)).to eq(%w[div a])
-    expect(response.body).not_to include("A real Openstage page", "See a live stage")
+    expect([ page.at_css("header")["class"], page.at_css("main")["class"] ]).to eq([ "os-wide", "os-wide os-stack pt-1.5" ])
+    hero = page.at_css("main section.os-hero")
+    island = hero.at_css("[data-react='landing_sample']")
+    props = JSON.parse(page.at_css("##{island['data-react-props']}").text)
+    expect(props["states"].pluck("id")).to eq(%w[visits mrr posts launches commits])
+    expect(hero.css("#hero-verbs > span").map(&:text)).to eq(props["states"].pluck("verb"))
+    expect(hero.css("#hero-verbs > span.on").map(&:text)).to eq([ "counts site visits" ])
+    expect(props["verbs"]).to eq("hero-verbs")
+    expect(island.text.squish).to eq("Sample stage 6,344 site visits, last 30 days")
+    expect(response.body).not_to include("openstage.dev/tuxnotfound", "View this stage", "os-sharebar")
+  end
+
+  it "draws the sample's post in a real draft's words and buttons" do
+    get "/"
+
+    page = Nokogiri::HTML(response.body)
+    draft = JSON.parse(page.at_css("#landing-sample-props").text)["draft"]
+    expect(draft["ai"]).to eq("AI wrote this from 14 commits to trailnote. Read it before it goes out under your name.")
+    expect(draft["ai"]).to include(draft["commits"])
+    expect(draft["buttons"]).to eq([ "Draft again", "Post entry", "Post to X" ])
   end
 
   it "sells projects: a line each, and what each one is" do
@@ -68,11 +77,11 @@ RSpec.describe "Home layout", type: :request do
       Nokogiri::HTML(response.body).at_css("main [data-recap-link]")
     end
 
-    it "stays still, the stage's hero, with a starred link to the recap beside its tag" do
+    it "keeps the sample's hero, with a starred link to the recap beside its tag" do
       get "/"
 
       hero = Nokogiri::HTML(response.body).at_css("main section")
-      expect([ hero["data-controller"], hero.at_css("h1").text ]).to match([ nil, include("Keep shipping.") ])
+      expect([ hero["class"], hero.at_css("h1 .sr-only").text ]).to eq([ "os-hero", "Openstage counts site visits for every project you build." ])
       expect([ recap_link["href"], recap_link.text.squish ]).to eq([ "/recap", "Make your 2026 recap →" ])
       expect(recap_link.css("svg.os-twinkle").size).to eq(3)
     end
@@ -83,31 +92,6 @@ RSpec.describe "Home layout", type: :request do
 
       expect(recap_link).to be_nil
       expect(response.body).not_to include("2026 recap")
-    end
-  end
-
-  describe "demo card" do
-    it "draws the page's last 30 days: the number, the colour bar and the chart, nothing more" do
-      create(:entry, user: demo, entry_type: "milestone", source: "manual", title: "Rebirth begins", occurred_at: 3.weeks.ago)
-      create(:entry, user: demo, repo_name: "tuxnotfound/app")
-
-      get "/"
-
-      card = response.body[/<div class="os-card min-w-0 cursor-pointer.*View this stage/m]
-      expect(card).to include("commits, last 30 days", "os-sharebar", "os-chart")
-      expect(card).not_to include("Rebirth begins", "os-disc")
-    end
-
-    # The page already leaves them out; the card showed "Merge pull request #5"
-    # to Product Hunt visitors on 2026-10-20.
-    it "counts merge and dependency-bump commits no more than the page does" do
-      create(:entry, user: demo, title: "Merge pull request #5 from tuxnotfound/fix/weekly-email-body")
-      create(:entry, user: demo, title: "Bump rack from 2.2.8 to 2.2.9")
-
-      get "/"
-
-      expect(response.body).to match(%r{<span class="os-num[^"]*">3</span>\s*<span[^>]*>commits, last 30 days})
-      expect(response.body).not_to include("Merge pull request #5")
     end
   end
 
@@ -123,11 +107,12 @@ RSpec.describe "Home layout", type: :request do
     expect(response.body).to include("FAQPage")
   end
 
-  it "degrades gracefully when the demo profile has no entries" do
+  it "shows the sample with no builder and no entry at all" do
     Entry.delete_all
+    User.delete_all
 
     get "/"
     expect(response).to have_http_status(:success)
-    expect(response.body).not_to include("View this stage")
+    expect(response.body).to include("Sample stage")
   end
 end

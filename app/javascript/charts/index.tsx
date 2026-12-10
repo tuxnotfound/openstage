@@ -6,6 +6,7 @@ import ProjectsIsland, { type ProjectsProps } from "./projects/ProjectsIsland"
 import SiteSetupIsland, { type SiteSetupProps } from "./setup/SiteSetupIsland"
 import ProjectsTab, { type ProjectsTabProps } from "./dashboard/ProjectsTab"
 import TourIsland, { type TourProps } from "./dashboard/TourIsland"
+import SampleIsland, { type SampleProps } from "./landing/SampleIsland"
 
 // Mounts each [data-react] island over the HTML the server rendered for it,
 // with the props in the <script type="application/json"> it names. The server
@@ -23,6 +24,7 @@ function render(name: string, props: unknown) {
   if (name === "site_setup") return <SiteSetupIsland {...(props as SiteSetupProps)} />
   if (name === "dashboard_projects") return <ProjectsTab {...(props as ProjectsTabProps)} />
   if (name === "dashboard_tour") return <TourIsland {...(props as TourProps)} />
+  if (name === "landing_sample") return <SampleIsland {...(props as SampleProps)} />
   return null
 }
 

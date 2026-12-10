@@ -7,11 +7,14 @@ RSpec.describe "Home", type: :request do
       expect(response).to have_http_status(:success)
     end
 
-    it "leads with the friction, not a feature list" do
+    # Builders asked what Openstage was for after their preview (2026-12-10),
+    # so the headline says what it does, one number at a time.
+    it "leads with what it does, for every project" do
       get "/"
 
-      expect(response.body).to include("Keep shipping.")
-      expect(response.body).to include("Openstage does the showing.")
+      h1 = Nokogiri::HTML(response.body).at_css("main h1")
+      expect(h1.at_css(".sr-only").text).to eq("Openstage counts site visits for every project you build.")
+      expect(h1.css("[aria-hidden]").map { |line| line.text.squish }.last).to eq("for every project you build.")
     end
 
     # Signing in claims a stage the visitor has already seen, so the landing
@@ -28,8 +31,7 @@ RSpec.describe "Home", type: :request do
     end
 
     # The preview is the one main action; whoever is ready signs in from a
-    # link under it, the header's button too, and reads what that asks. A
-    # live stage is the demo card's own link.
+    # link under it, the header's button too, and reads what that asks.
     it "puts the box first, then the sign-in as a link, then what the sign-in asks" do
       Rails.configuration.x.github_profile_token = "preview-token"
       get "/"
@@ -45,9 +47,7 @@ RSpec.describe "Home", type: :request do
         .to eq([ "Reading your public repos…", "Drawing your commit chart…" ])
       # "No sign-in" sits under the button, inside the form.
       expect(hero.at_css("form[data-preview-form] button + p.os-note").text).to eq("No sign-in needed to preview.")
-      # On a wide screen the sign-in link shares the second row with the demo
-      # card's "View this stage" (home_layout_spec).
-      expect(hero.at_css("[data-sign-in-block]")["class"]).to include("lg:row-start-2", "lg:row-span-2")
+      expect(hero.at_css("[data-sign-in-block]")["class"]).to eq("os-hero-skip")
       expect(hero.at_css("[data-sign-in-block] form[action='/auth/github'] + p.os-note").text).to start_with("GitHub shows Openstage as a new app and shares only your email.")
       expect(hero.at_css("input[name=github]")["placeholder"]).to eq("tuxnotfound")
       expect(hero.at_css("form[data-preview-form] label").text.squish).to eq("Your GitHub username github.com/")
@@ -128,32 +128,6 @@ RSpec.describe "Home", type: :request do
       get "/"
 
       expect(response.body).not_to include("Lately on Openstage")
-    end
-
-    it "counts no commit of a project whose builder hides them in the demo's number, share bar or chart" do
-      demo = create(:user, username: "tuxnotfound")
-      create(:github_repo, user: demo, full_name: "tuxnotfound/app", name: "app", hidden_numbers: [ "commits" ])
-      2.times { create(:entry, user: demo, repo_name: "tuxnotfound/app", occurred_at: 2.days.ago) }
-      create(:entry, user: demo, repo_name: "tuxnotfound/site", occurred_at: 2.days.ago)
-
-      get "/"
-
-      page = Nokogiri::HTML(response.body)
-      expect(response.body).to match(%r{<span class="os-num[^"]*">1</span>\s*<span[^>]*>commits, last 30 days})
-      expect(page.css("[aria-label='Share of commits by project'] > div").map { |part| part["title"] }).to eq([ "site: 1 commit" ])
-      expect(page.css(".os-chart svg path[fill='none']").size).to eq(1)
-    end
-
-    it "counts the demo page's public commits, the ones its builder hid from the lists too" do
-      demo = create(:user, username: "tuxnotfound")
-      create(:github_repo, user: demo, full_name: "tuxnotfound/app")
-      create(:entry, user: demo, repo_name: "tuxnotfound/app")
-      create(:entry, user: demo, repo_name: "tuxnotfound/app", hidden: true)
-      create(:entry, user: demo, repo_name: "tuxnotfound/app", visibility: "private")
-
-      get "/"
-
-      expect(response.body).to match(%r{<span class="os-num[^"]*">2</span>\s*<span[^>]*>commits, last 30 days})
     end
   end
 end
