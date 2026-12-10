@@ -71,6 +71,12 @@ RSpec.describe Progress::Window do
     expect(window("90d").bucket_for(Date.new(2026, 1, 1))).to be_nil
   end
 
+  it "says when a level stands: today, or the last day picked" do
+    expect(window("30d").labels.level_words).to eq("today")
+    expect(described_class.new(range: "2026-09-01..2026-09-30", today: today, first_activity: early).labels.level_words).to eq("on 30 Sep")
+    expect(described_class.new(range: "2026-09-01..2026-10-15", today: today, first_activity: early).labels.level_words).to eq("today")
+  end
+
   describe "days the builder picked" do
     def picked(range, first_activity: early)
       window(range, first_activity: first_activity)

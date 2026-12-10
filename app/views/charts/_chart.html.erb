@@ -8,19 +8,26 @@
     its row in the page's What's new (lead "news"), or to the dashboard's
     entries opened on it (lead "entries"); without a lead, a disc only marks.
     The chart's script adds the marks at the point, the tooltip, the
-    emphasis and the keyboard. view: a ChartFilterSerializer's attributes. %>
+    emphasis and the keyboard. stage: a builder's page's look, as the
+    landing's sample draws its chart: no gridlines nor their values, bars
+    under lines quieter, a softer ground under a line that ends on a pulsing
+    dot, and an axis across the panel. view: a ChartFilterSerializer's
+    attributes. %>
 <% chart = view[:chart] %>
 <% height = ProgressChart::Compare::HEIGHT %>
 <% bars, lines = chart[:paths].partition { |path| path[:bars] } %>
 <% solid = lines.select { |path| chart_line(view, path[:number]).zero? } %>
 <% base = chart[:base] %>
 <% ground = "ground-#{chart.object_id}-" %>
-<% ground_color = solid.size > 4 ? 0.1 : 0.2 %>
+<% stage = local_assigns[:stage] %>
+<% ground_color = solid.size > 4 ? 0.1 : (stage ? 0.3 : 0.2) %>
+<% bar_style = ("opacity: #{ChartFilterHelper::STAGE_BARS}" if stage && lines.any?) %>
+<% ticks = stage ? [] : chart[:ticks] %>
 <%# Nothing to draw and nothing to say, as for a visitor: no empty plot. %>
 <% if chart[:paths].any? || chart[:note] %>
 <div class="mt-[18px]">
-  <div class="os-chart <%= local_assigns[:height] %>">
-    <% chart[:ticks].each do |tick| %>
+  <div class="os-chart <%= 'stage' if stage %> <%= local_assigns[:height] %>">
+    <% ticks.each do |tick| %>
       <div class="os-gridline" style="top: <%= tick[:top] %>%"></div>
     <% end %>
     <div class="os-axis"></div>
@@ -33,7 +40,7 @@
         <% end %>
       </defs>
       <% bars.each do |path| %>
-        <path d="<%= path[:d] %>" class="<%= path[:color_class] %> fill-(--project)" data-number="<%= path[:number] %>"/>
+        <path d="<%= path[:d] %>" class="<%= path[:color_class] %> fill-(--project)" data-number="<%= path[:number] %>"<%= %( style="#{bar_style}").html_safe if bar_style %>/>
       <% end %>
       <% solid.each do |path| %>
         <path d="<%= ProgressChart::Curve.ground(path[:d], base) %>" fill="url(#<%= ground %><%= path[:color_class] %>)"/>
@@ -44,7 +51,7 @@
               stroke-linecap="round" vector-effect="non-scaling-stroke" data-number="<%= path[:number] %>"<%= %( stroke-dasharray="#{dash}").html_safe if dash %>/>
       <% end %>
     </svg>
-    <% chart[:ticks].each do |tick| %>
+    <% ticks.each do |tick| %>
       <% next unless tick[:value] || tick[:values].any? %>
       <div class="os-ylab flex items-center gap-2.5" style="top: <%= tick[:top] %>%"><% if tick[:value] %><%= tick[:value] %><% else %>
         <% tick[:values].each do |number| %>
@@ -54,7 +61,7 @@
     <% end %>
     <% solid.each do |path| %>
       <% top = chart[:today] && ProgressChart::Curve.end_top(path[:d], height, base) %>
-      <% if top %><span class="os-end <%= path[:color_class] %>" style="top: <%= top %>%" aria-hidden="true"></span><% end %>
+      <% if top %><span class="os-end <%= path[:color_class] %> <%= 'pulse' if stage %>" style="top: <%= top %>%" aria-hidden="true"></span><% end %>
     <% end %>
     <% chart[:marks].each do |mark| %>
       <% css = "#{mark[:color_class]} absolute z-[4] -mt-[11px] -ml-[11px] inline-flex size-[22px] items-center justify-center rounded-full bg-(--project) text-(--on-project) shadow-[0_0_0_2px_var(--color-fill)]" %>

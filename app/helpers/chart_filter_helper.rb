@@ -23,6 +23,11 @@ module ChartFilterHelper
   KEY_DASHES = [ nil, "0.1 5.5", "7 4.5" ].freeze
   # The line of a number drawn in bars, whose sample is bars too.
   BARS = -1
+  # A builder's page's chart, as tall as the landing's sample lets it be
+  # (filter/ProgressIsland has the same).
+  STAGE_HEIGHT = "h-[260px] md:h-[360px]".freeze
+  # How strong its bars stand under lines, as the sample's (filter/CompareChart).
+  STAGE_BARS = 0.42
 
   # A dashboard eye's title (charts/_eye): whether visitors see it, and what
   # a click does, as the chart's script words it (eyeTitle).
@@ -50,6 +55,22 @@ module ChartFilterHelper
     elsif drawn.size < Progress::DrawService::MAX_DRAWN
       drawn + [ key ]
     end
+  end
+
+  # The number a builder's page reads out big (charts/_readout): the first
+  # drawn in lines, else the first drawn.
+  def chart_read_number(view)
+    key = (view[:drawn] - Progress::Numbers::BARS).first || view[:drawn].first
+    view[:numbers].find { |number| number[:key] == key } || view[:numbers].first
+  end
+
+  # The numbers drawn once a builder's page's pill is clicked, as the
+  # landing's sample draws them: one in bars alone, or one in lines over the
+  # bars of any the page has in bars.
+  def chart_show_picked(view, key)
+    return [ key ] if Progress::Numbers::BARS.include?(key)
+
+    view[:numbers].pluck(:key).select { |each| Progress::Numbers::BARS.include?(each) } + [ key ]
   end
 
   # The projects in view once a row's box is clicked, none for all of them;

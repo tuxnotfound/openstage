@@ -20,31 +20,32 @@ RSpec.describe "The public page's chart and what shipped" do
     Nokogiri::HTML(response.body).at_css("section[aria-labelledby='whats-new']").text.squish
   end
 
-  def toggles
-    panel.css("[aria-label='Numbers on the chart'] > *").map { |toggle| toggle.text.squish }
+  # The number the page reads out over the chart, and what it counts.
+  def readout
+    panel.css(".os-stage-read .os-hero-big, .os-stage-read .os-hero-what").map { |each| each.text.squish }
   end
 
   def table_rows
     panel.css("[data-chart-row]").map { |row| row.text.squish }
   end
 
-  it "opens on the last 30 days, every project, the number in its toggle and no figure over the chart" do
+  it "opens on the last 30 days, every project, its number read out over the chart and no share bar" do
     get "/tux"
 
-    expect(toggles).to eq([ "Commits #{progress_commits((today - 29)..today)}" ])
+    expect(readout).to eq([ progress_commits((today - 29)..today).to_s, "commits, last 30 days" ])
     expect(panel.css(".os-big, .os-sharebar")).to be_empty
     expect(panel.text).not_to include("active days")
     expect(table_rows.first).to eq("openstage Only Commits #{progress_commits((today - 29)..today, [ 0 ])}")
     expect(shipped).to include("6 in the last 30 days", "Trained on me is live!!")
   end
 
-  it "counts 30 and 90 days in the toggle and in each project's row" do
+  it "counts 30 and 90 days in the readout and in each project's row" do
     get "/tux", params: { range: "30d" }
-    expect(toggles).to eq([ "Commits #{progress_commits((today - 29)..today)}" ])
+    expect(readout).to eq([ progress_commits((today - 29)..today).to_s, "commits, last 30 days" ])
 
     get "/tux", params: { range: "90d" }
     monday = today - (today.cwday - 1) - 84
-    expect(toggles).to eq([ "Commits #{progress_commits(monday..today)}" ])
+    expect(readout).to eq([ progress_commits(monday..today).to_s, "commits, last 90 days" ])
     expect(table_rows.last).to end_with(progress_commits(monday..today, [ 6 ]).to_s)
   end
 
@@ -69,7 +70,7 @@ RSpec.describe "The public page's chart and what shipped" do
     get "/tux", params: { range: "30d" }
 
     expect(panel.text).not_to include("No commits in the last 30 days.")
-    expect(toggles).to eq([])
+    expect(readout).to eq([])
     expect(shipped).to include("Nothing shipped or published in the last 30 days.")
     expect(panel.css("svg[role='img'] path")).to be_empty
   end
@@ -77,7 +78,7 @@ RSpec.describe "The public page's chart and what shipped" do
   it "scopes the page to the projects picked, counting only tagged entries, from the old links too" do
     get "/tux", params: { repo: progress_repo(4) }
 
-    expect(toggles).to eq([ "Commits #{progress_commits((today - 29)..today, [ 4 ])}" ])
+    expect(readout).to eq([ progress_commits((today - 29)..today, [ 4 ]).to_s, "commits, last 30 days" ])
     expect(shipped).to include("Trained on me is live!!")
 
     get "/tux", params: { projects: progress_repo(0) }

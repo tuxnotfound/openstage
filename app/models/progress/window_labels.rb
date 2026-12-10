@@ -8,7 +8,7 @@ module Progress
 
     attr_reader :window
 
-    delegate :range, :first, :today, :unit, :custom?, :picked, to: :window
+    delegate :range, :first, :today, :unit, :custom?, :picked, :running?, to: :window
 
     def initialize(window)
       @window = window
@@ -26,6 +26,12 @@ module Progress
       return name if custom?
 
       range == "all" ? "all time" : "last #{SPANS.fetch(range)}"
+    end
+
+    # When a level's value (Numbers::Number#level?) stands: "today", or
+    # "on 28 Oct", the last day picked.
+    def level_words
+      running? ? "today" : "on #{date(picked.to)}"
     end
 
     # What fits after "Nothing shipped or published": "in the last 90 days",

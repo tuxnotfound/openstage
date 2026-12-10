@@ -76,11 +76,16 @@ export type Change = { arrow: string | null; text: string | null; up: boolean | 
 export type NumberView = {
   key: string
   label: string
+  // Its name on a phone's pill: "Visits"; its label for most.
+  short: string
   // Its name inside a sentence: "site visits", "MRR".
   word: string
   // Where it happens, for the toggles grouped under it: "On GitHub".
   group: string
   value: string
+  // What the value counts, under it on a builder's page: "commits, last 30
+  // days", "MRR today".
+  what: string
   // colorClass: null for a row with no colour, whose share stays empty.
   // The rows past the palette share one part, keyed "others", with no colour.
   split: { key: string; colorClass: string | null; value: number }[]

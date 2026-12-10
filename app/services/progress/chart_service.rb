@@ -12,7 +12,8 @@ module Progress
   # above zero over the window (DrawService).
   class ChartService < ApplicationService
     # A builder's page, a project's page and the dashboard open on these, as
-    # far as their projects show them; analytics opens on its own.
+    # far as their projects show them, a builder's page on one in lines at
+    # most (DrawService#opening); analytics opens on its own.
     DEFAULT_SHOW = %w[commits mrr visits].freeze
 
     # repos: the projects in view, none for all of them; show: the numbers
@@ -159,7 +160,8 @@ module Progress
     # with what the page lists as shipped and published on it.
     def draw
       service = DrawService.new(rows: rows, counts: counts, totals_window: totals_window, show: show, default_show: DEFAULT_SHOW,
-                                items: section.tally.items, average: totals_window.average?, lone: lone, per: "project", builder: builder)
+                                items: section.tally.items, average: totals_window.average?, lone: lone, per: "project", builder: builder,
+                                single: lone.blank? && builder.blank?)
       @drawing = service if run(service)
     end
 

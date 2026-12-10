@@ -8,7 +8,7 @@ const events = { toggle: () => {}, warm: () => {}, focus: () => {} }
 describe("a toggle's bar", () => {
   test("splits its total in the projects' colours, and leaves the share of a project with none empty", () => {
     const commits: NumberView = {
-      key: "commits", label: "Commits", word: "commits", group: "On GitHub", value: "12", change: null,
+      key: "commits", label: "Commits", short: "Commits", word: "commits", group: "On GitHub", value: "12", what: "commits, last 30 days", change: null,
       split: [{ key: "me/app", colorClass: "os-project-1", value: 9 }, { key: "me/quiet", colorClass: null, value: 3 }],
     }
     const html = renderToStaticMarkup(<NumberToggles numbers={[commits]} lines={{ commits: 0 }} indexed={false} changes={false} {...events} />)

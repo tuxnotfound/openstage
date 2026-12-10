@@ -30,7 +30,7 @@ RSpec.describe "Api::Progress", type: :request do
     expect(json["shipped"]["items"].map { |item| item["title"] }).to eq([ "Launched" ])
 
     get "/builder", params: { range: "30d" }
-    expect(Nokogiri::HTML(response.body).at_css("[aria-label='Numbers on the chart']").text.squish).to eq("Commits 3")
+    expect(Nokogiri::HTML(response.body).css(".os-stage-read .os-hero-big, .os-stage-read .os-hero-what").map(&:text)).to eq([ "3", "commits, last 30 days" ])
   end
 
   it "narrows to the projects picked, as the old links still name them" do

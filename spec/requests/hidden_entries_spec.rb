@@ -20,8 +20,10 @@ RSpec.describe "Entries the builder hid", type: :request do
     Nokogiri::HTML(response.body)
   end
 
+  # The builder's page reads its number out; a project's page has its toggle.
   def numbers_on_chart
-    page.at_css("[aria-label='Numbers on the chart']").text.squish
+    read = page.css(".os-stage-read .os-hero-big, .os-stage-read .os-hero-what")
+    read.any? ? read.map(&:text).join(" ") : page.at_css("[aria-label='Numbers on the chart']").text.squish
   end
 
   def expect_none_listed
@@ -32,7 +34,7 @@ RSpec.describe "Entries the builder hid", type: :request do
   it "counts them on the builder's page, its cards and its facts, and lists neither" do
     get "/builder", params: { range: "30d" }
 
-    expect(numbers_on_chart).to eq("Commits 4")
+    expect(numbers_on_chart).to eq("4 commits, last 30 days")
     expect(page.at_css("main").text.squish).to include("6 entries", "2 milestones", "4-day streak")
     expect(page.at_css("#whats-new-panel").text.squish).to include("Shown launch")
     expect(response.body).to include("Shown commit 0")

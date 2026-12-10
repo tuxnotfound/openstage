@@ -4,7 +4,7 @@ import { useView, type Target } from "../useView"
 import type { Focus } from "./CompareChart"
 import type { NumberEvents } from "./NumberToggles"
 import type { RowTargets } from "./ProjectsTable"
-import { OWN_PARAMS, apiUrl, boxed, lineOrder, linesFrom, pageUrl, reconcile, toggled, within, type Lines } from "./lines"
+import { OWN_PARAMS, apiUrl, boxed, lineOrder, linesFrom, pageUrl, pickedShow, reconcile, toggled, within, type Lines } from "./lines"
 
 // A chart filter's state, the same on every chart page: the view on screen,
 // the line each drawn number wears, the line under the controls, the number
@@ -95,6 +95,8 @@ export function useFilter<V extends FilterView>(initial: V, { endpoint, defaultR
     view, busy, failed, retry, lines, notice, focus, rows, numbers,
     // The window's pills and its calendar, beside whatever they scope.
     window: (range: ProgressRange) => to({ range }, true),
+    // A builder's page's pill: that number read out (pickedShow).
+    pick: (key: string) => to({ lines: linesFrom(pickedShow(order(view), key)) }),
     // The view asked for again, past every view kept, after a change on the
     // server: a number switched back on is drawn again.
     reload: () => go(wanted, true),

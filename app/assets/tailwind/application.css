@@ -217,7 +217,7 @@
   .os-foot a { color: var(--color-ink); text-decoration: underline; text-underline-offset: 2px; }
 
   /* Surfaces */
-  .os-panel { background: var(--color-fill); border-radius: var(--radius-panel); padding: clamp(18px, 2.4vw, 28px); }
+  .os-panel { --panel-pad: clamp(18px, 2.4vw, 28px); background: var(--color-fill); border-radius: var(--radius-panel); padding: var(--panel-pad); }
   .os-card { background: var(--color-surface); border-radius: var(--radius-card); padding: 18px; border: 1px solid var(--color-line); }
 
   /* Type: titles and numbers in Funnel Display, body in Funnel Sans */
@@ -323,6 +323,11 @@
      box cut out of a line's ground. */
   .os-ylab { position: absolute; z-index: 1; left: 0; transform: translateY(-100%); padding-bottom: 3px; font-size: 12px; line-height: 1.2; color: var(--color-ink-3); text-shadow: 0 0 2px var(--color-fill), 0 0 4px var(--color-fill), 0 0 6px var(--color-fill); }
   .os-xlabs { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; font-size: 12px; color: var(--color-ink-3); }
+  /* A builder's page's chart, as the landing's sample draws its own: the
+     axis runs across the panel, and the dot where a line ends today pulses. */
+  .os-chart.stage .os-axis { left: calc(-1 * var(--panel-pad, 0px)); right: calc(-1 * var(--panel-pad, 0px)); }
+  .os-end.pulse::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--project); animation: os-hero-pulse 2.6s ease-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .os-end.pulse::after { display: none; } }
 }
 
 /* An entry a link or a mark on the chart lands on lights up, its tint a
@@ -757,6 +762,33 @@
   @media (prefers-reduced-motion: reduce) {
     .os-hero-turn.intro .os-hero-life svg, .os-hero-turn.intro :is(.os-hero-end, .os-hero-flag, .os-hero-day) { clip-path: none; opacity: 1; animation: none; }
     .os-hero-pulse, .os-hero-turn .os-hero-big, .os-hero-turn .os-hero-what { animation: none; }
+  }
+}
+
+/* A builder's page's first panel, as the landing's first screen: who they
+   are where the pitch stands (profiles/page/identity), their numbers at the
+   top right (charts/readout, filter/Readout), and the chart and its table
+   under both. The chart's island lends its parts to the panel's grid. Under
+   1,024 px it stacks, the numbers after who, as the landing does. */
+@layer components {
+  .os-stage { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 48px; align-items: start; }
+  .os-stage:not(:has(.os-stage-read)) { grid-template-columns: minmax(0, 1fr); }
+  .os-stage > *, .os-stage-island > * { grid-column: 1 / -1; }
+  .os-stage-island { display: contents; }
+  .os-stage .os-stage-who { grid-column: 1; grid-row: 1; min-width: 0; }
+  .os-stage .os-stage-read { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
+  .os-stage-read .os-hero-big { margin-top: 0; }
+  .os-stage-numbers { margin-top: 18px; }
+  .os-stage-window { margin-top: 8px; }
+  .os-stage-body { margin-top: 30px; }
+  @media (width < 64rem) {
+    .os-stage { grid-template-columns: minmax(0, 1fr); }
+    .os-stage .os-stage-read { grid-column: 1; grid-row: auto; align-items: flex-start; margin-top: 30px; text-align: left; }
+    .os-stage-read .os-hero-big { font-size: 56px; }
+  }
+  @media (width < 48rem) {
+    .os-stage-read .os-pills { display: flex; align-self: stretch; }
+    .os-stage-read .os-pill { flex: 1 1 auto; justify-content: center; padding: 0 8px; }
   }
 }
 

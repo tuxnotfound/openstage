@@ -50,13 +50,18 @@ RSpec.describe "Days picked for a chart's window", type: :request do
     custom.css("form input").to_h { |input| [ input["name"], input.to_h.slice("type", "value", "min", "max") ] }
   end
 
-  # label: the chart's, for the days picked; commits: the toggle's count.
+  # label: the chart's, for the days picked; commits: the count the builder's
+  # page reads out, or the project's page's toggle.
   shared_examples "a window of days picked" do |path, label, commits|
     it "draws them, names them on the Pick dates pill and keeps them on every link" do
       get path, params: { range: range }
 
       expect(chart_label).to eq(label)
-      expect(page.at_css("[aria-label='Numbers on the chart']").text.squish).to match(/\A(On GitHub )?Commits #{commits}\b/)
+      if path == "/builder"
+        expect(page.css(".os-stage-read .os-hero-big, .os-stage-read .os-hero-what").map(&:text)).to eq([ commits.to_s, "commits, 1 Sep – 30 Sep" ])
+      else
+        expect(page.at_css("[aria-label='Numbers on the chart']").text.squish).to match(/\A(On GitHub )?Commits #{commits}\b/)
+      end
       expect(page.css(".os-xlabs span").map(&:text)).to eq([ "Sep 1", "Sep 16", "Sep 30" ])
       expect(window.css("a[aria-current]")).to be_empty
       expect(custom.at_css("summary").text.squish).to eq("1 Sep – 30 Sep")

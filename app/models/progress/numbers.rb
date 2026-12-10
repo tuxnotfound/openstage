@@ -16,10 +16,11 @@ module Progress
     # visits and views, sit beside them. nil for every number with lines.
     # bars: a chart draws it as bars, each project's part stacked on the
     # others', as the landing's sample draws commits; every other number it
-    # draws in lines.
-    Number = Data.define(:key, :label, :one, :group, :level, :money, :pickable, :beside, :bars) do
-      def initialize(beside: nil, bars: false, **fields)
-        super
+    # draws in lines. short: its name where a phone has no room for its
+    # label, as on a builder's page's pills; its label unless given.
+    Number = Data.define(:key, :label, :one, :group, :level, :money, :pickable, :beside, :bars, :short) do
+      def initialize(beside: nil, bars: false, short: nil, **fields)
+        super(beside: beside, bars: bars, short: short || fields[:label], **fields)
       end
 
       def level?
@@ -60,8 +61,8 @@ module Progress
     ALL = [
       Number.new(key: "commits", label: "Commits", one: "commit", group: "On GitHub", level: false, money: false, pickable: true, bars: true),
       Number.new(key: "mrr", label: "MRR", one: "MRR", group: "On Stripe", level: true, money: true, pickable: true),
-      Number.new(key: "customers", label: "Paying customers", one: "paying customer", group: "On Stripe", level: true, money: false, pickable: true),
-      Number.new(key: "visits", label: "Site visits", one: "site visit", group: "On your websites", level: false, money: false, pickable: true),
+      Number.new(key: "customers", label: "Paying customers", short: "Customers", one: "paying customer", group: "On Stripe", level: true, money: false, pickable: true),
+      Number.new(key: "visits", label: "Site visits", short: "Visits", one: "site visit", group: "On your websites", level: false, money: false, pickable: true),
       Number.new(key: "site_visitors", label: "Site visitors", one: "site visitor", group: "On your websites", level: false, money: false, pickable: true, beside: "visits"),
       Number.new(key: "visitors", label: "Visitors", one: "visitor", group: "On Openstage", level: false, money: false, pickable: false, beside: "views"),
       Number.new(key: "views", label: "Views", one: "view", group: "On Openstage", level: false, money: false, pickable: false),

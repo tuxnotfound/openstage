@@ -44,7 +44,7 @@
     <% if @linked %>
       <%= render "profiles/page/linked", user: @user, entry: @linked %>
     <% end %>
-    <section class="os-panel" aria-label="Profile">
+    <section class="os-panel os-stage" aria-label="Profile">
       <%= render "profiles/page/identity", user: @user %>
       <% if @empty %>
         <%= render "profiles/page/empty", user: @user %>
@@ -53,7 +53,7 @@
         <% view = serializer.attributes %>
         <% step = chart_step(@user, view) %>
         <%= react_island("progress", { initial: serializer.as_json, endpoint: api_progress_path(@user.username), mode: "page", step: step,
-                                       defaultRange: Progress::Window::DEFAULT, shippedTarget: "whats-new-panel" }, id: "progress", class: "mt-[30px]") do %>
+                                       defaultRange: Progress::Window::DEFAULT, shippedTarget: "whats-new-panel" }, id: "progress", class: "os-stage-island") do %>
           <%= render "charts/filter", view: view, mode: "page", step: step,
                      path_for: ->(changes) { progress_view_path(@user, **chart_params(view, default_range: Progress::Window::DEFAULT, **changes)) } %>
         <% end %>

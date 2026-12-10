@@ -379,6 +379,12 @@ RSpec.describe "Project pages", type: :request do
       user.update!(pro: true)
     end
 
+    # A pill's name, then its name on a phone after a slash where it has one.
+    def named(pill)
+      names = pill.css("span").map(&:text)
+      names.any? ? names.join(" / ") : pill.text.squish
+    end
+
     def toggles
       Nokogiri::HTML(response.body).css("[aria-label='Numbers on the chart'] > *").map { |toggle| [ toggle.text.squish, toggle["aria-current"] == "true" ] }
     end
@@ -477,10 +483,17 @@ RSpec.describe "Project pages", type: :request do
       expect(view["numbers"].pluck("key")).to eq(%w[commits visits])
     end
 
-    it "shows them on the builder's page too, beside every project's commits" do
+    it "shows them on the builder's page too, over every project's commits" do
       get "/builder"
 
-      expect(toggles).to eq([ [ "Commits 2", true ], [ "Site visits 1,204", true ] ])
+      page = Nokogiri::HTML(response.body)
+      pills = page.css(".os-stage-read [aria-label='Numbers on the chart'] a")
+      expect(pills.map { |pill| [ named(pill), pill["aria-current"] ] }).to eq([ [ "Commits", nil ], [ "Site visits / Visits", "true" ] ])
+      expect(page.css(".os-stage-read .os-hero-big, .os-stage-read .os-hero-what").map(&:text)).to eq([ "1,204", "site visits, last 30 days" ])
+      expect(page.css("svg[role='img'] path[data-number]").map { |path| path["data-number"] }.uniq).to eq(%w[commits visits])
+      expect(page.css("svg[role='img'] path[data-number='commits']").map { |path| path["style"] }.uniq).to eq([ "opacity: 0.42" ])
+      expect(page.css(".os-chart.stage .os-gridline, .os-chart.stage .os-ylab")).to be_empty
+      expect(page.css(".os-end.pulse")).to be_present
       row = Nokogiri::HTML(response.body).at_css("[data-chart-row='builder/side.app']")
       expect(row.css("td").map { |cell| cell.text.squish }).to eq([ "Commits 1", "Site visits 1,204", "Site visitors 800" ])
     end

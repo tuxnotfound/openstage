@@ -67,6 +67,21 @@ export function lineOf(lines: Lines, key: string, indexed: boolean): number {
   return indexed ? lines[key] ?? 0 : 0
 }
 
+// The numbers drawn once a builder's page's pill is clicked, as the
+// landing's sample draws them (ChartFilterHelper#chart_show_picked): one in
+// bars alone, or one in lines over the bars of any the page has in bars.
+export function pickedShow(keys: string[], key: string): string[] {
+  if (BAR_NUMBERS.includes(key)) return [key]
+  return [...keys.filter((each) => BAR_NUMBERS.includes(each)), key]
+}
+
+// The number a builder's page reads out big: the first drawn in lines, else
+// the first drawn (ChartFilterHelper#chart_read_number).
+export function readKey(lines: Lines): string | undefined {
+  const order = lineOrder(lines)
+  return order.find((key) => !BAR_NUMBERS.includes(key)) ?? order[0]
+}
+
 // What a toggle's click does: the lines after it, or what the chart says
 // instead. The last number drawn stays, and three is the most.
 export function toggled(lines: Lines, key: string, word: string): { lines: Lines } | { notice: string } {

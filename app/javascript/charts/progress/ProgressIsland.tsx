@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import CompareChart, { type ProjectNumber } from "../filter/CompareChart"
+import CompareChart, { STAGE_HEIGHT, type ProjectNumber } from "../filter/CompareChart"
 import { MarkIcon } from "../filter/Marks"
 import NumberToggles from "../filter/NumberToggles"
 import ProjectsTable, { csrfToken, type CellSwitches } from "../filter/ProjectsTable"
+import Readout from "../filter/Readout"
 import WindowPills from "../filter/WindowPills"
 import { lineOrder } from "../filter/lines"
 import { useFilter } from "../filter/useFilter"
@@ -11,7 +12,8 @@ import type { ProgressRange, ProgressView, ShippedItem, TableCell, TableRow, Tab
 
 // The chart filter on a builder's page, a project's page and the dashboard
 // (useFilter): the numbers above the chart, the window, the chart, and the
-// projects' table under it. The dashboard's switches save what visitors
+// projects' table under it; on a builder's page the numbers read out as the
+// landing's sample has them (Readout). The dashboard's switches save what visitors
 // see, then ask for the view again.
 
 export type ProgressProps = {
@@ -39,25 +41,16 @@ export default function ProgressIsland({ initial, endpoint, mode, defaultRange, 
   const cells = useCellSwitches(view, filter.reload)
 
   const toggles = <NumberToggles numbers={view.numbers} lines={lines} indexed={view.chart.indexed} changes={mode === "dashboard"} {...filter.numbers} />
-  const pills = <WindowPills range={view.range} calendar={view.calendar} target={filter.window} className={mode === "dashboard" ? "" : "max-md:flex max-md:w-full max-md:justify-between"} />
+  const pills = <WindowPills range={view.range} calendar={view.calendar} target={filter.window}
+                             className={{ dashboard: "", page: "os-stage-window", project: "max-md:flex max-md:w-full max-md:justify-between" }[mode]} />
   const shipped = shippedTarget ? document.getElementById(shippedTarget) : null
 
-  return (
-    <div aria-busy={busy} className={`transition-opacity ${busy ? "opacity-60" : ""}`}>
-      {mode === "dashboard" ? (
-        <>
-          <div className="os-between">
-            <h2 id="your-activity" className="os-h2">Your activity</h2>
-            {pills}
-          </div>
-          <div className="mt-5">{toggles}</div>
-        </>
-      ) : (
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">{toggles}{pills}</div>
-      )}
+  const fade = `transition-opacity ${busy ? "opacity-60" : ""}`
+  const body = (
+    <>
       <p role="status" className="mt-2.5 text-[13px] font-semibold text-ink-2 empty:mt-0">{filter.notice}</p>
-      <CompareChart chart={view.chart} lines={lines} focus={focus} height={mode === "dashboard" ? "h-[260px]" : ""}
-                    hidden={mode === "dashboard" ? cells.hidden : undefined} lead={mode === "dashboard" ? "entries" : "news"} />
+      <CompareChart chart={view.chart} lines={lines} focus={focus} height={mode === "dashboard" ? "h-[260px]" : mode === "page" ? STAGE_HEIGHT : ""}
+                    hidden={mode === "dashboard" ? cells.hidden : undefined} lead={mode === "dashboard" ? "entries" : "news"} stage={mode === "page"} />
       {step && view.chart.paths.length === 0 && (
         <p className="os-note mt-2" data-chart-step>{step.text} <a className="os-link text-[13px]" href={step.href} data-turbo="false">{step.label}</a></p>
       )}
@@ -71,7 +64,38 @@ export default function ProgressIsland({ initial, endpoint, mode, defaultRange, 
         </p>
       )}
       {mode === "dashboard" && cells.failed && <p role="status" className="os-note mt-2">That switch did not save. Try it again.</p>}
-      {shipped && view.shipped && createPortal(<Shipped shipped={view.shipped} />, shipped)}
+    </>
+  )
+  const portal = shipped && view.shipped && createPortal(<Shipped shipped={view.shipped} />, shipped)
+
+  // A builder's page lends its parts to the panel's grid (os-stage): its
+  // numbers at the top right, as the landing's sample reads them out, and
+  // the chart and the table under who the builder is.
+  if (mode === "page") {
+    return (
+      <>
+        <Readout numbers={view.numbers} lines={lines} pick={filter.pick} pills={pills} className={fade} />
+        <div aria-busy={busy} className={`os-stage-body ${fade}`}>{body}</div>
+        {portal}
+      </>
+    )
+  }
+
+  return (
+    <div aria-busy={busy} className={fade}>
+      {mode === "dashboard" ? (
+        <>
+          <div className="os-between">
+            <h2 id="your-activity" className="os-h2">Your activity</h2>
+            {pills}
+          </div>
+          <div className="mt-5">{toggles}</div>
+        </>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">{toggles}{pills}</div>
+      )}
+      {body}
+      {portal}
     </div>
   )
 }

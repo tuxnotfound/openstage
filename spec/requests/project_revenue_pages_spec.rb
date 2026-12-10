@@ -14,6 +14,12 @@ RSpec.describe "MRR on the chart pages", type: :request do
     revenue_day(product, day: today, currency: "usd", mrr: 421_000, subscriptions: 230)
   end
 
+  # A pill's name, then its name on a phone after a slash where it has one.
+  def named(pill)
+    names = pill.css("span").map(&:text)
+    names.any? ? names.join(" / ") : pill.text.squish
+  end
+
   def view
     get "/api/progress/builder", params: { project: repo.full_name, range: "30d" }
     JSON.parse(response.body)
@@ -36,6 +42,17 @@ RSpec.describe "MRR on the chart pages", type: :request do
     expect(number("mrr")["value"]).to eq("$4,210")
     expect(number("customers")["value"]).to eq("230")
     expect(view["drawn"]).to include("mrr")
+  end
+
+  it "reads MRR out on the builder's page where it stands today, over the commits, a pill for each number" do
+    get "/builder"
+    page = Nokogiri::HTML(response.body)
+    pills = page.css(".os-stage-read [aria-label='Numbers on the chart'] a")
+
+    expect(page.css(".os-stage-read .os-hero-big, .os-stage-read .os-hero-what").map(&:text)).to eq([ "$4,210", "MRR today" ])
+    expect(pills.map { |pill| [ named(pill), pill["aria-current"] ] }).to eq([ [ "Commits", nil ], [ "MRR", "true" ], [ "Paying customers / Customers", nil ] ])
+    expect(pills.map { |pill| Rack::Utils.parse_query(URI(pill["href"]).query)["show"] }).to eq([ "commits", nil, "commits,customers" ])
+    expect(page.css("svg[role='img'] path[data-number]").map { |path| path["data-number"] }.uniq).to eq(%w[commits mrr])
   end
 
   it "leaves them off on Free, which shows them only on the project's own view" do

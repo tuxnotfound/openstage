@@ -35,14 +35,25 @@ class ChartFilterSerializer < ApplicationSerializer
   # when no row in view shows it; split: the part of each row in view with
   # any, in the class of its colour, for the toggle's bar, and one empty
   # share for the rows past the palette together (OTHERS), so a builder with
-  # hundreds of projects keeps a bar that fits its toggle.
+  # hundreds of projects keeps a bar that fits its toggle; short: its name on
+  # a phone's pill; what: the words under its value on a builder's page
+  # (what_of).
   def number_of(total)
     number = total.number
-    { key: number.key, label: number.label, word: number.word, group: number.group, value: total.value ? @filter.counts.written(number, total.value) : "–",
+    value = total.value ? @filter.counts.written(number, total.value) : "–"
+    { key: number.key, label: number.label, short: number.short, word: number.word, group: number.group, value: value, what: what_of(number, value),
       split: split_of(total), change: (Progress::Change.of(total.value, total.previous)&.to_h if @changes) }
   end
 
   private
+
+  # What a value counts: a flow over the window, "commits, last 30 days"; a
+  # level where it stands, "MRR today", "MRR on 28 Oct".
+  def what_of(number, value)
+    labels = @filter.totals_window.labels
+    word = number.word_after(value)
+    number.level? ? "#{word} #{labels.level_words}" : "#{word}, #{labels.span_words}"
+  end
 
   # today, in the builder's zone, and earliest, the first day anything here
   # counted (nil with none), bound the days it offers; picked: the days

@@ -13,7 +13,7 @@ import type { CommitParts, LockedView, NewsItem, Ranked, RevenueParts, TabLink, 
 const words = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ").trim()
 
 const tile = (key: string, label: string, value: string, more: Partial<Tile> = {}): Tile => ({
-  key, label, word: label.toLowerCase(), group: "On your websites", value,
+  key, label, short: label, word: label.toLowerCase(), group: "On your websites", value, what: `${label.toLowerCase()}, last 30 days`,
   split: [{ key: "me/app", colorClass: "os-project-1", value: 3 }], change: { arrow: "▲", text: "120%", up: true }, figure: false, suffix: null, ...more,
 })
 const events = { toggle: () => {}, warm: () => {}, focus: () => {} }

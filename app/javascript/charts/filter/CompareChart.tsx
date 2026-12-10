@@ -20,7 +20,10 @@ import { onWidthChange } from "./widthChange"
 // any the server shows beside it. What shipped and was published sits on
 // the lines (Marks), its titles in the tooltip at its point. A number or a
 // project under the pointer or focus brings its lines forward, and the
-// marks on them.
+// marks on them. On a builder's page (stage) it takes the landing's
+// sample's look, as charts/_chart does: no gridlines nor their values, bars
+// under lines quieter, a softer ground, a pulsing dot where a line ends
+// today, and an axis across the panel.
 
 const WIDTH = 1000
 const HEIGHT = 280
@@ -31,6 +34,11 @@ const FADED = 0.14
 const GROUND = 0.2
 const GROUND_CROWDED = 0.1
 const CROWD = 4
+// A builder's page's: its chart's height (ChartFilterHelper::STAGE_HEIGHT),
+// its ground and how strong its bars stand under lines (STAGE_BARS).
+export const STAGE_HEIGHT = "h-[260px] md:h-[360px]"
+const STAGE_GROUND = 0.3
+const STAGE_BARS = 0.42
 
 export type Focus = { kind: "number" | "project"; key: string }
 type Path = CompareChartView["paths"][number]
@@ -50,9 +58,11 @@ type Props = {
   // Where a mark leads: the page's What's new, or the dashboard's entries;
   // none on analytics.
   lead?: Lead
+  // A builder's page's look.
+  stage?: boolean
 }
 
-export default function CompareChart({ chart, lines, focus, height = "", hidden, lead }: Props) {
+export default function CompareChart({ chart, lines, focus, height = "", hidden, lead, stage = false }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const ground = useId()
   const [at, setAt] = useState<number | null>(null)
@@ -73,7 +83,10 @@ export default function CompareChart({ chart, lines, focus, height = "", hidden,
     return top !== undefined && top < foot ? [{ path, top }] : []
   })
   const grounded = paths.filter((path) => line(path) === 0)
-  const groundColor = grounded.length > CROWD ? GROUND_CROWDED : GROUND
+  const groundColor = grounded.length > CROWD ? GROUND_CROWDED : stage ? STAGE_GROUND : GROUND
+  // Bars under lines stand back on a builder's page, until their project comes forward.
+  const barOpacity = (path: Path) => (!hot(path) ? FADED : stage && paths.length > 0 && !lit ? STAGE_BARS : 1)
+  const ticks = stage ? [] : chart.ticks
   const colors = [...new Set(grounded.map((path) => path.colorClass))]
   const ends = chart.today ? paths.flatMap((path) => {
     const top = pathTops(path.d).at(-1)
@@ -109,11 +122,11 @@ export default function CompareChart({ chart, lines, focus, height = "", hidden,
   return (
     <div className="mt-[18px]">
       <div ref={box} tabIndex={0} role="group" aria-roledescription="chart" aria-label={`${chart.ariaLabel}. Arrow keys move from point to point.`}
-           className={`os-chart ${height} touch-pan-y`}
+           className={`os-chart ${stage ? "stage" : ""} ${height} touch-pan-y`}
            onPointerDown={pointAt} onPointerMove={pointAt} onPointerCancel={() => setAt(null)}
            onPointerLeave={(event) => { if (event.pointerType === "mouse") setAt(null) }}
            onKeyDown={move} onFocus={() => setAt((was) => was ?? chart.columns.length - 1)} onBlur={() => setAt(null)}>
-        {chart.ticks.map((tick) => <div key={`grid-${tick.top}`} className="os-gridline" style={{ top: `${tick.top}%` }} />)}
+        {ticks.map((tick) => <div key={`grid-${tick.top}`} className="os-gridline" style={{ top: `${tick.top}%` }} />)}
         <div className="os-axis" />
         <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" aria-hidden="true">
           <defs>
@@ -125,7 +138,7 @@ export default function CompareChart({ chart, lines, focus, height = "", hidden,
           </defs>
           {bars.map((path) => (
             <path key={`${path.key}|${path.number}`} d={path.d} className={`${path.colorClass} fill-(--project) transition-opacity duration-150`}
-                  style={{ opacity: hot(path) ? 1 : FADED }} />
+                  style={{ opacity: barOpacity(path) }} />
           ))}
           {grounded.map((path) => (
             <path key={`ground-${path.key}|${path.number}`} d={groundOf(path.d, chart.base)} fill={`url(#${ground}${path.colorClass})`}
@@ -137,7 +150,7 @@ export default function CompareChart({ chart, lines, focus, height = "", hidden,
                   strokeDasharray={LINE_DASHES[line(path)] || undefined} style={{ opacity: hot(path) ? 1 : FADED }} />
           ))}
         </svg>
-        {chart.ticks.map((tick) => (tick.value || tick.values.length > 0) && (
+        {ticks.map((tick) => (tick.value || tick.values.length > 0) && (
           <div key={`label-${tick.top}`} className="os-ylab flex items-center gap-2.5" style={{ top: `${tick.top}%` }}>
             {tick.value ?? tick.values.map((each) => (
               <span key={each.key} className="inline-flex items-center gap-1">
@@ -147,7 +160,7 @@ export default function CompareChart({ chart, lines, focus, height = "", hidden,
           </div>
         ))}
         {ends.map(({ path, top }) => (
-          <span key={`end-${path.key}|${path.number}`} aria-hidden="true" className={`os-end ${path.colorClass} transition-opacity duration-150`}
+          <span key={`end-${path.key}|${path.number}`} aria-hidden="true" className={`os-end ${path.colorClass} ${stage ? "pulse" : ""} transition-opacity duration-150`}
                 style={{ top: `${top}%`, opacity: hot(path) ? 1 : FADED }} />
         ))}
         {column && <div className="pointer-events-none absolute inset-y-0 z-[1] w-px bg-ink-3" style={{ left: `${x}%` }} aria-hidden="true" />}

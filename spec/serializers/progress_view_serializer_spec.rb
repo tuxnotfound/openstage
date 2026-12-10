@@ -36,7 +36,7 @@ RSpec.describe ProgressViewSerializer do
     it "sends a toggle per number with its total and each project's part, the numbers drawn, and the table" do
       json = view
 
-      expect(json["numbers"]).to eq([ { "key" => "commits", "label" => "Commits", "word" => "commits", "group" => "On GitHub", "value" => "3", "change" => nil,
+      expect(json["numbers"]).to eq([ { "key" => "commits", "label" => "Commits", "short" => "Commits", "word" => "commits", "group" => "On GitHub", "value" => "3", "what" => "commits, last 30 days", "change" => nil,
                                         "split" => [ { "key" => "me/app", "colorClass" => "os-project-1", "value" => 2 },
                                                     { "key" => "me/lib", "colorClass" => "os-project-2", "value" => 1 } ] } ])
       expect(json).to include("range" => "30d", "words" => "last 30 days", "selected" => [], "drawn" => [ "commits" ], "defaultShow" => [ "commits" ])

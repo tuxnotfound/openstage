@@ -91,6 +91,15 @@ RSpec.describe Progress::DrawService do
       expect(service.chart.paths.map { |path| [ path[2], path.last ] }).to eq([ [ "commits", true ], [ "mrr", false ], [ "visits", false ] ])
     end
 
+    it "opens a builder's page on its numbers in bars and the first of the rest, and draws what a link asks for as asked" do
+      all = row("me/app", %w[commits visits mrr])
+      opening = ->(**options) { described_class.new(rows: [ all ], counts: counts, totals_window: totals_window, default_show: %w[commits mrr visits], **options).tap(&:call!) }
+
+      expect(opening.call(single: true).drawn.map(&:key)).to eq(%w[commits mrr])
+      expect(opening.call.drawn.map(&:key)).to eq(%w[commits mrr visits])
+      expect(opening.call(single: true, show: %w[visits mrr]).drawn.map(&:key)).to eq(%w[visits mrr])
+    end
+
     it "draws a level that fell to nothing by the window's end" do
       stood = ((today - 50)..(today - 40)).to_h { |day| [ day, 10.0 ] }
       gone = Progress::Counts.new(days: { "mrr" => { "me/app" => stood } }, firsts: { "mrr" => { "me/app" => today - 50 } }, through: today, currency: "usd")

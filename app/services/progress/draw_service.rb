@@ -32,8 +32,9 @@ module Progress
     # or "page". items: the shipped and published entries the page lists,
     # which the chart marks. builder: the builder's own view. numbers: the
     # numbers the page lists, in its order; every one, in the pages' order
-    # (Numbers::ALL), for none.
-    attr_accessor :rows, :counts, :totals_window, :show, :default_show, :average, :lone, :per, :items, :builder, :numbers
+    # (Numbers::ALL), for none. single: whether the page opens on one number
+    # in lines at most, over its numbers in bars, as a builder's page does.
+    attr_accessor :rows, :counts, :totals_window, :show, :default_show, :average, :lone, :per, :items, :builder, :numbers, :single
     # shown: every number a row shows, in the page's order, the table's;
     # totals: a Total of each the chart can draw, the toggles'; window: the
     # chart's points.
@@ -76,7 +77,7 @@ module Progress
     def execute
       @shown = (numbers || Numbers::ALL).select { |number| Array(rows).any? { |row| seen?(row, number.key) } }
       @totals = shown.select(&:drawable?).map { |number| total(number) }
-      @default_drawn = drawable(default_show)
+      @default_drawn = opening(drawable(default_show))
       @drawn = drawable(show).presence || default_drawn.presence || totals.first(1).map(&:number)
       @chart = draw
     end
@@ -87,6 +88,15 @@ module Progress
     def drawable(keys)
       numbers = totals.map(&:number)
       Array(keys).filter_map { |key| numbers.find { |number| number.key == key } }.uniq.first(MAX_DRAWN)
+    end
+
+    # The numbers a page opens on: on a builder's page (single), those in
+    # bars and the first of the rest, as the landing's sample draws them.
+    def opening(numbers)
+      return numbers unless single
+
+      bars, lines = numbers.partition(&:bars?)
+      bars + lines.first(1)
     end
 
     def draw

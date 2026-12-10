@@ -119,6 +119,14 @@ describe("the gridlines' values", () => {
     expect(labels(html)).toEqual(["2"])
   })
 
+  test("are gone from a builder's page, with their gridlines", () => {
+    const html = renderToStaticMarkup(<CompareChart chart={chart({ paths: [path("commits")], ticks: [{ value: "2", top: 50, values: [] }] })} lines={{ commits: 0 }} focus={null} stage />)
+
+    expect(labels(html)).toEqual([])
+    expect(html).not.toContain("os-gridline")
+    expect(html).toContain('class="os-chart stage')
+  })
+
   test("name each number's value beside its line's sample on a chart that compares them, in its line style", () => {
     const ticks = [{ value: null, top: 50, values: [{ key: "mrr", label: "20" }, { key: "visits", label: "200" }] }]
     const html = renderToStaticMarkup(<CompareChart chart={chart({ paths: [path("mrr"), path("visits")], ticks, indexed: true })}
@@ -143,6 +151,13 @@ describe("a line's ground and its end", () => {
     expect(grounds(html)).toBe(1)
     expect(html).toContain('class="os-ground os-project-1"')
     expect(ends(html)).toEqual([25])
+  })
+
+  test("pulses its dot and grounds it a little stronger on a builder's page", () => {
+    const html = renderToStaticMarkup(<CompareChart chart={chart({ paths: [path("visits")] })} lines={{ visits: 0 }} focus={null} stage />)
+
+    expect(html).toMatch(/class="os-end os-project-1 pulse /)
+    expect(html).toContain('<stop offset="0" stop-opacity="0.3"')
   })
 
   test("ends with no dot on a window that ended before today, or on the chart's foot", () => {
@@ -179,6 +194,16 @@ describe("bars", () => {
     const html = renderToStaticMarkup(<CompareChart chart={chart({ paths: [bar, line], base: 196.0 })} lines={lines} focus={{ kind: "project", key: "me/app" }} />)
 
     expect(html).toMatch(/fill-\(--project\) transition-opacity duration-150" style="opacity:0.14"/)
+  })
+
+  test("stand back under the lines on a builder's page until their project comes forward, and stand whole alone", () => {
+    const quiet = renderToStaticMarkup(<CompareChart chart={chart({ paths: [bar, line], base: 196.0 })} lines={lines} focus={null} stage />)
+    const forward = renderToStaticMarkup(<CompareChart chart={chart({ paths: [bar, line], base: 196.0 })} lines={lines} focus={{ kind: "project", key: "me/lib" }} stage />)
+    const alone = renderToStaticMarkup(<CompareChart chart={chart({ paths: [bar], base: 280 })} lines={{ commits: BARS }} focus={null} stage />)
+
+    expect(quiet).toMatch(/fill-\(--project\) transition-opacity duration-150" style="opacity:0.42"/)
+    expect(forward).toMatch(/fill-\(--project\) transition-opacity duration-150" style="opacity:1"/)
+    expect(alone).toMatch(/fill-\(--project\) transition-opacity duration-150" style="opacity:1"/)
   })
 
   test("wear a sample of bars where a line wears its own", () => {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest"
-import { BARS, apiUrl, boxed, fitting, groundOf, lineOf, lineOrder, linesFrom, pageUrl, pathTops, reconcile, tipLeft, toggled, within } from "../../app/javascript/charts/filter/lines"
+import { BARS, apiUrl, boxed, fitting, groundOf, lineOf, lineOrder, linesFrom, pageUrl, pathTops, pickedShow, readKey, reconcile, tipLeft, toggled, within } from "../../app/javascript/charts/filter/lines"
 
 describe("the lines of the numbers drawn", () => {
   test("follow the order the page names them in", () => {
@@ -148,5 +148,19 @@ describe("a view's addresses", () => {
     const place = { range: "90d", show: ["views"], projects: ["page", "me/app"] }
     expect(pageUrl("http://x.test/analytics?metric=site&pages%5B%5D=me%2Fapp", place, { range: "30d", show: ["commits"] }, { projects: true, dropped: ["pages", "pages[]", "metric"] }))
       .toBe("/analytics?range=90d&show=views&projects=page,me/app")
+  })
+})
+
+describe("a builder's page's numbers", () => {
+  test("read out the one drawn in lines, else the one in bars", () => {
+    expect(readKey(linesFrom(["commits", "visits"]))).toBe("visits")
+    expect(readKey(linesFrom(["commits"]))).toBe("commits")
+    expect(readKey({})).toBeUndefined()
+  })
+
+  test("draw a pill's number over the page's bars, or the bars alone", () => {
+    expect(pickedShow(["commits", "mrr", "visits"], "visits")).toEqual(["commits", "visits"])
+    expect(pickedShow(["commits", "visits"], "commits")).toEqual(["commits"])
+    expect(pickedShow(["mrr", "visits"], "mrr")).toEqual(["mrr"])
   })
 })
