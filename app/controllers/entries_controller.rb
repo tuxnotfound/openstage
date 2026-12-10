@@ -4,7 +4,13 @@ class EntriesController < ApplicationController
   before_action :require_authentication
   before_action :set_entry, only: [ :show, :edit, :update, :destroy ]
 
+  # Post entry, from the box. Post to X sends the box to X's compose box
+  # first (XSends::SendService), and the box holds it until the post is
+  # found there; Post entry from a box holding it closes it (XSends::PostService).
   def create
+    return send_to_x if params[:to_x].present?
+    return post_held if held_send
+
     @entry = current_user.entries.build(entry_params)
     @entry.source = :manual
 
@@ -44,6 +50,25 @@ class EntriesController < ApplicationController
 
   def set_entry
     @entry = current_user.entries.find(params[:id])
+  end
+
+  def send_to_x
+    service = XSends::SendService.new(user: current_user, x_send: held_send, fields: entry_params.to_h, x_username: params[:x_username])
+    return redirect_to(dashboard_path, alert: service.errors.full_messages.to_sentence) unless service.call
+
+    redirect_to helpers.x_compose_url(service.x_send.text), allow_other_host: true, status: :see_other
+  end
+
+  # The send the box held, when Post to X or Post entry came from it.
+  def held_send
+    @held_send ||= current_user.x_sends.typed.open.find_by(id: params[:x_send_id]) if params[:x_send_id].present?
+  end
+
+  def post_held
+    service = XSends::PostService.new(user: current_user, x_send: held_send, fields: entry_params.to_h)
+    return redirect_to(dashboard_path, alert: service.errors.full_messages.to_sentence) unless service.call
+
+    redirect_to dashboard_path, notice: "Entry posted."
   end
 
   def entry_params

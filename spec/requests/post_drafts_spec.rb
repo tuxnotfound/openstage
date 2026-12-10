@@ -151,15 +151,13 @@ RSpec.describe "Drafted posts", type: :request do
         expect(draft.reload).to have_attributes(entry: Entry.manual.sole, shared_on_x: false)
       end
 
-      it "puts it on the stage with Post to X when Openstage has no X username, then sends the tab to X's compose box with the post, and leaves the message for the dashboard" do
+      it "posts nothing with Post to X when Openstage has no X username, and keeps the draft in the box with the refusal" do
         post post_draft_entry_path(draft), params: fields.merge(to_x: "1")
 
-        expect(response).to have_http_status(:see_other)
-        expect(response.location).to eq("https://x.com/intent/tweet?text=Readers+can+now+get+a+weekly+digest.+It+goes+out+on+Mondays+%26+in+your+zone.")
-        expect(draft.reload).to have_attributes(entry: Entry.manual.sole, shared_on_x: true)
-
-        get dashboard_path
-        expect(response.body).to include("Entry posted. To link your post on X, edit the entry and paste its address.")
+        expect(response).to redirect_to(dashboard_path(draft: draft.id))
+        expect(flash[:alert]).to eq("Add your X username to post to X.")
+        expect(Entry.manual.count).to eq(0)
+        expect(XSend.count).to eq(0)
       end
 
       context "with the builder's X username" do
@@ -173,11 +171,11 @@ RSpec.describe "Drafted posts", type: :request do
           expect(response.location).to eq("https://x.com/intent/tweet?text=Readers+can+now+get+a+weekly+digest.+It+goes+out+on+Mondays+%26+in+your+zone.")
           expect(flash[:notice].to_s).not_to start_with("Entry posted")
           expect(Entry.manual.count).to eq(0)
-          expect(draft.reload.x_sent).to include("post" => "Readers can now get a weekly digest. It goes out on Mondays & in your zone.")
-          expect(FindOnXJob).to have_been_enqueued.with(draft.id, draft.x_sent_at.iso8601(6))
+          expect(draft.reload.x_send.fields).to include("post" => "Readers can now get a weekly digest. It goes out on Mondays & in your zone.")
+          expect(FindOnXJob).to have_been_enqueued.with(draft.x_send.id, draft.x_send.sent_at.iso8601(6))
         end
 
-        it "takes it from the field beside Post to X, saved for the next time" do
+        it "takes it from Post to X's ask, saved for the next time" do
           post post_draft_entry_path(draft), params: fields.merge(to_x: "1", x_username: "@nora_ships")
 
           expect(user.reload.x_username).to eq("nora_ships")
@@ -191,7 +189,7 @@ RSpec.describe "Drafted posts", type: :request do
 
           expect(response).to redirect_to(dashboard_path(draft: draft.id))
           expect(flash[:alert]).to eq("X username takes letters, numbers and underscores, up to 15")
-          expect(draft.reload.x_sent_at).to be_nil
+          expect(draft.reload.x_send).to be_nil
         end
 
         it "still puts it on the stage with Post entry while it waits" do
@@ -201,11 +199,21 @@ RSpec.describe "Drafted posts", type: :request do
 
           expect(flash[:notice]).to eq("Entry posted.")
           expect(draft.reload).to have_attributes(entry: Entry.manual.sole, shared_on_x: false)
+          expect(draft.x_send.entry).to eq(Entry.manual.sole)
+        end
+
+        it "keeps the draft in the box with the refusal when the post is empty" do
+          user.update!(x_username: "nora_ships")
+          post post_draft_entry_path(draft), params: fields.deep_merge(entry: { post: "" }, to_x: "1")
+
+          expect(response).to redirect_to(dashboard_path(draft: draft.id))
+          expect(flash[:alert]).to eq("Title can't be blank")
+          expect(draft.reload.x_send).to be_nil
         end
       end
 
       it "keeps the draft in the box with the refusal when the post is empty" do
-        post post_draft_entry_path(draft), params: fields.deep_merge(entry: { post: "" }, to_x: "1")
+        post post_draft_entry_path(draft), params: fields.deep_merge(entry: { post: "" })
 
         expect(response).to redirect_to(dashboard_path(draft: draft.id))
         expect(flash[:alert]).to eq("Title can't be blank")

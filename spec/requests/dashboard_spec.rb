@@ -28,9 +28,9 @@ RSpec.describe "Dashboard", type: :request do
       it "gives a new Free account's first screen two filled buttons: Post entry and Go Pro" do
         get "/dashboard"
 
-        filled = Nokogiri::HTML(response.body).css("main .os-btn")
+        filled = Nokogiri::HTML(response.body).css("main .os-btn").reject { |button| button.ancestors("details:not([open])").any? }
         expect(filled.map { |button| button["value"] || button.text.squish }.uniq).to eq([ "Post entry", "Go Pro for $7 a month" ])
-        expect(Nokogiri::HTML(response.body).css(".dt-send .os-btn").size).to eq(1)
+        expect(Nokogiri::HTML(response.body).css(".dt-send .os-btn").count { |button| button.ancestors("details").none? }).to eq(1)
       end
 
       it "opens on Projects, with nothing selected, and on Entries when the address names it" do

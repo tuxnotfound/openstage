@@ -1,5 +1,6 @@
 class User < ApplicationRecord
   include Contacts
+  include Drafts
   include GithubToken
   include SignupRef
   include Syncs
@@ -21,8 +22,6 @@ class User < ApplicationRecord
   has_many :events, dependent: :delete_all
   has_many :subscriptions, dependent: :delete_all
   has_many :github_repos, dependent: :destroy
-  has_many :post_drafts, dependent: :delete_all
-  has_many :post_draft_groupings, dependent: :delete_all
   has_many :revenue_accounts, dependent: :delete_all
   has_many :revenue_products, through: :revenue_accounts
   has_many :site_visit_days, through: :github_repos

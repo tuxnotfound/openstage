@@ -1,0 +1,8 @@
+<%# What Post to X sent, while the box holds it: looked for on X, the page
+    coming again until the post is found and the entry is on the stage
+    (reload controller), then that it was not found. %>
+<% if x_send.waiting? %>
+  <span data-controller="reload" data-x-wait>Looking for your post on X. Once it's there, the entry goes on your stage.</span>
+<% else %>
+  <span data-x-missed>Your post wasn't found on X. Post entry puts it on your stage.</span>
+<% end %>

@@ -7,10 +7,10 @@ import { Controller } from "@hotwired/stimulus"
 // its last 28 px down. A click outside the box, or Escape, folds it back to
 // its line. The fields only hide, so what was typed in them stays.
 // With a draft in it (held), the box comes open and stays so: a click
-// outside and Escape leave it as it is. After Post to X, which opens X in a
-// tab of its own, this tab loads its page again once the builder comes back
-// to it: the draft waiting for its post on X, or, posted, the entry and its
-// message.
+// outside and Escape leave it as it is; so with an entry sent to X in it.
+// After Post to X, which opens X in a tab of its own, this tab loads its
+// page again once the builder comes back to it: the box holding what it
+// sent while the post is looked for on X.
 const TIME = 420
 const EASE = "cubic-bezier(.33, 1, .68, 1)"
 const SLIDE = "translateY(-28px)"
@@ -82,9 +82,10 @@ export default class extends Controller {
   }
 
   // Post to X was pressed: once this tab is left and shown again, its page
-  // comes back as it now is, the draft in it still when it waits for X.
-  sent() {
-    if (this.back) return
+  // comes back as it now is, the box holding what it sent. Not when the
+  // form stops short, as Post to X's ask with no X username in it does.
+  sent(event) {
+    if (event?.currentTarget?.form?.checkValidity() === false || this.back) return
     this.back = () => {
       const page = window.location.href
       if (document.visibilityState === "hidden") this.left = true

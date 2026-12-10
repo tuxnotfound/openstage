@@ -7,8 +7,11 @@
     Draft again, send the forms after the box's own (draft-features, which
     puts a project's commits into features, and draft-ask), as a form
     cannot hold another. A draft in the box takes the form's place and holds
-    the box open. %>
-<section class="os-panel dt-box" aria-labelledby="log-update" data-controller="composer" data-tour="entry"<% if @draft %> data-composer-held-value="true"<% end %>>
+    the box open. Post to X sends what was typed to X's compose box; the box
+    then holds it, open and filled in as it was sent, until the post is
+    found on X and the entry is on the stage, or the builder posts it or
+    clears it (XSends::SendService). %>
+<section class="os-panel dt-box" aria-labelledby="log-update" data-controller="composer" data-tour="entry"<% if @draft || @x_send %> data-composer-held-value="true"<% end %>>
   <div class="dt-box-head">
     <h2 id="log-update" class="os-h3">What did you build?</h2>
     <p class="dt-week">
@@ -28,22 +31,33 @@
   <% if @draft %>
     <%= render "dashboard/draft_form", draft: @draft %>
   <% else %>
-  <%= form_with url: entries_path, method: :post, scope: :entry, class: "dt-form",
+  <% sent = @x_send&.fields || {} %>
+  <%= form_with url: entries_path, method: :post, scope: :entry, class: class_names("dt-form", open: @x_send),
                 data: { composer_target: "form", action: "focusin->composer#open keydown.esc->composer#escape" } do |f| %>
-    <%= render "entries/type_picker", f: f, current: "milestone", id_prefix: "entry_type", css: "dt-kinds" %>
-    <%= f.text_field :title, placeholder: "In one line", aria: { label: "What you built, in one line" }, class: "os-field dt-line",
+    <% if @x_send %><%= hidden_field_tag :x_send_id, @x_send.id, id: nil %><% end %>
+    <%= render "entries/type_picker", f: f, current: sent["entry_type"].presence || "milestone", id_prefix: "entry_type", css: "dt-kinds" %>
+    <%= f.text_field :title, value: sent["title"], placeholder: "In one line", aria: { label: "What you built, in one line" }, class: "os-field dt-line",
           data: { composer_target: "line", action: "click->composer#open" } %>
     <%= render "dashboard/post_entry", f: f, css: "dt-shut", pick: @draft_pick %>
-    <%= f.text_area :body, placeholder: "More detail (optional)", rows: 2, aria: { label: "More detail (optional)" }, class: "os-area dt-area" %>
-    <%= f.url_field :url, placeholder: "Link (optional)", aria: { label: "Link (optional)" }, class: "os-field dt-url" %>
-    <%= f.text_field :repo_name, list: "project-suggestions", placeholder: "Project / repo (optional)",
+    <%= f.text_area :body, value: sent["body"], placeholder: "More detail (optional)", rows: 2, aria: { label: "More detail (optional)" },
+          class: "os-area dt-area" %>
+    <%= f.url_field :url, value: sent["url"], placeholder: "Link (optional)", aria: { label: "Link (optional)" }, class: "os-field dt-url" %>
+    <%= f.text_field :repo_name, value: sent["repo_name"], list: "project-suggestions", placeholder: "Project / repo (optional)",
           aria: { label: "Project / repo (optional)" }, class: "os-field dt-repo" %>
-    <%= f.datetime_local_field :occurred_at, value: Time.current.strftime("%Y-%m-%dT%H:%M"), aria: { label: "When" }, class: "os-field dt-when" %>
+    <%= f.datetime_local_field :occurred_at, value: sent["occurred_at"].presence || Time.current.strftime("%Y-%m-%dT%H:%M"), aria: { label: "When" },
+          class: "os-field dt-when" %>
     <div class="dt-send">
-      <span class="os-xs os-muted">Shows on your stage and on its project's page.</span>
-      <%= render "dashboard/post_entry", f: f, css: nil %>
+      <% if @x_send %>
+        <p class="dt-week"><%= render "dashboard/on_x", x_send: @x_send %></p>
+      <% else %>
+        <span class="os-xs os-muted">Shows on your stage and on its project's page.</span>
+      <% end %>
+      <%= render "dashboard/post_entry", f: f, css: nil, held: @x_send.present? %>
     </div>
   <% end %>
+  <% end %>
+  <% if @x_send %>
+    <%= form_with url: x_send_path(@x_send), method: :delete, id: "x-send-clear", html: { hidden: true } do %><% end %>
   <% end %>
   <% if @draft || (@draft_offer&.any? && @draft_offer.drafts_left.positive?) %>
     <%= form_with url: post_drafts_path, id: "draft-ask", html: { hidden: true } do %><% end %>

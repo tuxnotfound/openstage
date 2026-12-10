@@ -7,7 +7,7 @@ RSpec.describe PostDrafts::PostService do
   let(:post) { "In shipnote you can now schedule a note. Readers get a digest on Mondays! Is it on? Yes." }
 
   def service(**overrides)
-    described_class.new(user: user, draft: draft, post: post, kind: "shipped", link: "", project: "nora/shipnote",
+    described_class.new(user: user, draft: draft, post: post, entry_type: "shipped", url: "", repo_name: "nora/shipnote",
                         occurred_at: "2026-11-30T17:02", to_x: nil, **overrides)
   end
 
@@ -21,7 +21,7 @@ RSpec.describe PostDrafts::PostService do
   end
 
   it "cuts at the first . ! or ? a space follows, so a version or a link stays whole" do
-    posting = service(post: "Released v1.2.0 of shipnote.io's widget! The bell shows unread notes.", kind: "released")
+    posting = service(post: "Released v1.2.0 of shipnote.io's widget! The bell shows unread notes.", entry_type: "released")
     posting.call
 
     expect(posting.entry).to have_attributes(title: "Released v1.2.0 of shipnote.io's widget!", body: "The bell shows unread notes.", entry_type: "released")
@@ -42,7 +42,7 @@ RSpec.describe PostDrafts::PostService do
   end
 
   it "takes the link, and a kind only from the box's five" do
-    posting = service(link: "https://x.com/nora/status/1", kind: "posted")
+    posting = service(url: "https://x.com/nora/status/1", entry_type: "posted")
     posting.call
 
     expect(posting.entry).to have_attributes(url: "https://x.com/nora/status/1", entry_type: "shipped")
@@ -57,10 +57,17 @@ RSpec.describe PostDrafts::PostService do
     expect(other.reload).to have_attributes(entry: Entry.last, shared_on_x: true)
   end
 
-  it "keeps where the post is on X, once found there" do
+  it "closes what Post to X sent from the draft, with where the post is on X once found there" do
+    x_send = create(:x_send, user: user, post_draft: draft)
     service(to_x: true, x_post_url: "https://x.com/nora/status/42").call
 
-    expect(draft.reload).to have_attributes(shared_on_x: true, x_post_url: "https://x.com/nora/status/42")
+    expect(draft.reload).to have_attributes(shared_on_x: true)
+    expect(x_send.reload).to have_attributes(entry: draft.entry, post_url: "https://x.com/nora/status/42")
+
+    other = create(:post_draft, user: user, github_repo: repo)
+    sent = create(:x_send, user: user, post_draft: other)
+    service(draft: other).call
+    expect(sent.reload).to have_attributes(entry: other.reload.entry, post_url: nil)
   end
 
   it "refuses a draft posted since it was read, as when Post entry and a find on X come at once" do
@@ -80,10 +87,11 @@ RSpec.describe PostDrafts::PostService do
     expect(draft.reload.entry).to be_nil
   end
 
-  it "rolls the entry back when the link is refused" do
-    posting = service(link: "javascript:alert(1)")
+  it "refuses a link the entry refuses, and leaves the draft as it was" do
+    posting = service(url: "javascript:alert(1)")
 
     expect { expect(posting.call).to be(false) }.not_to change(Entry, :count)
+    expect(posting.errors.full_messages).to eq([ "Url must start with http:// or https://" ])
     expect(draft.reload.entry).to be_nil
   end
 

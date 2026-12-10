@@ -32,21 +32,4 @@ RSpec.describe PostDraft do
       expect(described_class.open_to?(builder)).to be(true)
     end
   end
-
-  describe "#waiting_on_x? and #missed_on_x?" do
-    let(:draft) { create(:post_draft) }
-
-    it "waits for 15 minutes from Post to X, then misses, and neither once posted or never sent" do
-      expect([ draft.waiting_on_x?, draft.missed_on_x? ]).to eq([ false, false ])
-
-      draft.x_sent_at = 14.minutes.ago
-      expect([ draft.waiting_on_x?, draft.missed_on_x? ]).to eq([ true, false ])
-
-      draft.x_sent_at = 16.minutes.ago
-      expect([ draft.waiting_on_x?, draft.missed_on_x? ]).to eq([ false, true ])
-
-      draft.entry = create(:entry, user: draft.user, source: "manual")
-      expect([ draft.waiting_on_x?, draft.missed_on_x? ]).to eq([ false, false ])
-    end
-  end
 end

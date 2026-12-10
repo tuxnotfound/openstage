@@ -1,0 +1,21 @@
+<%# Post to X: a tab of its own, which goes on to X's compose box with what
+    the box holds; the tab left behind loads its page again when the
+    builder comes back to it (composer controller). When Openstage has no X
+    username for the builder, it asks first, in a menu under the button as
+    Draft an entry's: the field, and Post to X. The field is off while the
+    menu is shut, so Post entry never waits on it (x-name controller).
+    css: the button's own class. %>
+<% go = { type: "submit", name: "to_x", value: "1", formtarget: "_blank" } %>
+<% if current_user.x_username.present? %>
+  <%= tag.button "Post to X", class: css, **go, data: { turbo: "false", action: "composer#sent" } %>
+<% else %>
+  <%= tag.details class: "dt-draft dt-xask", data: { controller: "dropdown x-name", action: "toggle->x-name#toggle" } do %>
+    <summary class="<%= css %>">Post to X</summary>
+    <div class="dt-xask-list">
+      <label class="os-label" for="x_username">X username</label>
+      <%= text_field_tag :x_username, nil, placeholder: "@", required: true, disabled: true, autocapitalize: "off", spellcheck: false,
+            class: "os-field", data: { x_name_target: "field" } %>
+      <%= tag.button "Post to X", class: "os-btn", **go, data: { turbo: "false", action: "composer#sent x-name#sent" } %>
+    </div>
+  <% end %>
+<% end %>

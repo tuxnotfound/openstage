@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_000002) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_000003) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -215,9 +215,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_000002) do
     t.bigint "post_draft_grouping_id"
     t.integer "picked", default: [], null: false, array: true
     t.bigint "commit_ids", default: [], null: false, array: true
-    t.datetime "x_sent_at"
-    t.jsonb "x_sent"
-    t.string "x_post_url"
     t.index ["entry_id"], name: "index_post_drafts_on_entry_id"
     t.index ["github_repo_id"], name: "index_post_drafts_on_github_repo_id"
     t.index ["post_draft_grouping_id"], name: "index_post_drafts_on_post_draft_grouping_id"
@@ -543,6 +540,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_000002) do
     t.index ["user_id", "week_start"], name: "index_week_cards_on_user_id_and_week_start", unique: true
   end
 
+  create_table "x_sends", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "post_draft_id"
+    t.bigint "entry_id"
+    t.jsonb "fields", default: {}, null: false
+    t.datetime "sent_at", null: false
+    t.string "post_url"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entry_id"], name: "index_x_sends_on_entry_id"
+    t.index ["post_draft_id"], name: "index_x_sends_on_post_draft_id", unique: true
+    t.index ["user_id"], name: "index_x_sends_on_user_id"
+  end
+
   add_foreign_key "badge_impressions", "users"
   add_foreign_key "dismissed_commits", "users", on_delete: :cascade
   add_foreign_key "entries", "users"
@@ -584,4 +595,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_000002) do
   add_foreign_key "subscriptions", "users"
   add_foreign_key "sync_logs", "users"
   add_foreign_key "week_cards", "users", on_delete: :cascade
+  add_foreign_key "x_sends", "entries", on_delete: :cascade
+  add_foreign_key "x_sends", "post_drafts", on_delete: :cascade
+  add_foreign_key "x_sends", "users", on_delete: :cascade
 end

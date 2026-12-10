@@ -439,8 +439,10 @@
   .dt-draft-list .dt-feats-go:disabled { background: var(--color-accent); color: var(--color-on-accent); opacity: .5; cursor: not-allowed; }
   .dt-draft-alert { margin: 4px 10px 6px; max-width: 240px; font-size: 13px; color: var(--color-down); white-space: normal; }
   .dt-acts { display: inline-flex; gap: 8px; }
-  /* The X username Post to X asks for when Openstage has none, as wide as a button. */
-  .dt-acts > .dt-xname { width: 150px; }
+  /* Post to X's ask, when Openstage has no X username: a menu as Draft an entry's, holding the field and the button. */
+  .dt-xask-list { position: absolute; z-index: 6; top: calc(100% + 6px); right: 0; display: grid; gap: 8px; width: 260px; box-sizing: border-box;
+    padding: 12px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-surface);
+    box-shadow: 0 10px 30px rgb(0 0 0 / .28); }
   /* Under the note, when the row is too narrow for both, the buttons keep to the right. */
   .dt-send > .dt-acts { margin-left: auto; }
   /* A draft in the box: the post takes the left column, tall enough to show 280 characters at every width. */
@@ -453,6 +455,10 @@
     /* The menu shares out like a button: its padding on the menu, its button over it. */
     .dt-form .dt-acts > .dt-draft { padding-inline: 20px; }
     .dt-form .dt-draft > summary { flex: 1; margin-inline: -20px; }
+    /* Post to X's ask opens under the row of buttons, as wide as it, wherever the button falls in it. */
+    .dt-form .dt-acts:has(> .dt-xask) { position: relative; }
+    .dt-form .dt-acts > .dt-xask { position: static; }
+    .dt-xask-list { left: 0; right: 0; width: auto; }
   }
   @media (max-width: 720px) {
     .dt-draft-list { right: auto; left: 0; }

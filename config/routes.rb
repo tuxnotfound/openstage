@@ -110,6 +110,8 @@ Rails.application.routes.draw do
   resources :post_drafts, only: :create do
     resource :entry, only: :create, module: :post_drafts
   end
+  # Clear, on the entry box while it holds an entry sent with Post to X.
+  resources :x_sends, only: :destroy
 
   # Checkout / Billing
   post "/checkout", to: "checkouts#create", as: :checkout

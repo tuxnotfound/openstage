@@ -70,6 +70,7 @@ class DashboardController < ApplicationController
     load_tour
     load_week
     load_drafts
+    load_held_send
     load_open_project
     @untagged = untagged
     @show_pro_activated = params[:pro] == "activated" && current_user.pro?
@@ -110,7 +111,7 @@ class DashboardController < ApplicationController
   def load_drafts
     return unless AnthropicGateway.configured? && PostDraft.open_to?(current_user)
 
-    @draft = current_user.post_drafts.drafted.where(entry_id: nil).includes(:github_repo).find_by(id: params[:draft]) if params[:draft].present?
+    @draft = current_user.post_drafts.drafted.where(entry_id: nil).includes(:github_repo, :x_send).find_by(id: params[:draft]) if params[:draft].present?
     return if @draft
 
     @draft_offer = PostDrafts::Offer.new(current_user)
@@ -123,6 +124,12 @@ class DashboardController < ApplicationController
     row = @draft_offer.rows.find { |offered| offered.repo.id.to_s == params[:features] }
     pick = PostDrafts::Pick.new(current_user, row.repo, @draft_offer) if row
     pick if pick&.grouping
+  end
+
+  # An entry typed in the box and sent with Post to X, which the box holds
+  # until it is on the stage or cleared; a draft ?draft= names comes first.
+  def load_held_send
+    @x_send = current_user.x_sends.typed.open.order(:sent_at).last unless @draft
   end
 
   # The project whose numbers the address opens, read with the page.
