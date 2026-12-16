@@ -14,7 +14,18 @@ RSpec.describe Preview do
     expect(described_class.first_day(today)).to eq(Date.new(2025, 11, 17))
   end
 
-  it "ranks the projects by commits over the 12 months, leaving out older work" do
+  it "ranks the projects by commits over the last 90 days, then over the 12 months, leaving out older work" do
+    result = preview([
+      github_profile_repo(name: "left", days: { today - 200 => 40 }),
+      github_profile_repo(name: "once", days: { today - 1 => 1 }),
+      github_profile_repo(name: "now", days: { today - 10 => 6, today - 300 => 2 }),
+      github_profile_repo(name: "also-left", days: { today - 150 => 9 })
+    ])
+
+    expect(result.projects.map { |project| [ project.name, project.commits ] }).to eq([ [ "now", 8 ], [ "once", 1 ], [ "left", 40 ], [ "also-left", 9 ] ])
+  end
+
+  it "counts the commits over the 12 months, leaving out older work" do
     result = preview([
       github_profile_repo(name: "small", days: { today - 5 => 2 }),
       github_profile_repo(name: "big", days: { today - 5 => 3, today - 40 => 4 }),

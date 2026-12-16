@@ -15,7 +15,7 @@ RSpec.describe Previews::BuildService do
     service = described_class.new(login: "ada", today: today)
 
     expect(service.call).to be(true)
-    expect(service.preview.projects.map(&:name)).to eq(%w[old engine])
+    expect(service.preview.projects.map(&:name)).to eq(%w[engine old])
     expect(service.preview.latest.map(&:title)).to eq([ "Add the mill" ])
     expect(GithubProfileGateway).to have_received(:commits).with("U_ada", [ "ada/engine", "ada/old" ], per_repo: described_class::RECENT_PER_REPO)
   end

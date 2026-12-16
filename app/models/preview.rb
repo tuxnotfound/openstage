@@ -1,6 +1,6 @@
 # A GitHub user's stage as a visitor sees it before signing in
-# (Previews::BuildService): who they are, their projects ranked by commits
-# over the last 12 months, the chart of those months (Preview::Section), a
+# (Previews::BuildService): who they are, their projects ranked by what
+# they work on now, the chart of those months (Preview::Section), a
 # card per project with a colour, its stars while it has any, and their
 # latest commits. Built from
 # GitHub's public data (GithubProfileGateway::Profile), stored nowhere.
@@ -10,6 +10,8 @@ class Preview
   RECENT_GROUPS = Progress::GatherService::RECENT_GROUPS
   # Projects past the cards listed by name; GitHub lists the rest.
   LISTED = 20
+  # The days that say what a builder works on now.
+  RECENT_DAYS = 90
 
   # A project's card, as the stage draws one from GitHub alone. weeks: its
   # commits per ISO week, oldest first, this week last, for its line. Its
@@ -64,12 +66,16 @@ class Preview
     profile.name || login
   end
 
-  # The repos with commits in the window, busiest first. The rank gives a
-  # project its colour, as on the stage.
+  # The repos with commits in the window: the busiest over the last
+  # RECENT_DAYS first, then the busiest over the window: what a builder
+  # works on now leads, the most worked on first, rather than a project
+  # they left months ago. The rank gives a project its colour, as on the
+  # stage.
   def projects
     @projects ||= begin
+      recent = (today - (RECENT_DAYS - 1))..today
       counted = profile.repos.filter_map { |repo| [ repo, commits_in(repo, window.span) ] if commits_in(repo, window.span).positive? }
-      counted.sort_by { |repo, count| [ -count, repo.full_name ] }.each_with_index.map do |(repo, count), rank|
+      counted.sort_by { |repo, count| [ -commits_in(repo, recent), -count, repo.full_name ] }.each_with_index.map do |(repo, count), rank|
         Progress::Projects::Project.new(repo: repo.full_name, name: repo.name, commits: count, rank: rank)
       end
     end
