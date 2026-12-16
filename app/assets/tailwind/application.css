@@ -490,7 +490,6 @@
   .dt-egrid { display: grid; grid-template-columns: 124px minmax(0, 1fr) 150px 60px 112px 30px; align-items: center; gap: 6px 18px; }
   .dt-row { box-sizing: border-box; min-height: 52px; padding: 8px 0; border-top: 1px solid var(--color-line); }
   .dt-name { display: flex; align-items: center; gap: 10px; min-width: 0; }
-  .dt-nodot { width: 10px; flex: none; }
   .dt-row.off .dt-title .t { color: var(--color-ink-3); }
   .dt-cell { display: flex; align-items: center; min-width: 0; }
   .dt-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; border-top: 1px solid var(--color-line); padding-top: 12px; }
@@ -579,33 +578,73 @@
      they cover the list, with a way back. */
   .dt-two { --dt-ease: cubic-bezier(.33, 1, .68, 1); --dt-time: .42s; --dt-side: min(64cqw, 100cqw - 300px); display: flex; align-items: flex-start; container-type: inline-size; }
   .dt-two > .dt-list { flex: 1 1 0; min-width: 0; }
-  .dt-lgrid { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 16px; }
-  .dt-list .dt-head .sw { justify-self: end; }
-  .dt-list .dt-row { min-height: 52px; margin: 0 -10px; padding: 0 10px; transition: background-color .18s ease, box-shadow .18s ease; }
-  .dt-list .dt-pick { appearance: none; width: 100%; min-height: 52px; min-width: 0; padding: 0; border: 0; border-radius: 6px; background: transparent; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+  /* The list is a table: Pinned, the project, a column for each number at least one project has,
+     and On your stage. Every row is its own grid, so every column has a set width. Where the
+     columns do not fit, the numbers scroll sideways under Pinned, the project and its switch, which
+     stay put on the row's own colour. */
+  .dt-table { --dt-pin: 56px; --dt-name: 140px; --dt-num: 92px; --dt-stage: 92px; --dt-gap: 12px; --row-bg: var(--color-fill);
+              margin: 0 -10px; overflow-x: auto; overscroll-behavior-x: contain; }
+  .dt-lgrid { display: grid; grid-template-columns: var(--dt-pin) minmax(var(--dt-name), 1fr) var(--dt-stage); align-items: center; gap: 0 var(--dt-gap);
+              box-sizing: border-box; min-width: calc(var(--dt-pin) + var(--dt-name) + var(--dt-cols) * (var(--dt-num) + var(--dt-gap)) + var(--dt-stage) + 2 * var(--dt-gap) + 20px); padding: 0 10px; }
+  .dt-table.nums .dt-lgrid { grid-template-columns: var(--dt-pin) minmax(var(--dt-name), 1fr) repeat(var(--dt-cols), var(--dt-num)) var(--dt-stage); }
+  .dt-list .dt-head.dt-lgrid { padding-bottom: 8px; }
+  .dt-list .dt-head .sw { justify-self: end; white-space: nowrap; }
+  .dt-list .dt-row { min-height: 52px; background: var(--row-bg); transition: background-color .18s ease, box-shadow .18s ease; }
+  .dt-list .dt-pick { appearance: none; width: 100%; min-height: 52px; min-width: 0; padding: 0; border: 0; border-radius: 0; background: transparent; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+  .dt-lgrid > :first-child, .dt-lgrid > :nth-child(2), .dt-lgrid > :last-child { position: sticky; z-index: 1; align-self: stretch; background: var(--row-bg); transition: background-color .18s ease; }
+  .dt-lgrid > :first-child { left: 0; margin: 0 calc(-1 * var(--dt-gap)) 0 -10px; padding: 0 var(--dt-gap) 0 10px; }
+  .dt-lgrid > :nth-child(2) { left: calc(10px + var(--dt-pin) + var(--dt-gap)); }
+  .dt-lgrid > :last-child { right: 0; margin: 0 -10px 0 calc(-1 * var(--dt-gap)); padding: 0 10px 0 var(--dt-gap); justify-content: flex-end; }
+  .dt-head.dt-lgrid > :is(:first-child, :nth-child(2), :last-child) { display: flex; align-items: center; }
+  .dt-pin { display: grid; grid-template-columns: 28px 10px; align-items: center; gap: 4px; }
+  .dt-pin .os-dot { grid-column: 2; }
+  .dt-num { justify-self: end; font-size: 14px; color: var(--color-ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .dt-num.on { font-weight: 700; color: var(--color-ink); }
+  .dt-row.off .dt-num { color: var(--color-ink-3); }
+  /* A column's label sorts by it, and an arrow marks the sorted one: after a label, before a
+     number's, which ends its column. Under the pointer a faint arrow says a label sorts. */
+  .dt-by { appearance: none; display: inline-flex; align-items: center; gap: 6px; min-width: 0; height: 28px; padding: 0; border: 0; background: transparent; font: inherit; color: inherit; white-space: nowrap; cursor: pointer; }
+  .dt-by.num { justify-self: end; flex-direction: row-reverse; }
+  .dt-by::after { content: ""; flex: none; box-sizing: border-box; width: 7px; height: 7px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); opacity: 0; transition: opacity .15s ease; }
+  .dt-by:hover { color: var(--color-ink); }
+  .dt-by:hover::after { opacity: .45; }
+  .dt-by[aria-pressed="true"] { color: var(--color-ink); cursor: default; }
+  .dt-by[aria-pressed="true"]::after { opacity: 1; }
+  .dt-by:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: 4px; }
+  /* On a phone the table has no room for every number: one keeps its column, the sorted one or
+     else the first, and its label is a picker that sorts by another. On your stage gives its
+     label up to it. */
+  .dt-by-one { display: none; position: relative; flex-direction: row-reverse; align-items: center; gap: 6px; justify-self: end; height: 28px; white-space: nowrap; }
+  .dt-by-one select { appearance: none; field-sizing: content; height: 28px; padding: 0; border: 0; background: transparent; font: inherit; color: inherit; text-align: right; cursor: pointer; }
+  .dt-by-one select:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: 4px; }
+  .dt-by-one::after { content: ""; flex: none; box-sizing: border-box; width: 7px; height: 7px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); opacity: .45; }
+  .dt-by-one.on { color: var(--color-ink); }
+  .dt-by-one.on::after { opacity: 1; }
+  @media (max-width: 640px) {
+    .dt-table { --dt-gap: 8px; --dt-num: 64px; --dt-stage: 48px; }
+    .dt-table .dt-lgrid { min-width: 0; }
+    .dt-table.nums .dt-lgrid { grid-template-columns: var(--dt-pin) minmax(0, 1fr) var(--dt-num) var(--dt-stage); }
+    .dt-table :is(.dt-num:not(.lead), .dt-by.num), .dt-table.nums .dt-head .sw { display: none; }
+    .dt-by-one { display: inline-flex; }
+  }
   .dt-pick-name { min-width: 0; font-size: 15px; font-weight: 700; color: var(--color-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .dt-row.off .dt-pick-name { color: var(--color-ink-3); }
   /* A row says it opens: an arrow after the project's name, and a tint under the pointer. */
   .dt-chev { flex: none; box-sizing: border-box; width: 8px; height: 8px; border: solid var(--color-ink-3); border-width: 2px 2px 0 0; transform: rotate(45deg); transition: transform .18s ease, border-color .18s ease; }
-  .dt-list .dt-row:not(.sel):has(.dt-pick:hover) { background: color-mix(in oklab, var(--color-ink) 6%, transparent); }
+  .dt-list .dt-row:not(.sel):has(.dt-pick:hover) { --row-bg: color-mix(in srgb, var(--color-ink) 6%, var(--color-fill)); }
   .dt-list .dt-pick:hover .dt-chev { border-color: var(--color-ink); transform: translateX(3px) rotate(45deg); }
   .dt-list .dt-pick:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
   /* The selected row is tinted, so it reads as the one whose numbers stand beside the list. */
-  .dt-list .dt-row.sel { background: color-mix(in oklab, var(--color-accent) 13%, transparent); box-shadow: inset 3px 0 0 var(--color-accent); }
+  .dt-list .dt-row.sel { --row-bg: color-mix(in srgb, var(--color-accent) 13%, var(--color-fill)); }
+  .dt-list .dt-row:is(.sel, .drag) .dt-pin { box-shadow: inset 3px 0 0 var(--color-accent); }
   .dt-list .dt-row.sel .dt-chev { border-color: var(--color-accent); }
-  /* Sort sits at the tools' end, beside the search. Under a sort by a number, each row writes its
-     count of it before the arrow, quieter than the name. */
-  .dt-tools-end { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-left: auto; }
-  .dt-sort { display: inline-flex; align-items: center; gap: 8px; }
-  .dt-fig { flex: none; margin-left: auto; font-size: 13px; color: var(--color-ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  /* In the stage's order the coloured rows lead with a grip, dragged or moved by arrow keys, and
-     the held row lifts. */
-  .dt-lgrid.grips { grid-template-columns: 28px minmax(0, 1fr) auto; gap: 0 10px; }
+  /* With the pinned rows first, each leads with a grip, dragged or moved by arrow keys, and the
+     held row lifts. */
   .dt-grip { appearance: none; display: grid; place-items: center; width: 28px; height: 36px; padding: 0; border: 0; border-radius: 6px; background: transparent; cursor: grab; touch-action: none; }
   .dt-grip::before { content: ""; width: 12px; height: 18px; background: radial-gradient(circle, var(--color-ink-3) 1.4px, transparent 1.9px) 0 0 / 6px 6px; }
   .dt-grip:hover::before, .dt-row.drag .dt-grip::before { background-image: radial-gradient(circle, var(--color-ink) 1.4px, transparent 1.9px); }
   .dt-grip:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
-  .dt-list .dt-row.drag { position: relative; z-index: 1; background: var(--color-surface); box-shadow: 0 8px 24px rgb(0 0 0 / .28), inset 3px 0 0 var(--color-accent); }
+  .dt-list .dt-row.drag { --row-bg: var(--color-surface); position: relative; z-index: 2; box-shadow: 0 8px 24px rgb(0 0 0 / .28); }
   .dt-list .dt-row.drag .dt-grip { cursor: grabbing; }
   /* The numbers come in from the right: their part widens from nothing while the list makes room,
      and what it holds, laid out at its full width from the start, slides the last steps in. */
@@ -649,7 +688,6 @@
     .dt-back { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin: -8px 0 4px -4px; padding: 0 12px 0 4px; border: 0; border-radius: 8px; background: transparent; font: inherit; font-size: 14px; font-weight: 700; color: var(--color-ink-2); cursor: pointer; }
     .dt-chev.back { border-color: var(--color-ink-2); transform: rotate(-135deg); }
     .dt-close { display: none; }
-    .dt-head.dt-lgrid { display: flex; justify-content: flex-end; padding: 0 0 8px; }
     .dt-pane-head { margin-bottom: 12px; }
     .dt-line-what { grid-template-columns: minmax(0, 1fr); }
     .dt-line { min-height: 60px; }

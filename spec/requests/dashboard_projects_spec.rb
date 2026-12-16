@@ -38,7 +38,7 @@ RSpec.describe "The dashboard's Projects tab", type: :request do
   end
 
   describe "the list" do
-    it "lists every project with work, in the stage's order, the hidden ones last, each with its colour and its switch, and no number" do
+    it "lists every project with work, the pinned ones first, the rest by name, each with its colour, its switch and its commits" do
       bare.update!(included: false)
 
       get "/dashboard"
@@ -46,7 +46,7 @@ RSpec.describe "The dashboard's Projects tab", type: :request do
       list = props["initial"]
       expect(list["rows"].map { |row| row.values_at("name", "colorClass", "stage") }).to eq([ [ "app", "os-project-1", true ], [ "bare", nil, false ] ])
       expect(list["rows"].first).to eq("id" => tool.id, "name" => "app", "colorClass" => "os-project-1", "pinned" => true, "stage" => true,
-                                       "switch" => "/github_repos/#{tool.id}", "setup" => true, "figure" => nil)
+                                       "switch" => "/github_repos/#{tool.id}", "setup" => true, "figures" => { "commits" => "3" })
       expect(list.values_at("many", "views", "range", "empty", "count")).to eq([ false, [], nil, nil, 2 ])
       expect(props.values_at("open", "row", "endpoint")).to eq([ nil, nil, "/api/dashboard/projects" ])
     end
@@ -75,7 +75,8 @@ RSpec.describe "The dashboard's Projects tab", type: :request do
 
       get "/api/dashboard/projects", params: { view: "all", page: 2 }
       expect(response.parsed_body.values_at("view", "page", "pages", "range")).to eq([ "all", 2, 2, "26–32 of 32" ])
-      expect(response.parsed_body["rows"].last["name"]).to eq("bare")
+      names = response.parsed_body["rows"].map { |row| row["name"] }
+      expect(names).to eq(names.sort)
 
       get "/api/dashboard/projects", params: { view: "all", q: "TOP2" }
       expect(response.parsed_body["rows"].map { |row| row["name"] }).to match_array(%w[top2 top20 top21 top22 top23 top24 top25 top26 top27 top28 top29])
@@ -105,20 +106,40 @@ RSpec.describe "The dashboard's Projects tab", type: :request do
     end
   end
 
-  describe "the sort" do
+  describe "the columns and the sort" do
     def rows(sort)
       get "/api/dashboard/projects", params: { sort: sort }
-      response.parsed_body["rows"].map { |row| row.values_at("name", "figure") }
+      response.parsed_body["rows"].map { |row| [ row["name"], row["figures"][sort] ] }
     end
 
-    it "puts the most first by commits, stars or weekly downloads, writing each row's count, and none at zero" do
-      bare.update!(stars_count: 1_200, npm_package: "bare", npm_week_downloads: 40)
-      tool.update!(stars_count: 3)
+    it "has a column for each number at least one project has, and none at zero" do
+      get "/api/dashboard/projects"
+      expect(response.parsed_body["columns"]).to eq([ "commits" ])
 
-      expect(rows("commits")).to eq([ [ "app", "3 commits" ], [ "bare", "1 commit" ] ])
-      expect(rows("stars")).to eq([ [ "bare", "1,200 stars" ], [ "app", "3 stars" ] ])
-      expect(rows("downloads")).to eq([ [ "bare", "40 weekly downloads" ], [ "app", nil ] ])
-      expect(rows("visits")).to eq([ [ "app", nil ], [ "bare", nil ] ])
+      bare.update!(stars_count: 1_200)
+      get "/api/dashboard/projects"
+      expect(response.parsed_body["columns"]).to eq(%w[commits stars])
+      expect(response.parsed_body["rows"].to_h { |row| [ row["name"], row["figures"] ] })
+        .to eq("app" => { "commits" => "3", "stars" => nil }, "bare" => { "commits" => "1", "stars" => "1,200" })
+    end
+
+    it "puts the most first by commits, stars or downloads all time, and by site visits all time" do
+      bare.update!(stars_count: 1_200, npm_package: "bare", npm_week_downloads: 40)
+      bare.npm_download_days.create!([ { day: 400.days.ago.to_date, downloads: 9_000 }, { day: 2.days.ago.to_date, downloads: 30 } ])
+      tool.update!(stars_count: 3, site_source: "script", site_token: "os_a", site_set_up_at: 1.year.ago)
+      tool.site_visit_days.create!([ { day: 300.days.ago.to_date, visits: 70, visitors: 50 }, { day: 1.day.ago.to_date, visits: 2, visitors: 2 } ])
+
+      expect(rows("commits")).to eq([ [ "app", "3" ], [ "bare", "1" ] ])
+      expect(rows("stars")).to eq([ [ "bare", "1,200" ], [ "app", "3" ] ])
+      expect(rows("downloads")).to eq([ [ "bare", "9,030" ], [ "app", nil ] ])
+      expect(rows("visits")).to eq([ [ "app", "72" ], [ "bare", nil ] ])
+    end
+
+    it "counts a package's downloads only while the project has one" do
+      bare.npm_download_days.create!(day: 2.days.ago.to_date, downloads: 30)
+
+      get "/api/dashboard/projects"
+      expect(response.parsed_body["columns"]).to eq([ "commits" ])
     end
 
     it "sorts by MRR on the last day Stripe was read, in its currency" do
@@ -126,7 +147,7 @@ RSpec.describe "The dashboard's Projects tab", type: :request do
       account = user.revenue_accounts.create!(provider: "stripe", api_key: "rk_test_ok", read_at: Time.current, read_through: today)
       revenue_day(account.revenue_products.create!(external_id: "prod_a", name: "A", github_repo: bare), day: today, mrr: 42_000, subscriptions: 3)
 
-      expect(rows("mrr")).to eq([ [ "bare", "$420 MRR" ], [ "app", nil ] ])
+      expect(rows("mrr")).to eq([ [ "bare", "$420" ], [ "app", nil ] ])
     end
 
     it "counts site visits and MRR on Free only for the one project Free counts them for" do
@@ -137,23 +158,36 @@ RSpec.describe "The dashboard's Projects tab", type: :request do
       account = user.revenue_accounts.create!(provider: "stripe", api_key: "rk_test_ok", read_at: Time.current, read_through: today)
       [ tool, bare ].each { |repo| revenue_day(account.revenue_products.create!(external_id: "prod_#{repo.name}", name: repo.name, github_repo: repo), day: today, mrr: 5_000) }
 
-      expect(rows("visits")).to eq([ [ "app", "7 site visits" ], [ "bare", nil ] ])
-      expect(rows("mrr")).to eq([ [ "app", "$50 MRR" ], [ "bare", nil ] ])
+      expect(rows("visits")).to eq([ [ "app", "7" ], [ "bare", nil ] ])
+      expect(rows("mrr")).to eq([ [ "app", "$50" ], [ "bare", nil ] ])
 
       user.update!(pro: true)
-      expect(rows("visits")).to eq([ [ "app", "7 site visits" ], [ "bare", "7 site visits" ] ])
+      expect(rows("visits")).to eq([ [ "app", "7" ], [ "bare", "7" ] ])
     end
 
-    it "offers every sort, and drags the coloured projects only in the stage's order" do
+    it "puts the pinned ones first in their stage's order and the rest by name, or every one by name" do
+      more_projects(10)
+      user.github_repos.find_by(name: "top3").update!(pinned: true, pin_position: 0)
+      user.github_repos.find_by(name: "top1").update!(pinned: true, pin_position: 1)
+      idle.update!(included: false)
+
+      get "/api/dashboard/projects", params: { view: "all" }
+      expect(response.parsed_body["rows"].map { |row| row["name"] }.first(5)).to eq(%w[top3 top1 app bare top0])
+
+      get "/api/dashboard/projects", params: { view: "all", sort: "name" }
+      expect(response.parsed_body["rows"].map { |row| row["name"] }.first(4)).to eq(%w[app bare top0 top1])
+    end
+
+    it "labels every sort, and drags the coloured projects only with them first" do
       get "/dashboard"
       list = props["initial"]
-      expect(list["sorts"].map { |sort| sort["label"] }).to eq([ "Stage order", "Commits", "Stars", "Weekly downloads", "Site visits, 30 days", "MRR" ])
-      expect(list.values_at("sort", "reorder", "order")).to eq([ "stage", true, "/stage_order" ])
+      expect(list["sorts"].map { |sort| sort["label"] }).to eq([ "Pinned", "Project", "Commits", "Stars", "Downloads", "Site visits", "MRR" ])
+      expect(list.values_at("sort", "reorder", "order")).to eq([ "pinned", true, "/stage_order" ])
 
-      get "/api/dashboard/projects", params: { sort: "stars" }
-      expect(response.parsed_body.values_at("sort", "reorder")).to eq([ "stars", false ])
+      get "/api/dashboard/projects", params: { sort: "name" }
+      expect(response.parsed_body.values_at("sort", "reorder")).to eq([ "name", false ])
       get "/api/dashboard/projects", params: { sort: "nonsense", q: "app" }
-      expect(response.parsed_body.values_at("sort", "reorder")).to eq([ "stage", false ])
+      expect(response.parsed_body.values_at("sort", "reorder")).to eq([ "pinned", false ])
     end
   end
 

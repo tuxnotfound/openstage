@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from "react"
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from "react"
 import { csrfToken } from "../filter/ProjectsTable"
-import type { DashboardLine, DashboardLines, DashboardList, DashboardRow, DashboardSort, DashboardView, SyncLogView } from "../types"
+import type { DashboardColumn, DashboardLine, DashboardLines, DashboardList, DashboardRow, DashboardSort, DashboardView, SyncLogView } from "../types"
 
 // The dashboard's Projects tab: the list, a project and its one switch a
 // row, and nothing selected when the page opens. A click on a project reads
@@ -13,10 +13,15 @@ import type { DashboardLine, DashboardLines, DashboardList, DashboardRow, Dashbo
 // but the tab's own is the server's. The list, its first row's switch, the
 // name of its first row whose site visits wait to be set up (its first row
 // without one), a project's numbers and their Set up site visits are where
-// the dashboard's tour points (TourIsland). Sort puts the most of a number
-// first, to find a project, and writes each row's count beside its name; it
-// never moves the stage. In the stage's order the coloured rows drag, or
-// move by arrow keys on their grip, into the order the stage shows them.
+// the dashboard's tour points (TourIsland). A column a number, for each one
+// at least one project has; a click on a column's label sorts the list by
+// it, the most first, to find a project, and never moves the stage. Pinned
+// puts the coloured rows first, in the stage's order, the rest by name;
+// Project sorts by name. With the coloured rows first they drag, or move by
+// arrow keys on their grip, into the order the stage shows them. While a
+// project's numbers are open, only the sorted number keeps its column. On a
+// phone one number has a column, the sorted one or else the first, and its
+// label picks which (the stylesheet's .dt-by-one).
 
 export type ProjectsTabProps = {
   initial: DashboardList
@@ -35,7 +40,7 @@ export function listUrl(endpoint: string, ask: Ask): string {
   params.set("view", ask.view)
   if (ask.query.trim()) params.set("q", ask.query.trim())
   if (ask.page > 1) params.set("page", String(ask.page))
-  if (ask.sort !== "stage") params.set("sort", ask.sort)
+  if (ask.sort !== "pinned") params.set("sort", ask.sort)
   return `${endpoint}?${params}`
 }
 
@@ -117,6 +122,10 @@ export default function ProjectsTab({ initial, endpoint, open: opened, row: land
   const moved = useRef(false)
   const selected = open && shown ? shown.id : null
   const aim = (list.rows.find((row) => row.setup) ?? list.rows[0])?.id
+  const columns = open ? list.columns.filter((key) => key === list.sort) : list.columns
+  const lead = columns.find((key) => key === list.sort) ?? columns[0]
+  const labelOf = (key: DashboardSort) => list.sorts.find((each) => each.key === key)?.label ?? key
+  const widths = { "--dt-cols": columns.length } as CSSProperties
 
   const ask = (changes: Partial<Ask>): Ask => ({ view: list.view, query, page: list.page, sort: list.sort, ...changes })
 
@@ -274,58 +283,62 @@ export default function ProjectsTab({ initial, endpoint, open: opened, row: land
   return (
     <div className={`dt-two${open ? " open" : ""}`}>
       <section className="os-panel dt-panel dt-list" aria-label="Projects" data-tour="projects">
-        {list.count > 0 && (
+        {list.many && (
           <div className="dt-tools">
-            {list.many && (
-              <div className="os-pills" role="group" aria-label="Which projects">
-                {list.views.map((each) => (
-                  <button key={each.key} type="button" className="os-pill" aria-pressed={each.key === list.view}
-                          onClick={() => { void view(ask({ view: each.key, page: 1 })) }}>{each.label} {each.count}</button>
-                ))}
-              </div>
-            )}
-            <span className="dt-tools-end">
-              <label className="dt-sort">
-                <span className="os-sm os-muted">Sort</span>
-                <select className="os-field dt-select" value={list.sort} onChange={(event) => { void view(ask({ sort: event.target.value as DashboardSort, page: 1 })) }}>
-                  {list.sorts.map((each) => <option key={each.key} value={each.key}>{each.label}</option>)}
-                </select>
-              </label>
-              {list.many && (
-                <input type="search" className="os-field dt-find" placeholder="Find a project" aria-label="Find a project" value={query}
-                       onChange={(event) => find(event.target.value)} />
-              )}
-            </span>
+            <div className="os-pills" role="group" aria-label="Which projects">
+              {list.views.map((each) => (
+                <button key={each.key} type="button" className="os-pill" aria-pressed={each.key === list.view}
+                        onClick={() => { void view(ask({ view: each.key, page: 1 })) }}>{each.label} {each.count}</button>
+              ))}
+            </div>
+            <input type="search" className="os-field dt-find" placeholder="Find a project" aria-label="Find a project" value={query}
+                   onChange={(event) => find(event.target.value)} />
           </div>
         )}
-        <div className={`dt-head dt-lgrid${list.reorder ? " grips" : ""}`} aria-hidden="true">
-          {list.reorder && <span />}<span>Project</span><span className="sw">On your stage</span>
-        </div>
-        {list.rows.map((row, at) => (
-          <div key={row.id} ref={(element) => { if (element) rowEls.current.set(row.id, element); else rowEls.current.delete(row.id) }}
-               className={`dt-row dt-lgrid${list.reorder ? " grips" : ""}${row.stage ? "" : " off"}${row.id === selected ? " sel" : ""}${row.id === dragging ? " drag" : ""}`}>
-            {list.reorder && (row.pinned
-              ? <button type="button" className="dt-grip" aria-label={`Move ${row.name}`} title="Drag to move it on your stage"
-                        ref={(element) => { if (element) grips.current.set(row.id, element); else grips.current.delete(row.id) }}
-                        onPointerDown={(event) => grab(event, row)} onPointerMove={(event) => drag(event, row)}
-                        onPointerUp={() => drop(row)} onPointerCancel={() => drop(row)} onKeyDown={(event) => nudge(event, row)} />
-              : <span />)}
-            <button type="button" className={`dt-pick dt-name ${row.colorClass ?? ""}`} aria-expanded={row.id === selected}
-                    data-tour={row.id === aim ? "project" : undefined}
-                    aria-label={`${row.id === selected ? "Close" : "Show"} the numbers of ${row.name}`}
-                    ref={(element) => { if (element) picks.current.set(row.id, element); else picks.current.delete(row.id) }}
-                    onClick={() => { if (row.id === selected) close(); else void bring(row.id) }}>
-              {row.colorClass ? <span className="os-dot bg-(--project)" aria-hidden="true" /> : <span className="dt-nodot" aria-hidden="true" />}
-              <span className="dt-pick-name" title={row.name}>{row.name}</span>
-              {list.sort !== "stage" && <span className="dt-fig">{row.figure}</span>}
-              <span className="dt-chev" aria-hidden="true" />
-            </button>
-            <div className="dt-cell" data-tour={at === 0 ? "stage" : undefined}>
-              <button type="button" role="switch" aria-checked={row.stage} aria-label={`Show ${row.name} on your stage`} className="os-switch"
-                      onClick={() => { void flipStage(row) }} />
-            </div>
+        <div className={`dt-table${columns.length > 0 ? " nums" : ""}`} style={widths}>
+          <div className="dt-head dt-lgrid">
+            <SortBy list={list} sort="pinned" pick={(sort) => { void view(ask({ sort, page: 1 })) }} />
+            <SortBy list={list} sort="name" pick={(sort) => { void view(ask({ sort, page: 1 })) }} />
+            {columns.map((key) => <SortBy key={key} list={list} sort={key} pick={(sort) => { void view(ask({ sort, page: 1 })) }} />)}
+            {lead && (
+              <label className={`dt-by-one${isColumn(list.sort) ? " on" : ""}`}>
+                <select value={isColumn(list.sort) ? list.sort : ""} aria-label="Sort by a number"
+                        onChange={(event) => { void view(ask({ sort: event.target.value as DashboardSort, page: 1 })) }}>
+                  {!isColumn(list.sort) && <option value="" hidden disabled>{labelOf(lead)}</option>}
+                  {columns.map((key) => <option key={key} value={key}>{labelOf(key)}</option>)}
+                </select>
+              </label>
+            )}
+            <span className="sw">On your stage</span>
           </div>
-        ))}
+          {list.rows.map((row, at) => (
+            <div key={row.id} ref={(element) => { if (element) rowEls.current.set(row.id, element); else rowEls.current.delete(row.id) }}
+                 className={`dt-row dt-lgrid${row.stage ? "" : " off"}${row.id === selected ? " sel" : ""}${row.id === dragging ? " drag" : ""}`}>
+              <div className={row.colorClass ? `dt-pin ${row.colorClass}` : "dt-pin"}>
+                {list.reorder && row.pinned && (
+                  <button type="button" className="dt-grip" aria-label={`Move ${row.name}`} title="Drag to move it on your stage"
+                          ref={(element) => { if (element) grips.current.set(row.id, element); else grips.current.delete(row.id) }}
+                          onPointerDown={(event) => grab(event, row)} onPointerMove={(event) => drag(event, row)}
+                          onPointerUp={() => drop(row)} onPointerCancel={() => drop(row)} onKeyDown={(event) => nudge(event, row)} />
+                )}
+                {row.colorClass && <span className="os-dot bg-(--project)" aria-hidden="true" />}
+              </div>
+              <button type="button" className="dt-pick dt-name" aria-expanded={row.id === selected}
+                      data-tour={row.id === aim ? "project" : undefined}
+                      aria-label={`${row.id === selected ? "Close" : "Show"} the numbers of ${row.name}`}
+                      ref={(element) => { if (element) picks.current.set(row.id, element); else picks.current.delete(row.id) }}
+                      onClick={() => { if (row.id === selected) close(); else void bring(row.id) }}>
+                <span className="dt-pick-name" title={row.name}>{row.name}</span>
+                <span className="dt-chev" aria-hidden="true" />
+              </button>
+              {columns.map((key) => <span key={key} className={`dt-num${key === list.sort ? " on" : ""}${key === lead ? " lead" : ""}`}>{row.figures[key]}</span>)}
+              <div className="dt-cell">
+                <button type="button" role="switch" aria-checked={row.stage} aria-label={`Show ${row.name} on your stage`} className="os-switch"
+                        data-tour={at === 0 ? "stage" : undefined} onClick={() => { void flipStage(row) }} />
+              </div>
+            </div>
+          ))}
+        </div>
         {list.empty && <p className="dt-empty">{list.empty}{list.connect && <> <a href={list.connect} className="os-link text-[13px]">Connect GitHub</a></>}</p>}
         {failed === "list" && <p role="status" className="os-note mt-2">That list did not load. <button type="button" className="os-link text-[13px]" onClick={() => { void view(ask({})) }}>Try again</button></p>}
         {failed === "switch" && !open && <p role="status" className="os-note mt-2">That switch did not save. Try it again.</p>}
@@ -354,6 +367,21 @@ export default function ProjectsTab({ initial, endpoint, open: opened, row: land
       </div>
     </div>
   )
+}
+
+// A column's label, which sorts the list by it; the sorted one says so with
+// an arrow, a number's before its label, as it sits at the column's end.
+function SortBy({ list, sort, pick }: { list: DashboardList; sort: DashboardSort; pick: (sort: DashboardSort) => void }) {
+  const label = list.sorts.find((each) => each.key === sort)?.label ?? sort
+  const on = list.sort === sort
+  return (
+    <button type="button" className={`dt-by${isColumn(sort) ? " num" : ""}`} aria-pressed={on} aria-label={`Sort by ${label}`}
+            onClick={() => { if (!on) pick(sort) }}>{label}</button>
+  )
+}
+
+function isColumn(sort: DashboardSort): sort is DashboardColumn {
+  return sort !== "pinned" && sort !== "name"
 }
 
 // What comes in: the project's colour and name, its page, Edit and Close,

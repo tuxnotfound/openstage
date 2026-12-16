@@ -1,14 +1,13 @@
 module Projects
   # One number for each of a builder's projects, as the dashboard's list
-  # sorts by it and writes it beside each row: commits all time as the
-  # builder sees them, stars now, npm downloads over the last week npm
-  # counted, site visits over the last 30 days, and MRR on the last day
-  # Stripe was read, in one currency. Each is read only when asked for. On
-  # Free, site visits and MRR count for the one project Free counts them for
-  # (SiteVisits::Slot, Revenue::Slot), as the dashboard's lines say.
+  # writes it in its column and sorts by it: commits, stars, downloads and
+  # site visits all time, and MRR on the last day Stripe was read, in one
+  # currency, since MRR is a month's rate and never adds up over time. Each
+  # is read only when asked for. On Free, site visits and MRR count for the
+  # one project Free counts them for (SiteVisits::Slot, Revenue::Slot), as
+  # the dashboard's lines say.
   class Figures
     KEYS = %w[commits stars downloads visits mrr].freeze
-    VISIT_DAYS = 30
 
     # repos: the builder's projects to count, shown and hidden.
     def initialize(user, repos)
@@ -23,6 +22,11 @@ module Projects
       @of[key] ||= read(key)
     end
 
+    # The numbers at least one of the projects has.
+    def kept
+      KEYS.select { |key| of(key).values.any?(&:positive?) }
+    end
+
     # The currency MRR is written in; nil before it is read, or with none.
     def currency
       @levels&.currency
@@ -33,7 +37,8 @@ module Projects
     def read(key)
       case key
       when "commits" then commits
-      when "stars", "downloads" then @repos.to_h { |repo| [ repo.id, repo.fact_count(key) ] }
+      when "stars" then @repos.to_h { |repo| [ repo.id, repo.fact_count("stars") ] }
+      when "downloads" then downloads
       when "visits" then visits
       when "mrr" then mrr
       else {}
@@ -46,11 +51,14 @@ module Projects
            .transform_keys { |name| ids.fetch(name) }
     end
 
+    # npm's, the one place downloads come from so far.
+    def downloads
+      NpmDownloadDay.where(github_repo_id: @repos.select(&:npm_package).map(&:id)).group(:github_repo_id).sum(:downloads)
+    end
+
     def visits
-      today = Time.current.in_time_zone(@user.zone).to_date
       slot = SiteVisits::Slot.new(@user)
-      ids = @repos.reject { |repo| slot.instead_of(repo) }.map(&:id)
-      SiteVisitDay.where(github_repo_id: ids, day: (today - (VISIT_DAYS - 1))..today).group(:github_repo_id).sum(:visits)
+      SiteVisitDay.where(github_repo_id: @repos.reject { |repo| slot.instead_of(repo) }.map(&:id)).group(:github_repo_id).sum(:visits)
     end
 
     def mrr
