@@ -13,9 +13,9 @@ module GithubProfileData
   end
 
   # days: commits by Date.
-  def github_profile_repo(name: "engine", days: { Date.current - 3 => 4 }, homepage: nil, archived: false, description: "The analytical engine")
+  def github_profile_repo(name: "engine", days: { Date.current - 3 => 4 }, homepage: nil, archived: false, description: "The analytical engine", stars: 0)
     GithubProfileGateway::Repo.new(full_name: "ada/#{name}", name: name, description: description, url: "https://github.com/ada/#{name}",
-                                   homepage: homepage, archived: archived, days: days)
+                                   homepage: homepage, archived: archived, stars: stars, days: days)
   end
 
   def github_profile_commit(repo: "ada/engine", title: "Add the mill", at: 2.days.ago)

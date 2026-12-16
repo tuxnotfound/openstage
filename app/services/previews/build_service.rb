@@ -10,7 +10,7 @@ module Previews
     LOGIN = /\A[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}\z/i
     KEPT_FOR = 1.hour
     # Bumped when Preview changes shape, so a cached one from before a deploy is never read.
-    CACHE_VERSION = 2
+    CACHE_VERSION = 3
     # The projects whose latest commits it reads, and how many from each.
     RECENT_REPOS = 4
     RECENT_PER_REPO = 6

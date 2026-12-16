@@ -1,7 +1,8 @@
 # A GitHub user's stage as a visitor sees it before signing in
 # (Previews::BuildService): who they are, their projects ranked by commits
 # over the last 12 months, the chart of those months (Preview::Section), a
-# card per project with a colour and their latest commits. Built from
+# card per project with a colour, its stars while it has any, and their
+# latest commits. Built from
 # GitHub's public data (GithubProfileGateway::Profile), stored nowhere.
 class Preview
   RANGE = "12m".freeze
@@ -21,6 +22,13 @@ class Preview
 
     def archived?
       repo.archived
+    end
+
+    # As a stage card's (Projects::Facts): its stars while above zero. Its
+    # downloads wait for its builder to sign up, as finding a package costs
+    # a read of each repo.
+    def facts
+      repo.stars.positive? ? { "stars" => repo.stars } : {}
     end
   end
 

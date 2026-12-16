@@ -11,8 +11,8 @@ class GithubProfileGateway < ApplicationGateway
   # The busiest repos of each span; GitHub allows 100.
   REPOS_PER_SPAN = 25
 
-  # days: commits by Date.
-  Repo = Data.define(:full_name, :name, :description, :url, :homepage, :archived, :days)
+  # days: commits by Date; stars: its stars on GitHub now.
+  Repo = Data.define(:full_name, :name, :description, :url, :homepage, :archived, :stars, :days)
   # id: GitHub's node id, which the commits' author filter takes.
   # private_contributions: what GitHub counts of their private work in the
   # spans, which it shares only when they chose to show it on their profile.
@@ -28,7 +28,7 @@ class GithubProfileGateway < ApplicationGateway
         contributionsCollection(from: $from, to: $to) {
           restrictedContributionsCount
           commitContributionsByRepository(maxRepositories: #{REPOS_PER_SPAN}) {
-            repository { nameWithOwner name description url homepageUrl isArchived isPrivate }
+            repository { nameWithOwner name description url homepageUrl isArchived isPrivate stargazerCount }
             contributions(first: 100) { nodes { occurredAt commitCount } }
           }
         }
@@ -148,7 +148,7 @@ class GithubProfileGateway < ApplicationGateway
 
   def self.new_repo(info)
     Repo.new(full_name: info[:nameWithOwner], name: info[:name], description: info[:description].presence, url: info[:url],
-             homepage: info[:homepageUrl].presence, archived: info[:isArchived], days: Hash.new(0))
+             homepage: info[:homepageUrl].presence, archived: info[:isArchived], stars: info[:stargazerCount].to_i, days: Hash.new(0))
   end
 
   # GitHub stamps a day at its midnight in the user's own zone, so

@@ -72,6 +72,16 @@ RSpec.describe "Previews", type: :request do
                                             "Free. GitHub shows Openstage as a new app and shares only your email. Never posts to your X or other accounts.")
     end
 
+    it "writes a card's stars as a stage card does, and nothing at none" do
+      quiet = github_profile_repo(name: "notes", days: { Date.current - 5 => 2 }, description: nil)
+      allow(GithubProfileGateway).to receive(:profile).and_return(github_profile(repos: [ github_profile_repo(stars: 1_840), quiet ]))
+
+      get "/preview/ada", headers: browser
+
+      facts = Nokogiri::HTML(response.body).css("[data-project-facts]")
+      expect(facts.map { |line| line.text.squish }).to eq([ "1,840 stars" ])
+    end
+
     # The page after the landing draws its chart as the stages do
     # (CompareChart): a project's part of each bar, a rectangle per point
     # it committed on, with no line, ground or dot.

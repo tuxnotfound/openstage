@@ -12,9 +12,9 @@ RSpec.describe GithubProfileGateway do
     config.github_profile_token = nil
   end
 
-  def contribution(name, nodes, private: false)
+  def contribution(name, nodes, private: false, stars: 0)
     { repository: { nameWithOwner: "ada/#{name}", name: name, description: "About #{name}", url: "https://github.com/ada/#{name}",
-                    homepageUrl: "", isArchived: false, isPrivate: private },
+                    homepageUrl: "", isArchived: false, isPrivate: private, stargazerCount: stars },
       contributions: { nodes: nodes.map { |at, count| { occurredAt: at, commitCount: count } } } }
   end
 
@@ -45,8 +45,8 @@ RSpec.describe GithubProfileGateway do
 
     it "reads each span in its own request and sums a repo's days across them" do
       answer_by_span(
-        "2026-01-01" => [ contribution("engine", [ [ "2026-01-02T08:00:00Z", 3 ] ]) ],
-        "2026-04-01" => [ contribution("engine", [ [ "2026-04-03T08:00:00Z", 2 ] ]), contribution("notes", [ [ "2026-04-05T08:00:00Z", 1 ] ]) ]
+        "2026-01-01" => [ contribution("engine", [ [ "2026-01-02T08:00:00Z", 3 ] ], stars: 1_840) ],
+        "2026-04-01" => [ contribution("engine", [ [ "2026-04-03T08:00:00Z", 2 ] ], stars: 1_840), contribution("notes", [ [ "2026-04-05T08:00:00Z", 1 ] ]) ]
       )
 
       profile = described_class.profile("ada", from: Date.new(2026, 1, 1), to: Date.new(2026, 4, 10))
@@ -55,6 +55,7 @@ RSpec.describe GithubProfileGateway do
       expect(profile).to have_attributes(id: "U_ada", login: "ada", name: "Ada Lovelace", bio: nil, website: nil)
       engine = profile.repos.find { |repo| repo.name == "engine" }
       expect(engine.days).to eq(Date.new(2026, 1, 2) => 3, Date.new(2026, 4, 3) => 2)
+      expect(profile.repos.to_h { |repo| [ repo.name, repo.stars ] }).to eq("engine" => 1_840, "notes" => 0)
       expect(profile.repos.map(&:full_name)).to contain_exactly("ada/engine", "ada/notes")
     end
 
