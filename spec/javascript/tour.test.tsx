@@ -34,11 +34,13 @@ describe("a card", () => {
     expect(html).toContain("Write a line when you ship.")
   })
 
-  test("the last, on Set up site visits, says 5 of 5", () => {
-    expect(renderToStaticMarkup(<Card stop={stop({ anchor: "steps", stop: 5, action: "done" })} count={5} />)).toContain("5 of 5")
+  test("the last, on Set up site visits, says 6 of 6", () => {
+    expect(renderToStaticMarkup(<Card stop={stop({ anchor: "steps", stop: 6, action: "done" })} count={6} />)).toContain("6 of 6")
   })
 
-  test("reports a Skip at the stop it was pressed", () => {
-    expect([1, 2, 3, 4].map((at) => skipStep(stop({ stop: at })))).toEqual(["skip_1", "skip_2", "skip_3", "skip_4"])
+  test("reports a Skip at the stop it was pressed, by the step the server names for it", () => {
+    expect(skipStep(stop({ stop: 3, skip: "skip_pin" }))).toBe("skip_pin")
+    expect(skipStep(stop({ stop: 4, skip: "skip_3" }))).toBe("skip_3")
+    expect(skipStep(stop({ stop: 2 }))).toBe("skip_2")
   })
 })

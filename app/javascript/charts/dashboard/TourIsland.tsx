@@ -4,13 +4,13 @@ import { csrfToken } from "../filter/ProjectsTable"
 
 // The dashboard's tour for a builder who has just signed up (Tours), on the
 // page it is on: a card under the part of the page it names, which is
-// ringed. On the dashboard its first two stops move on with Next. Its
-// third and fourth move on with what they ring, clicked by the builder or
+// ringed. On the dashboard its first three stops move on with Next. Its
+// fourth and fifth move on with what they ring, clicked by the builder or
 // by Next: a project whose site visits wait to be set up, whose numbers
 // open, and their Set up site visits, which opens that page; it goes back
-// to the third once that is gone, the numbers closed or another project's
-// open. On that page its fifth points at the steps, with Done. Skip ends it
-// at any of the first four. It reports each stop as it shows, the click and
+// to the fourth once that is gone, the numbers closed or another project's
+// open. On that page its sixth points at the steps, with Done. Skip ends it
+// at any of the first five. It reports each stop as it shows, the click and
 // its skips, the click's report outliving the page. A
 // card whose part is not on the page points at its fallback; a part in a
 // hidden tab brings its tab back first; a card whose part is unseen, as the
@@ -25,8 +25,10 @@ export type TourStop = {
   anchor: string
   fallback: string
   stop: number
-  // The step it reports as it shows (Tours::STEPS).
+  // The steps it reports as it shows, and as Skip is pressed there
+  // (Tours::STEPS).
   step: string
+  skip?: string
   action: "next" | "open" | "click" | "done"
   until?: string
   title: string
@@ -60,9 +62,9 @@ export function place(part: Box, card: Size, page: Size): Spot {
   return { top: above ? part.top - GAP - card.height : below, left }
 }
 
-// The step a Skip reports: skip_1 to skip_4, by the stop its card is in.
+// The step a Skip reports: its card's own, else skip_ and its stop.
 export function skipStep(stop: TourStop): string {
-  return `skip_${stop.stop}`
+  return stop.skip ?? `skip_${stop.stop}`
 }
 
 // On the page and within reach: drawn, and not in a part the page holds out

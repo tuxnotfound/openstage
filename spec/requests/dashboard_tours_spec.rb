@@ -17,7 +17,7 @@ RSpec.describe "The dashboard's tour", type: :request do
   describe "on the dashboard" do
     before { sign_in_as(user) }
 
-    it "waits for the first sync, then shows its first four stops in order, pointing at the parts the page marks" do
+    it "waits for the first sync, then shows its first five stops in order, pointing at the parts the page marks" do
       project!
       log = create(:sync_log, user: user, status: "running")
 
@@ -27,9 +27,11 @@ RSpec.describe "The dashboard's tour", type: :request do
       log.update!(status: "success")
       get "/dashboard"
 
-      expect(tour_props.values_at("path", "count")).to eq([ "/dashboard/tour", 5 ])
-      expect(tour_props["stops"].map { |stop| stop.values_at("anchor", "stop", "step", "action") })
-        .to eq([ [ "entry", 1, "shown", "next" ], [ "stage", 2, "saw_2", "next" ], [ "project", 3, "saw_3", "open" ], [ "setup", 4, "opened", "click" ] ])
+      expect(tour_props.values_at("path", "count")).to eq([ "/dashboard/tour", 6 ])
+      expect(tour_props["stops"].map { |stop| stop.values_at("anchor", "stop", "step", "skip", "action") })
+        .to eq([ [ "entry", 1, "shown", "skip_1", "next" ], [ "stage", 2, "saw_2", "skip_2", "next" ], [ "pin", 3, "saw_pin", "skip_pin", "next" ],
+                 [ "project", 4, "saw_3", "skip_3", "open" ], [ "setup", 5, "opened", "skip_4", "click" ] ])
+      expect(tour_props["stops"][2].values_at("fallback", "title")).to eq([ "projects", "Pin your main projects" ])
       expect(tour_props["stops"].last).to include("fallback" => "numbers", "until" => "setup")
       expect(tour_props["words"]).to eq("next" => "Next", "skip" => "Skip", "done" => "Done")
       expect(Nokogiri::HTML(response.body).css("[data-tour='entry']").size).to eq(1)
@@ -119,7 +121,7 @@ RSpec.describe "The dashboard's tour", type: :request do
   describe "on Set up site visits" do
     before { sign_in_as(user) }
 
-    it "shows its fifth stop alone, at the steps, once its builder reached its fourth" do
+    it "shows its last stop alone, at the steps, once its builder reached Set up site visits" do
       project!
       get "/dashboard/site-visits"
       expect(tour_props).to be_nil
@@ -127,8 +129,8 @@ RSpec.describe "The dashboard's tour", type: :request do
       Event.track("tour", user: user, detail: "opened")
       get "/dashboard/site-visits"
 
-      expect(tour_props["count"]).to eq(5)
-      expect(tour_props["stops"].map { |stop| stop.values_at("anchor", "stop", "step", "action") }).to eq([ [ "steps", 5, "finished", "done" ] ])
+      expect(tour_props["count"]).to eq(6)
+      expect(tour_props["stops"].map { |stop| stop.values_at("anchor", "stop", "step", "action") }).to eq([ [ "steps", 6, "finished", "done" ] ])
       expect(Nokogiri::HTML(response.body).css("[data-tour='steps'] #site-setup-props").size).to eq(1)
     end
 

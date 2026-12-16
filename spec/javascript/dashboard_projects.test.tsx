@@ -92,7 +92,7 @@ describe("the tab", () => {
     const html = render()
 
     expect(html).toContain('<div class="dt-two">')
-    expect(html).toContain('<div class="dt-row dt-lgrid"><div class="dt-pin os-project-1"><span class="os-dot bg-(--project)" aria-hidden="true"></span></div>')
+    expect(html).toContain('<div class="dt-row dt-lgrid"><div class="dt-pin os-project-1" data-tour="pin"><span class="os-dot bg-(--project)" aria-hidden="true"></span></div>')
     expect(html).toContain('<button type="button" class="dt-pick dt-name" aria-expanded="false" data-tour="project" aria-label="Show the numbers of shipnote">' +
                            '<span class="dt-pick-name" title="shipnote">shipnote</span><span class="dt-chev" aria-hidden="true"></span></button>')
     expect(html).toContain('<div class="dt-row dt-lgrid off"><div class="dt-pin"></div><button type="button" class="dt-pick dt-name"')
@@ -109,7 +109,7 @@ describe("the tab", () => {
     expect(html).not.toContain("os-pills")
     expect(html).not.toContain("Find a project")
     expect(html).not.toContain("dt-grip")
-    // The tour points at the list, and at its first row's switch and name alone.
+    // The tour points at the list, and at its first row's switch, colour and name alone.
     expect(html).toContain('aria-label="Projects" data-tour="projects"')
     expect(html.match(/data-tour="stage"/g)).toHaveLength(1)
     expect(html.match(/data-tour="project"/g)).toHaveLength(1)
@@ -189,6 +189,8 @@ describe("the tab", () => {
   test("with the pinned ones first, gives each coloured row a grip that names its project, before its colour, and the others none", () => {
     const html = render({ initial: four })
 
+    expect(html).toContain('<div class="dt-pin os-project-1" data-tour="pin"><button type="button" class="dt-grip" aria-label="Move shipnote"')
+    expect(html.match(/data-tour="pin"/g)).toHaveLength(1)
     expect(html).toContain('<div class="dt-pin os-project-2"><button type="button" class="dt-grip" aria-label="Move mdcheck" title="Drag to move it on your stage">' +
                            '</button><span class="os-dot bg-(--project)" aria-hidden="true"></span></div>')
     expect(html.match(/class="dt-grip"/g)).toHaveLength(3)

@@ -5,7 +5,7 @@
 # first step, in the service's words. Its script draws the steps
 # (SiteSetupIsland) and hears the first visit (Api::SiteVisitsController).
 # "Edit setup" and Off stay on the project's own view. The dashboard's tour
-# ends here, at its fifth stop, for a builder it led here (Tours).
+# ends here, at its last stop, for a builder it led here (Tours).
 class SiteVisitsSetupsController < ApplicationController
   before_action :require_authentication
 

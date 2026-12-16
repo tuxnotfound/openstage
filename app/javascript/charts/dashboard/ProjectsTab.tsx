@@ -12,7 +12,8 @@ import type { DashboardColumn, DashboardLine, DashboardLines, DashboardList, Das
 // saves today, and a row keeps its place when its switch flips. Every word
 // but the tab's own is the server's. The list, its first row's switch, the
 // name of its first row whose site visits wait to be set up (its first row
-// without one), a project's numbers and their Set up site visits are where
+// without one), its first row's colour while it is pinned, a project's
+// numbers and their Set up site visits are where
 // the dashboard's tour points (TourIsland). A column a number, for each one
 // at least one project has; a click on a column's label sorts the list by
 // it, the most first, to find a project, and never moves the stage. Pinned
@@ -314,7 +315,7 @@ export default function ProjectsTab({ initial, endpoint, open: opened, row: land
           {list.rows.map((row, at) => (
             <div key={row.id} ref={(element) => { if (element) rowEls.current.set(row.id, element); else rowEls.current.delete(row.id) }}
                  className={`dt-row dt-lgrid${row.stage ? "" : " off"}${row.id === selected ? " sel" : ""}${row.id === dragging ? " drag" : ""}`}>
-              <div className={row.colorClass ? `dt-pin ${row.colorClass}` : "dt-pin"}>
+              <div className={row.colorClass ? `dt-pin ${row.colorClass}` : "dt-pin"} data-tour={at === 0 && row.pinned ? "pin" : undefined}>
                 {list.reorder && row.pinned && (
                   <button type="button" className="dt-grip" aria-label={`Move ${row.name}`} title="Drag to move it on your stage"
                           ref={(element) => { if (element) grips.current.set(row.id, element); else grips.current.delete(row.id) }}
