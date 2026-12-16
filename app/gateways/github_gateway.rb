@@ -29,6 +29,16 @@ class GithubGateway < ApplicationGateway
     nil
   end
 
+  # The package.json at a repo's root, on its default branch, as a hash with
+  # symbol keys; nil when it has none, or one that is not JSON.
+  def self.package_manifest(full_name, token:)
+    body = get("/repos/#{repo_path(full_name)}/contents/package.json", headers: auth(token))
+    manifest = JSON.parse(Base64.decode64(body[:content].to_s), symbolize_names: true) if body.is_a?(Hash)
+    manifest if manifest.is_a?(Hash)
+  rescue NotFound, JSON::ParserError
+    nil
+  end
+
   # The picture a repo shows when it is shared, when its owner set one; nil
   # for the card GitHub draws itself. REST does not have it, GraphQL does.
   def self.preview_image(full_name, token:)

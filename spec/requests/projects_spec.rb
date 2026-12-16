@@ -63,6 +63,22 @@ RSpec.describe "Editing a project", type: :request do
     expect(repo.reload.website_edit).to be_nil
   end
 
+  it "links its own X account, offering the builder's shown one as the default, and says why it refuses one" do
+    user.update!(x_username: "nora_ships", show_x_username: true)
+    get "/projects/#{repo.id}/edit"
+    expect(Nokogiri::HTML(response.body).at_css("input[name='github_repo[x_username]']")["placeholder"]).to eq("@nora_ships")
+
+    patch "/projects/#{repo.id}", params: { github_repo: { x_username: "https://x.com/app_hq" } }
+    expect(repo.reload.x_username).to eq("app_hq")
+
+    patch "/projects/#{repo.id}", params: { github_repo: { x_username: "not a handle" } }
+    expect(response.body).to include("takes letters, numbers and underscores, up to 15")
+    expect(repo.reload.x_username).to eq("app_hq")
+
+    patch "/projects/#{repo.id}", params: { github_repo: { x_username: "" } }
+    expect(repo.reload.x_username).to be_nil
+  end
+
   it "never edits someone else's project" do
     theirs = create(:github_repo, user: create(:user))
 

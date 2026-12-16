@@ -1,4 +1,5 @@
 require "rails_helper"
+require "support/revenue_data"
 
 # The dashboard's Projects tab (DASHBOARD_TABS_PLAN.md, Stage 2): a list, a
 # project and its one switch a row, no number; a click brings a project's
@@ -45,7 +46,7 @@ RSpec.describe "The dashboard's Projects tab", type: :request do
       list = props["initial"]
       expect(list["rows"].map { |row| row.values_at("name", "colorClass", "stage") }).to eq([ [ "app", "os-project-1", true ], [ "bare", nil, false ] ])
       expect(list["rows"].first).to eq("id" => tool.id, "name" => "app", "colorClass" => "os-project-1", "pinned" => true, "stage" => true,
-                                       "switch" => "/github_repos/#{tool.id}", "setup" => true)
+                                       "switch" => "/github_repos/#{tool.id}", "setup" => true, "figure" => nil)
       expect(list.values_at("many", "views", "range", "empty", "count")).to eq([ false, [], nil, nil, 2 ])
       expect(props.values_at("open", "row", "endpoint")).to eq([ nil, nil, "/api/dashboard/projects" ])
     end
@@ -104,6 +105,43 @@ RSpec.describe "The dashboard's Projects tab", type: :request do
     end
   end
 
+  describe "the sort" do
+    def rows(sort)
+      get "/api/dashboard/projects", params: { sort: sort }
+      response.parsed_body["rows"].map { |row| row.values_at("name", "figure") }
+    end
+
+    it "puts the most first by commits, stars or weekly downloads, writing each row's count, and none at zero" do
+      bare.update!(stars_count: 1_200, npm_package: "bare", npm_week_downloads: 40)
+      tool.update!(stars_count: 3)
+
+      expect(rows("commits")).to eq([ [ "app", "3 commits" ], [ "bare", "1 commit" ] ])
+      expect(rows("stars")).to eq([ [ "bare", "1,200 stars" ], [ "app", "3 stars" ] ])
+      expect(rows("downloads")).to eq([ [ "bare", "40 weekly downloads" ], [ "app", nil ] ])
+      expect(rows("visits")).to eq([ [ "app", nil ], [ "bare", nil ] ])
+    end
+
+    it "sorts by MRR on the last day Stripe was read, in its currency" do
+      today = Time.current.in_time_zone(user.zone).to_date
+      account = user.revenue_accounts.create!(provider: "stripe", api_key: "rk_test_ok", read_at: Time.current, read_through: today)
+      revenue_day(account.revenue_products.create!(external_id: "prod_a", name: "A", github_repo: bare), day: today, mrr: 42_000, subscriptions: 3)
+
+      expect(rows("mrr")).to eq([ [ "bare", "$420 MRR" ], [ "app", nil ] ])
+    end
+
+    it "offers every sort, and drags the coloured projects only in the stage's order" do
+      get "/dashboard"
+      list = props["initial"]
+      expect(list["sorts"].map { |sort| sort["label"] }).to eq([ "Stage order", "Commits", "Stars", "Weekly downloads", "Site visits, 30 days", "MRR" ])
+      expect(list.values_at("sort", "reorder", "order")).to eq([ "stage", true, "/stage_order" ])
+
+      get "/api/dashboard/projects", params: { sort: "stars" }
+      expect(response.parsed_body.values_at("sort", "reorder")).to eq([ "stars", false ])
+      get "/api/dashboard/projects", params: { sort: "nonsense", q: "app" }
+      expect(response.parsed_body.values_at("sort", "reorder")).to eq([ "stage", false ])
+    end
+  end
+
   describe "a project's numbers" do
     it "reads, before anything is set up, its commits' switch and the steps that set site visits and MRR up, the first one filled" do
       get "/api/dashboard/projects/#{tool.id}"
@@ -112,7 +150,8 @@ RSpec.describe "The dashboard's Projects tab", type: :request do
         .to eq("id" => tool.id, "name" => "app", "colorClass" => "os-project-1", "page" => "/builder/app", "edit" => "/projects/#{tool.id}/edit")
       expect(response.parsed_body["lines"].map { |line| [ line["name"], line["state"], line["control"]["kind"], line["control"]["label"] ] })
         .to eq([ [ "Commits", "From GitHub", "switch", nil ], [ "Site visits", "Not counted yet", "link", "Set up site visits" ],
-                 [ "MRR", "Not counted yet", "link", "Set up MRR" ] ])
+                 [ "MRR", "Not counted yet", "link", "Set up MRR" ], [ "Weekly downloads", "Not counted yet", "link", "Set up downloads" ],
+                 [ "Pinned", "A colour and a card on your stage", "switch", nil ] ])
       expect(line(tool, "visits")["control"]).to include("path" => "/dashboard/site-visits?project=#{tool.id}", "filled" => true,
                                                         "aria" => "Set up site visits for app", "setup" => true)
       expect(line(tool, "mrr")["control"]).to include("path" => settings_path(tab: "integrations", project: tool.id, anchor: "revenue"), "filled" => false,
@@ -190,7 +229,7 @@ RSpec.describe "The dashboard's Projects tab", type: :request do
       get "/dashboard", params: { project: tool.id }
 
       expect(props["open"]).to include("id" => tool.id, "name" => "app")
-      expect(props["open"]["lines"].map { |each| each["key"] }).to eq(%w[commits visits mrr])
+      expect(props["open"]["lines"].map { |each| each["key"] }).to eq(%w[commits visits mrr downloads pin])
     end
   end
 

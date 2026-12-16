@@ -1,6 +1,6 @@
 # A project as its builder sees it: whether their page shows it, the numbers
-# its page shows and what counts its site visits, and its words, website
-# and picture. The builder's own words win over GitHub's; a field left blank
+# its page shows and what counts its site visits, and its words, website,
+# picture and X account. The builder's own words win over GitHub's; a field left blank
 # goes back to what GitHub says.
 class ProjectsController < ApplicationController
   before_action :require_authentication
@@ -30,6 +30,6 @@ class ProjectsController < ApplicationController
   end
 
   def project_params
-    params.require(:github_repo).permit(:description_edit, :website_edit, :image_edit)
+    params.require(:github_repo).permit(:description_edit, :website_edit, :image_edit, :x_username)
   end
 end

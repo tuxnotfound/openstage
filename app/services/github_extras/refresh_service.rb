@@ -1,7 +1,8 @@
 module GithubExtras
   # What the week card and the project pages read from GitHub beyond commits:
-  # star counts, each repo's words and picture, releases, merged pull requests,
-  # deploys, and the lines each commit changed. Runs after every successful sync.
+  # star counts, each repo's words and picture, its npm package, releases,
+  # merged pull requests, deploys, and the lines each commit changed. Runs
+  # after every successful sync.
   class RefreshService < ApplicationService
     attr_accessor :user
 
@@ -14,6 +15,7 @@ module GithubExtras
       [
         GithubRepos::SnapshotStarsService.new(user: user),
         GithubRepos::DescribeService.new(user: user, tokens: tokens),
+        Downloads::FindService.new(user: user, tokens: tokens),
         GithubReleases::ImportService.new(user: user, tokens: tokens),
         GithubPulls::ImportService.new(user: user, tokens: tokens),
         GithubDeployments::ImportService.new(user: user, tokens: tokens),

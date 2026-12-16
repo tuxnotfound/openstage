@@ -374,6 +374,22 @@ RSpec.describe "Profiles", type: :request do
         expect(cards.last).to include("secret", "private repo, commit messages only", "1 commit in 12 months · last commit 3 days ago")
       end
 
+      it "shows a project's stars and weekly downloads while it has any and its builder shows them, and its own X account" do
+        app = user.github_repos.find_by(full_name: "builder/app")
+        user.update!(x_username: "nora_ships", show_x_username: true)
+        app.update!(stars_count: 1, npm_package: "app", npm_week_downloads: 12_480, x_username: "app_hq")
+        get "/builder"
+
+        facts = Nokogiri::HTML(response.body).css("[data-project-facts]").map { |line| line.text.squish }
+        expect(facts).to eq([ "1 star · 12,480 weekly downloads" ])
+        expect(Nokogiri::HTML(response.body).css("section[aria-labelledby='projects'] a[href^='https://x.com/']").map { |a| a.text.squish })
+          .to eq([ "@app_hq ↗" ])
+
+        app.update!(hidden_numbers: [ "downloads" ], npm_week_downloads: 0, stars_count: 0)
+        get "/builder"
+        expect(response.body).not_to include("data-project-facts")
+      end
+
       it "leaves a project's commits off its card when its builder hides them" do
         user.github_repos.find_by(full_name: "builder/app").update!(hidden_numbers: [ "commits" ])
 

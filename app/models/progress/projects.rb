@@ -1,6 +1,7 @@
 module Progress
   # A builder's projects in order of all-time public commits, the ones they
-  # pinned (GithubRepo#pinned) first. The order fixes each project's color,
+  # pinned (GithubRepo#pinned) first, in the order they set
+  # (GithubRepo#pin_position). The order fixes each project's color,
   # so a project keeps it on every tab and card; once the builder pins any,
   # the rest rank past the palette, so only pinned projects wear one.
   # Projects with tagged entries and no commits come last. The reads that rank
@@ -14,8 +15,8 @@ module Progress
     # rest of the site. It goes in once the project fills.
     INDEXED_COMMITS = 10
 
-    # rank: 0 for the project with the most commits, or the pinned one with
-    # the most; past ProgressChart::Palette::SIZE for one that wears no colour.
+    # rank: 0 for the project with the most commits, or the first pinned one;
+    # past ProgressChart::Palette::SIZE for one that wears no colour.
     Project = Data.define(:repo, :name, :commits, :rank) do
       def indexed?
         commits >= INDEXED_COMMITS
@@ -23,10 +24,11 @@ module Progress
     end
 
     # entries: the builder's public entries, tooling noise left out; pinned:
-    # the full names of the repos they pinned (GithubRepo.pinned_names).
+    # the full names of the repos they pinned, in the order they set
+    # (GithubRepo.pinned_names).
     def initialize(entries, pinned:)
       @entries = entries
-      @pinned = pinned.to_set
+      @pinned = pinned.each_with_index.to_h
     end
 
     def all
@@ -70,12 +72,14 @@ module Progress
                                                             Arel.sql("MAX(entries.occurred_at)"))
     end
 
-    # [repo, rank] in rank order: the pinned ones first, then the rest from
-    # past the palette. With none pinned among them, each in its place.
+    # [repo, rank] in rank order: the pinned ones first, in their builder's
+    # order, then the rest from past the palette. With none pinned among
+    # them, each in its place.
     def ranked(repos)
-      first, rest = repos.partition { |repo| @pinned.include?(repo) }
+      first, rest = repos.partition { |repo| @pinned.key?(repo) }
       return repos.each_with_index.to_a if first.empty?
 
+      first = first.sort_by { |repo| @pinned.fetch(repo) }
       start = [ first.size, ProgressChart::Palette::SIZE ].max
       first.each_with_index.to_a + rest.each_with_index.map { |repo, i| [ repo, start + i ] }
     end

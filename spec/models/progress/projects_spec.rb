@@ -15,13 +15,13 @@ RSpec.describe Progress::Projects do
     expect(projects.all.map { |project| [ project.name, project.commits, project.rank ] }).to eq([ [ "b", 2, 0 ], [ "a", 1, 1 ], [ "z", 0, 2 ] ])
   end
 
-  it "ranks the projects a builder pinned first, and the rest past the palette, so only pinned ones wear a colour" do
+  it "ranks the projects a builder pinned first, in the order they set, and the rest past the palette, so only pinned ones wear a colour" do
     3.times { create(:entry, user: user, repo_name: "me/busy") }
     2.times { create(:entry, user: user, repo_name: "me/site") }
     create(:entry, user: user, repo_name: "me/calc")
 
     pinned = projects(pinned: %w[me/calc me/site me/gone]).all
-    expect(pinned.map { |project| [ project.name, project.rank ] }).to eq([ [ "site", 0 ], [ "calc", 1 ], [ "busy", 10 ] ])
+    expect(pinned.map { |project| [ project.name, project.rank ] }).to eq([ [ "calc", 0 ], [ "site", 1 ], [ "busy", 10 ] ])
     expect(pinned.map { |project| ProgressChart::Palette.colored?(project.rank) }).to eq([ true, true, false ])
     expect(projects(pinned: %w[me/gone]).all.map(&:rank)).to eq([ 0, 1, 2 ])
   end

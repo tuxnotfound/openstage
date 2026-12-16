@@ -29,7 +29,9 @@ class DashboardLinesSerializer < ApplicationSerializer
   private
 
   def name_of(line)
-    line.key == "pin" ? "Pinned" : Progress::Numbers.find(line.key).label
+    return "Pinned" if line.key == "pin"
+
+    (Projects::Facts.find(line.key) || Progress::Numbers.find(line.key)).label
   end
 
   def words_of(line)
@@ -45,8 +47,9 @@ class DashboardLinesSerializer < ApplicationSerializer
 
   def source_of(key)
     case key
-    when "commits" then "GitHub"
+    when "commits", "stars" then "GitHub"
     when "mrr", "customers" then "Stripe"
+    when "downloads" then "npm, #{@repo.npm_package}"
     else @repo.site_host
     end
   end
@@ -72,6 +75,7 @@ class DashboardLinesSerializer < ApplicationSerializer
     case [ line.key, line.state ]
     in [ "visits", :waiting ] then link("Continue setup", site_visits_setup_path(project: @repo.id), "Continue setting up site visits for #{@repo.name}", filled: filled, setup: true)
     in [ "visits", _ ] then link("Set up site visits", site_visits_setup_path(project: @repo.id), "Set up site visits for #{@repo.name}", filled: filled, setup: true)
+    in [ "downloads", _ ] then link("Set up downloads", edit_project_path(@repo, anchor: "downloads"), "Set up downloads for #{@repo.name}", filled: false)
     else link("Set up MRR", mrr_path, "Set up MRR for #{@repo.name}", filled: filled)
     end
   end

@@ -46,6 +46,13 @@ module ProgressHelper
     (project_class(project.rank) if project) || ProgressChart::Palette::INK_CLASS
   end
 
+  # A project's stars or weekly downloads as its card says them, the count
+  # bold: "26 stars", "12,480 weekly downloads" (Projects::Facts).
+  def project_fact(key, count)
+    word = Projects::Facts.find(key).one
+    safe_join([ tag.span(number_with_delimiter(count), class: "os-num font-bold text-ink"), " ", word.pluralize(count) ])
+  end
+
   # "today", "yesterday", "3 days ago", "5 weeks ago", "4 months ago".
   def progress_ago(date, today = Date.current)
     days = (today - date).to_i

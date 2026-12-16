@@ -23,7 +23,7 @@ module Progress
     def due?(step)
       case step
       when :repos then !repos.with_entries.exists?
-      when :hidden then @nothing_shown && repos.any? { |repo| repo.hidden_numbers.any? }
+      when :hidden then @nothing_shown && repos.any? { |repo| repo.hidden_numbers.intersect?(Numbers::PICKABLE) }
       when :site then !repos.where.not(site_set_up_at: nil).exists?
       # Free's MRR never draws on a chart, so connecting would not fill this one.
       when :stripe then @user.pro? && @user.revenue_accounts.none?

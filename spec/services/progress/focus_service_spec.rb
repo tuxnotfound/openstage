@@ -40,6 +40,16 @@ RSpec.describe Progress::FocusService do
     expect(service.first_commit).to be_present
   end
 
+  it "lists its weekly downloads beside its stars, each while it has any and its builder shows it" do
+    repo = create(:github_repo, user: user, full_name: progress_repo(4), name: "trained-on", stars_count: 12, npm_package: "trained-on", npm_week_downloads: 12_480)
+    labels = -> { described_class.new(user: user, slug: "trained-on").tap(&:call!).facts.to_h { |fact| [ fact.label, fact.value ] } }
+
+    expect(labels.call.slice("Stars on GitHub", "Weekly downloads on npm")).to eq("Stars on GitHub" => 12, "Weekly downloads on npm" => 12_480)
+
+    repo.update!(hidden_numbers: [ "stars" ], npm_week_downloads: 0)
+    expect(labels.call.keys).not_to include("Stars on GitHub", "Weekly downloads on npm")
+  end
+
   it "counts the commits of each other builder on the repo who shows them, the ones who hide them last" do
     ada = create(:user, username: "ada")
     create(:github_repo, user: ada, full_name: progress_repo(4), name: "trained-on", hidden_numbers: [ "commits" ])

@@ -352,13 +352,19 @@ export type SiteSetupView = {
 // The dashboard's list of projects (DashboardProjectsSerializer): a row per
 // project with its colour while it wears one and its switch, On your stage;
 // past ten projects, the views and their counts, the page, and the app's
-// words for a search that finds nothing.
+// words for a search that finds nothing; the sorts, and under one by a
+// number each row's count of it (figure). reorder: the coloured rows drag
+// into another order on the stage, saved at order.
 // setup: its site visits wait for a step that sets them up.
-export type DashboardRow = { id: number; name: string; colorClass: string | null; pinned: boolean; stage: boolean; switch: string; setup: boolean }
+export type DashboardRow = {
+  id: number; name: string; colorClass: string | null; pinned: boolean; stage: boolean; switch: string; setup: boolean; figure: string | null
+}
 export type DashboardView = "pinned" | "all" | "hidden"
+export type DashboardSort = "stage" | "commits" | "stars" | "downloads" | "visits" | "mrr"
 export type DashboardList = {
   many: boolean; count: number; view: DashboardView; query: string; page: number; pages: number; pinned: number
   views: { key: DashboardView; label: string; count: string }[]; range: string | null; empty: string | null; connect: string | null; rows: DashboardRow[]
+  sort: DashboardSort; sorts: { key: DashboardSort; label: string }[]; reorder: boolean; order: string
 }
 
 // A project's numbers on the dashboard (DashboardLinesSerializer), a line

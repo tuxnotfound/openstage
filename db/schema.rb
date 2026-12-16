@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_000004) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_16_000002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -161,9 +161,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_000004) do
     t.datetime "site_set_up_at"
     t.datetime "revenue_set_up_at"
     t.boolean "pinned", default: false, null: false
+    t.integer "pin_position"
+    t.string "npm_package"
+    t.boolean "npm_typed", default: false, null: false
+    t.datetime "npm_found_at"
+    t.integer "npm_week_downloads"
+    t.string "x_username"
     t.index ["site_token"], name: "index_github_repos_on_site_token", unique: true
     t.index ["user_id", "github_repo_id"], name: "index_github_repos_on_user_id_and_github_repo_id", unique: true
     t.index ["user_id"], name: "index_github_repos_on_user_id"
+  end
+
+  create_table "npm_download_days", force: :cascade do |t|
+    t.bigint "github_repo_id", null: false
+    t.date "day", null: false
+    t.integer "downloads", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["github_repo_id", "day"], name: "index_npm_download_days_on_github_repo_id_and_day", unique: true
   end
 
   create_table "page_counts", force: :cascade do |t|
@@ -568,6 +583,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_000004) do
   add_foreign_key "github_activities", "users", on_delete: :cascade
   add_foreign_key "github_repo_star_counts", "github_repos", on_delete: :cascade
   add_foreign_key "github_repos", "users"
+  add_foreign_key "npm_download_days", "github_repos", on_delete: :cascade
   add_foreign_key "page_counts", "users", on_delete: :cascade
   add_foreign_key "page_days", "users", on_delete: :cascade
   add_foreign_key "post_draft_groupings", "github_repos"

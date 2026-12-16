@@ -1,6 +1,6 @@
-# The Visit and View on GitHub buttons on a project's page go through here,
-# so a click is counted before the visitor leaves: /:username/:repo/visit and
-# /:username/:repo/github. The address comes from the repo, never the URL.
+# The Visit, View on GitHub and X buttons on a project's page go through
+# here, so a click is counted before the visitor leaves: /:username/:repo/visit,
+# /github and /x. The address comes from the repo, never the URL.
 class ProjectClicksController < ApplicationController
   def show
     user = User.active.with_username(params[:username]).take

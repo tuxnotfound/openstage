@@ -593,6 +593,20 @@
   /* The selected row is tinted, so it reads as the one whose numbers stand beside the list. */
   .dt-list .dt-row.sel { background: color-mix(in oklab, var(--color-accent) 13%, transparent); box-shadow: inset 3px 0 0 var(--color-accent); }
   .dt-list .dt-row.sel .dt-chev { border-color: var(--color-accent); }
+  /* Sort sits at the tools' end, beside the search. Under a sort by a number, each row writes its
+     count of it before the arrow, quieter than the name. */
+  .dt-tools-end { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-left: auto; }
+  .dt-sort { display: inline-flex; align-items: center; gap: 8px; }
+  .dt-fig { flex: none; margin-left: auto; font-size: 13px; color: var(--color-ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  /* In the stage's order the coloured rows lead with a grip, dragged or moved by arrow keys, and
+     the held row lifts. */
+  .dt-lgrid.grips { grid-template-columns: 28px minmax(0, 1fr) auto; gap: 0 10px; }
+  .dt-grip { appearance: none; display: grid; place-items: center; width: 28px; height: 36px; padding: 0; border: 0; border-radius: 6px; background: transparent; cursor: grab; touch-action: none; }
+  .dt-grip::before { content: ""; width: 12px; height: 18px; background: radial-gradient(circle, var(--color-ink-3) 1.4px, transparent 1.9px) 0 0 / 6px 6px; }
+  .dt-grip:hover::before, .dt-row.drag .dt-grip::before { background-image: radial-gradient(circle, var(--color-ink) 1.4px, transparent 1.9px); }
+  .dt-grip:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+  .dt-list .dt-row.drag { position: relative; z-index: 1; background: var(--color-surface); box-shadow: 0 8px 24px rgb(0 0 0 / .28), inset 3px 0 0 var(--color-accent); }
+  .dt-list .dt-row.drag .dt-grip { cursor: grabbing; }
   /* The numbers come in from the right: their part widens from nothing while the list makes room,
      and what it holds, laid out at its full width from the start, slides the last steps in. */
   .dt-side { flex: none; width: 0; min-width: 0; overflow: hidden; position: sticky; top: 16px; transition: width var(--dt-time) var(--dt-ease); }

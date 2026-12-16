@@ -135,6 +135,6 @@ class DashboardController < ApplicationController
   # The project whose numbers the address opens, read with the page.
   def load_open_project
     repo = current_user.github_repos.find_by(id: params[:project]) if params[:project].present?
-    @open_lines = Projects::Lines.new(repo, pins: (dashboard_projects.pinned_names if dashboard_projects.many?)) if repo
+    @open_lines = Projects::Lines.new(repo, pins: dashboard_projects.pinned_names) if repo
   end
 end

@@ -10,9 +10,10 @@ module Projects
   #   :mine     MRR on Free: it counts, and only its builder sees it;
   #   :full     pinned: every colour is taken, and this project has none.
   # Site visitors and paying customers have a line once site visits and MRR
-  # count. Past Projects::DashboardList::MANY projects a last line pins it
-  # (pins: the full names of the pinned ones). A project off the stage keeps
-  # its lines, their switches dead. A number built later is one more line.
+  # count; stars once it has any; downloads always, to set up until its npm
+  # package is known (Projects::Facts). A last line pins it (pins: the full
+  # names of the pinned ones). A project off the stage keeps its lines, their
+  # switches dead. A number built later is one more line.
   class Lines
     Line = Data.define(:key, :state, :on, :dead)
 
@@ -27,7 +28,7 @@ module Projects
     end
 
     def all
-      [ Line.new("commits", :switch, repo.picks?("commits"), off_stage?), *site, *revenue, pin ].compact
+      [ Line.new("commits", :switch, repo.picks?("commits"), off_stage?), *site, *revenue, *facts, pin ].compact
     end
 
     # Whether its site visits wait for a step that sets them up, Set up
@@ -68,6 +69,10 @@ module Projects
       return [ line("mrr", :mine), line("customers", :mine) ] unless repo.user.pro?
 
       [ switch("mrr"), switch("customers") ]
+    end
+
+    def facts
+      [ (switch("stars") if repo.stars_count.to_i.positive?), (repo.npm_package ? switch("downloads") : line("downloads", :set_up)) ].compact
     end
 
     def pin

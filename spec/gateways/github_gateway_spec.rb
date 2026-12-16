@@ -8,6 +8,20 @@ RSpec.describe GithubGateway do
     { status: 200, headers: json, body: body.to_json }
   end
 
+  describe ".package_manifest" do
+    it "reads the repo's root package.json, and says nil when there is none or it is not JSON" do
+      stub_request(:get, "#{api}/contents/package.json").with(headers: { "Authorization" => "Bearer t" })
+        .to_return(answer(content: Base64.encode64({ name: "app", private: true }.to_json), encoding: "base64"))
+      stub_request(:get, "https://api.github.com/repos/me/none/contents/package.json").to_return(status: 404, headers: json, body: "{}")
+      stub_request(:get, "https://api.github.com/repos/me/bad/contents/package.json")
+        .to_return(answer(content: Base64.encode64("{ name: app"), encoding: "base64"))
+
+      expect(described_class.package_manifest("me/app", token: "t")).to eq(name: "app", private: true)
+      expect(described_class.package_manifest("me/none", token: "t")).to be_nil
+      expect(described_class.package_manifest("me/bad", token: "t")).to be_nil
+    end
+  end
+
   describe ".readme" do
     it "decodes the README GitHub sends, and says nil when there is none" do
       stub_request(:get, "#{api}/readme").with(headers: { "Authorization" => "Bearer t" })

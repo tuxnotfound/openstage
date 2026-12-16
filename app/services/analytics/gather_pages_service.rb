@@ -82,9 +82,16 @@ module Analytics
       repos = user.github_repos.index_by(&:full_name)
       button_clicks.filter_map do |(repo, kind), count|
         page = page_for(repo)
-        host = host_of(repos[repo]&.outbound_url("visit"))
-        title = kind == "visit" ? "Visit #{host || 'the website'}" : "View on GitHub"
-        Link.new(title: title, page: page, count: count) if page
+        Link.new(title: button_title(kind, repos[repo]), page: page, count: count) if page
+      end
+    end
+
+    # As its button on the project's page says it today.
+    def button_title(kind, repo)
+      case kind
+      when "visit" then "Visit #{host_of(repo&.outbound_url('visit')) || 'the website'}"
+      when "x" then [ ("@#{repo.page_x_username}" if repo&.page_x_username), "on X" ].compact.join(" ").upcase_first
+      else "View on GitHub"
       end
     end
 

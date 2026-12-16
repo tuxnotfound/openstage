@@ -1,0 +1,35 @@
+require "rails_helper"
+
+RSpec.describe Downloads::ReadService do
+  let(:json) { { "Content-Type" => "application/json" } }
+  let(:repo) { create(:github_repo, name: "tool", full_name: "me/tool", npm_package: "tool") }
+
+  def stub_days(from, to, days)
+    stub_request(:get, "https://api.npmjs.org/downloads/range/#{from.iso8601}:#{to.iso8601}/tool")
+      .to_return(status: 200, headers: json, body: { downloads: days.map { |day, count| { day: day.iso8601, downloads: count } } }.to_json)
+  end
+
+  before do
+    stub_request(:get, "https://api.npmjs.org/downloads/point/last-week/tool").to_return(status: 200, headers: json, body: { downloads: 310 }.to_json)
+  end
+
+  it "reads the last year at its first read, then the last 30 days, which fills in a day npm counted late" do
+    yesterday = Date.current - 1
+    stub_days(yesterday - 364, yesterday, { yesterday - 1 => 40, yesterday => 0 })
+    described_class.new(repo: repo).call!
+    expect(repo.npm_download_days.order(:day).pluck(:day, :downloads)).to eq([ [ yesterday - 1, 40 ], [ yesterday, 0 ] ])
+    expect(repo.reload.npm_week_downloads).to eq(310)
+
+    stub_days(yesterday - 29, yesterday, { yesterday => 55 })
+    described_class.new(repo: repo).call!
+    expect(repo.npm_download_days.order(:day).pluck(:downloads)).to eq([ 40, 55 ])
+  end
+
+  it "reads nothing for a project without a package" do
+    repo.update!(npm_package: nil)
+    service = described_class.new(repo: repo)
+
+    expect(service.call).to be(false)
+    expect(service.errors.full_messages).to eq([ "tool has no npm package." ])
+  end
+end

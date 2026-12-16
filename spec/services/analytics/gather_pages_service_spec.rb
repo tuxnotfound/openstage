@@ -32,6 +32,16 @@ RSpec.describe Analytics::GatherPagesService do
     expect(lists.badges).to eq([ [ "badge", 7, 2 ], [ "embed", 0, 0 ] ])
   end
 
+  it "names a click on a project's X account as its button does" do
+    repo = create(:github_repo, user: user, full_name: "me/app", x_username: "app_hq")
+    user.project_clicks.create!(repo_name: "me/app", kind: "x", clicked_at: Time.utc(2026, 10, 24, 9))
+    expect(gather.links.rows.map(&:title)).to include("@app_hq on X")
+
+    repo.update!(x_username: nil)
+    user.reload
+    expect(gather.links.rows.map(&:title)).to include("On X")
+  end
+
   it "reads only the days asked for, and only the pages in view" do
     expect(gather(first: Date.new(2026, 10, 21), last: Date.new(2026, 10, 23)).sources).to eq(Analytics::Ranked.new(rows: [], other: 0))
     expect(gather(on: [ pages.first ]).countries.rows).to eq([ [ "PT", 1 ] ])

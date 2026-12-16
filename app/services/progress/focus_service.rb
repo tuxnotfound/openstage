@@ -62,14 +62,21 @@ module Progress
     end
 
     # Its count of commits and its first one while visitors see its commits,
-    # then what it shipped and published, its stars and its website, each
-    # where it has any.
+    # then what it shipped and published, its stars and weekly downloads
+    # while its builder shows them, and its website, each where it has any.
     def details
       repo = card&.github_repo
       [ *(commit_facts if commits_shown? && project.commits.positive?),
         (Fact.new(label: "Shipped and published", value: highlights) if highlights.positive?),
-        (Fact.new(label: "Stars on GitHub", value: repo.stars_count) if repo&.stars_count.to_i.positive?),
+        *count_facts(repo),
         (Fact.new(label: "Website", value: repo.site_host) if repo&.site_host) ].compact
+    end
+
+    def count_facts(repo)
+      { "stars" => "Stars on GitHub", "downloads" => "Weekly downloads on npm" }.filter_map do |key, label|
+        count = repo&.public_fact(key)
+        Fact.new(label: label, value: count) if count
+      end
     end
 
     # Whether visitors see its commits (SummarizeService::Card): while its

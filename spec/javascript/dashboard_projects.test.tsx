@@ -1,15 +1,32 @@
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, test } from "vitest"
-import ProjectsTab, { keepPlace, listUrl, pageUrl } from "../../app/javascript/charts/dashboard/ProjectsTab"
+import ProjectsTab, { keepPlace, listUrl, moveRow, pageUrl } from "../../app/javascript/charts/dashboard/ProjectsTab"
 import type { DashboardLines, DashboardList } from "../../app/javascript/charts/types"
 
 // The list as the server sends it (DashboardProjectsSerializer): two
-// projects, one with a colour, one off the stage.
+// projects, one with a colour, one off the stage, in the stage's order.
+const sorts: DashboardList["sorts"] = [
+  { key: "stage", label: "Stage order" }, { key: "commits", label: "Commits" }, { key: "stars", label: "Stars" },
+  { key: "downloads", label: "Weekly downloads" }, { key: "visits", label: "Site visits, 30 days" }, { key: "mrr", label: "MRR" },
+]
 const list: DashboardList = {
   many: false, count: 2, view: "all", query: "", page: 1, pages: 1, pinned: 1, views: [], range: null, empty: null, connect: null,
+  sort: "stage", sorts, reorder: false, order: "/stage_order",
   rows: [
-    { id: 7, name: "shipnote", colorClass: "os-project-1", pinned: true, stage: true, switch: "/github_repos/7", setup: true },
-    { id: 9, name: "tinycal", colorClass: null, pinned: false, stage: false, switch: "/github_repos/9", setup: true },
+    { id: 7, name: "shipnote", colorClass: "os-project-1", pinned: true, stage: true, switch: "/github_repos/7", setup: true, figure: null },
+    { id: 9, name: "tinycal", colorClass: null, pinned: false, stage: false, switch: "/github_repos/9", setup: true, figure: null },
+  ],
+}
+
+// Three coloured projects and one past the palette, as a builder who can
+// drag them sees the list.
+const four: DashboardList = {
+  ...list, count: 4, pinned: 3, reorder: true,
+  rows: [
+    { ...list.rows[0]! },
+    { id: 8, name: "mdcheck", colorClass: "os-project-2", pinned: true, stage: true, switch: "/github_repos/8", setup: false, figure: null },
+    { id: 10, name: "dotfiles", colorClass: "os-project-3", pinned: true, stage: true, switch: "/github_repos/10", setup: false, figure: null },
+    { ...list.rows[1]! },
   ],
 }
 
@@ -30,13 +47,26 @@ const render = (props: Partial<Parameters<typeof ProjectsTab>[0]> = {}) =>
 
 describe("the addresses", () => {
   test("a view of the list leaves its defaults out", () => {
-    expect(listUrl("/api/dashboard/projects", { view: "pinned", query: "", page: 1 })).toBe("/api/dashboard/projects?view=pinned")
-    expect(listUrl("/api/dashboard/projects", { view: "all", query: " zeph ", page: 3 })).toBe("/api/dashboard/projects?view=all&q=zeph&page=3")
+    expect(listUrl("/api/dashboard/projects", { view: "pinned", query: "", page: 1, sort: "stage" })).toBe("/api/dashboard/projects?view=pinned")
+    expect(listUrl("/api/dashboard/projects", { view: "all", query: " zeph ", page: 3, sort: "stars" }))
+      .toBe("/api/dashboard/projects?view=all&q=zeph&page=3&sort=stars")
   })
 
   test("the page's own address names the project whose numbers are open, keeps the tab, and drops the row it landed on", () => {
     expect(pageUrl("https://openstage.dev/dashboard?row=9", 7)).toBe("https://openstage.dev/dashboard?project=7")
     expect(pageUrl("https://openstage.dev/dashboard?project=7&tab=projects", null)).toBe("https://openstage.dev/dashboard?tab=projects")
+  })
+})
+
+describe("a coloured row moved", () => {
+  test("takes its new place among the coloured rows, which keep leading the others", () => {
+    expect(moveRow(four.rows, 10, 0).map((row) => row.name)).toEqual(["dotfiles", "shipnote", "mdcheck", "tinycal"])
+    expect(moveRow(four.rows, 7, 2).map((row) => row.name)).toEqual(["mdcheck", "dotfiles", "shipnote", "tinycal"])
+  })
+
+  test("stays among them past either end, and a row with no colour does not move", () => {
+    expect(moveRow(four.rows, 7, 9).map((row) => row.name)).toEqual(["mdcheck", "dotfiles", "shipnote", "tinycal"])
+    expect(moveRow(four.rows, 9, 0)).toBe(four.rows)
   })
 })
 
@@ -61,7 +91,12 @@ describe("the tab", () => {
     expect(html).toContain('<span class="dt-nodot" aria-hidden="true"></span><span class="dt-pick-name" title="tinycal">tinycal</span>')
     expect(html).toContain('role="switch" aria-checked="false" aria-label="Show tinycal on your stage" class="os-switch"')
     expect(html).toContain('<div class="dt-side" inert="">')
-    expect(html).not.toContain("dt-tools")
+    // Sort alone: no views and no search up to ten projects, and no grip
+    // while there is nothing to drag.
+    expect(html).toContain('<span class="os-sm os-muted">Sort</span><select class="os-field dt-select"><option value="stage" selected="">Stage order</option>')
+    expect(html).not.toContain("os-pills")
+    expect(html).not.toContain("Find a project")
+    expect(html).not.toContain("dt-grip")
     // The tour points at the list, and at its first row's switch and name alone.
     expect(html).toContain('aria-label="Projects" data-tour="projects"')
     expect(html.match(/data-tour="stage"/g)).toHaveLength(1)
@@ -106,6 +141,25 @@ describe("the tab", () => {
     expect(html).toContain('placeholder="Find a project" aria-label="Find a project"')
     expect(html).toContain('<span class="os-sm os-muted">26–50 of 394</span>')
     expect(html).toContain('class="os-btn2 dt-small" aria-disabled="false">Previous</button>')
+  })
+
+  test("under a sort by a number, writes each row's count before its arrow, keeping the arrow in place where it has none", () => {
+    const sorted: DashboardList = { ...list, sort: "stars", rows: [{ ...list.rows[0]!, figure: "26 stars" }, list.rows[1]!] }
+    const html = render({ initial: sorted })
+
+    expect(html).toContain('<option value="stars" selected="">Stars</option>')
+    expect(html).toContain('<span class="dt-pick-name" title="shipnote">shipnote</span><span class="dt-fig">26 stars</span><span class="dt-chev"')
+    expect(html).toContain('<span class="dt-fig"></span><span class="dt-chev"')
+    expect(render({ initial: list })).not.toContain("dt-fig")
+  })
+
+  test("in the stage's order, gives each coloured row a grip that names its project, and the others none", () => {
+    const html = render({ initial: four })
+
+    expect(html).toContain('<div class="dt-head dt-lgrid grips" aria-hidden="true"><span></span><span>Project</span>')
+    expect(html).toContain('<button type="button" class="dt-grip" aria-label="Move mdcheck" title="Drag to move it on your stage"></button>')
+    expect(html.match(/class="dt-grip"/g)).toHaveLength(3)
+    expect(html).toContain('<div class="dt-row dt-lgrid grips off"><span></span><button type="button" class="dt-pick dt-name "')
   })
 
   test("asks a builder with no project yet to connect GitHub, and keeps the sync history at the list's foot", () => {

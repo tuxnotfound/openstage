@@ -36,6 +36,19 @@ module Progress
       def commits_drawn?
         commits_shown? && commits.positive?
       end
+
+      # { key => count } of its stars and weekly downloads that visitors
+      # see, none at 0 (GithubRepo#public_fact).
+      def facts
+        return {} unless github_repo
+
+        ::Projects::Facts::KEYS.filter_map { |key| (count = github_repo.public_fact(key)) && [ key, count ] }.to_h
+      end
+
+      # Its own X account; the stage links its builder's once, at the top.
+      def x_username
+        github_repo&.x_username.presence
+      end
     end
 
     # projects: Progress::Projects#all, in rank order, or the ones to draw a

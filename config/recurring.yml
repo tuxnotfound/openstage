@@ -47,6 +47,10 @@ production:
   read_revenue:
     class: ReadRevenueFanoutJob
     schedule: every day at 5am
+  # Each project's npm downloads; npm counts a day a day or two late.
+  read_downloads:
+    class: ReadDownloadsFanoutJob
+    schedule: every day at 6am
   # The ECB publishes its rates at about 16:00 Frankfurt time.
   read_rates:
     class: ReadRatesJob

@@ -27,6 +27,24 @@ RSpec.describe "Project page buttons", type: :request do
     expect(user.project_clicks.last.kind).to eq("github")
   end
 
+  it "counts a click on its X account, its own over the builder's shown one, and has none without either" do
+    get "/builder/side.app"
+    expect(response.body).not_to include(%(href="/builder/side.app/x"))
+    get "/builder/side.app/x", headers: browser
+    expect(response).to redirect_to("/builder/side.app")
+
+    user.update!(x_username: "nora_ships", show_x_username: true)
+    get "/builder/side.app"
+    expect(Nokogiri::HTML(response.body).at_css("a[href='/builder/side.app/x']").text.squish).to eq("@nora_ships on X ↗")
+    get "/builder/side.app/x", headers: browser
+    expect(response).to redirect_to("https://x.com/nora_ships")
+
+    repo.update!(x_username: "side_app")
+    get "/builder/side.app/x", headers: browser
+    expect(response).to redirect_to("https://x.com/side_app")
+    expect(user.project_clicks.pluck(:kind)).to eq(%w[x x])
+  end
+
   it "never sends anyone to a private repo or a website that is not http(s)" do
     repo.update!(private_repo: true, homepage: "javascript:alert(1)")
 

@@ -86,7 +86,13 @@ Rails.application.routes.draw do
     # Whether it is pinned to the stage, with a colour, switched in the
     # dashboard's table.
     resource :pin, only: :update, module: :projects
+    # The npm package whose downloads it shows, named on its own view.
+    resource :package, only: :update, module: :projects
   end
+
+  # The order of the projects with a colour on the stage, dragged on the
+  # dashboard's Projects tab.
+  resource :stage_order, only: :update
 
   # A payment provider connected for projects' MRR, on Settings' Integrations tab.
   resources :revenue_accounts, only: [ :create, :destroy ]
@@ -191,9 +197,9 @@ Rails.application.routes.draw do
   # GEO — structured summary for LLMs / AI search engines (llmstxt.org)
   get "/llms.txt", to: "llms#show", as: :llms, defaults: { format: :text }
 
-  # A project page's Visit and View on GitHub buttons, counted on the way out.
+  # A project page's Visit, View on GitHub and X buttons, counted on the way out.
   get "/:username/:project/:to", to: "project_clicks#show", as: :project_click_out, format: false,
-      constraints: { username: /[a-zA-Z0-9_-]+/, project: /[a-zA-Z0-9._-]+/, to: /visit|github/ }
+      constraints: { username: /[a-zA-Z0-9_-]+/, project: /[a-zA-Z0-9._-]+/, to: /visit|github|x/ }
 
   # A project's page: the repo's name without its owner. format: false, as
   # repo names may hold a dot. The page is HTML whatever the name ends with:

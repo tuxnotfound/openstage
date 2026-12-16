@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react"
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from "react"
 import { csrfToken } from "../filter/ProjectsTable"
-import type { DashboardLine, DashboardLines, DashboardList, DashboardRow, DashboardView, SyncLogView } from "../types"
+import type { DashboardLine, DashboardLines, DashboardList, DashboardRow, DashboardSort, DashboardView, SyncLogView } from "../types"
 
 // The dashboard's Projects tab: the list, a project and its one switch a
 // row, and nothing selected when the page opens. A click on a project reads
@@ -13,7 +13,10 @@ import type { DashboardLine, DashboardLines, DashboardList, DashboardRow, Dashbo
 // but the tab's own is the server's. The list, its first row's switch, the
 // name of its first row whose site visits wait to be set up (its first row
 // without one), a project's numbers and their Set up site visits are where
-// the dashboard's tour points (TourIsland).
+// the dashboard's tour points (TourIsland). Sort puts the most of a number
+// first, to find a project, and writes each row's count beside its name; it
+// never moves the stage. In the stage's order the coloured rows drag, or
+// move by arrow keys on their grip, into the order the stage shows them.
 
 export type ProjectsTabProps = {
   initial: DashboardList
@@ -24,7 +27,7 @@ export type ProjectsTabProps = {
   history: SyncLogView[]
 }
 
-type Ask = { view: DashboardView; query: string; page: number }
+type Ask = { view: DashboardView; query: string; page: number; sort: DashboardSort }
 
 // A view of the list's address, its defaults left out.
 export function listUrl(endpoint: string, ask: Ask): string {
@@ -32,7 +35,20 @@ export function listUrl(endpoint: string, ask: Ask): string {
   params.set("view", ask.view)
   if (ask.query.trim()) params.set("q", ask.query.trim())
   if (ask.page > 1) params.set("page", String(ask.page))
+  if (ask.sort !== "stage") params.set("sort", ask.sort)
   return `${endpoint}?${params}`
+}
+
+// The rows with a project moved to another place among the coloured ones,
+// which lead the list in the stage's order; the others stay after them.
+export function moveRow(rows: DashboardRow[], id: number, to: number): DashboardRow[] {
+  const block = rows.filter((row) => row.pinned)
+  const from = block.findIndex((row) => row.id === id)
+  if (from < 0) return rows
+  const next = [...block]
+  const [row] = next.splice(from, 1)
+  next.splice(Math.max(0, Math.min(block.length - 1, to)), 0, row!)
+  return [...next, ...rows.filter((each) => !each.pinned)]
 }
 
 // The page's own address with a project's numbers open, or none.
@@ -61,6 +77,21 @@ async function send(path: string, body: Record<string, unknown>): Promise<boolea
   return !!response?.ok
 }
 
+// The coloured projects' order saved; the server's words when it refuses.
+async function saveOrder(path: string, ids: number[]): Promise<string | null> {
+  const response = await fetch(path, {
+    method: "PATCH", credentials: "same-origin",
+    headers: { "Content-Type": "application/json", Accept: "application/json", "X-CSRF-Token": csrfToken() },
+    body: JSON.stringify({ ids }),
+  }).catch(() => null)
+  if (response?.ok) {
+    window.Turbo?.cache.exemptPageFromCache()
+    return null
+  }
+  const body = response ? ((await response.json().catch(() => null)) as { error?: string } | null) : null
+  return body?.error ?? "That order did not save. Try it again."
+}
+
 async function read<T>(path: string): Promise<T | null> {
   const response = await fetch(path, { credentials: "same-origin", headers: { Accept: "application/json" } }).catch(() => null)
   return response?.ok ? ((await response.json()) as T) : null
@@ -72,14 +103,22 @@ export default function ProjectsTab({ initial, endpoint, open: opened, row: land
   const [shown, setShown] = useState<DashboardLines | null>(opened)
   const [open, setOpen] = useState(opened !== null)
   const [failed, setFailed] = useState<"list" | "lines" | "switch" | null>(null)
+  const [dragging, setDragging] = useState<number | null>(null)
+  const [refused, setRefused] = useState<string | null>(null)
+  const [announce, setAnnounce] = useState("")
   const picks = useRef(new Map<number, HTMLButtonElement>())
+  const rowEls = useRef(new Map<number, HTMLDivElement>())
+  const grips = useRef(new Map<number, HTMLButtonElement>())
+  const before = useRef<DashboardRow[] | null>(null)
+  const saving = useRef(Promise.resolve())
+  const gripped = useRef<number | null>(null)
   const name = useRef<HTMLHeadingElement>(null)
   const typing = useRef<number | undefined>(undefined)
   const moved = useRef(false)
   const selected = open && shown ? shown.id : null
   const aim = (list.rows.find((row) => row.setup) ?? list.rows[0])?.id
 
-  const ask = (changes: Partial<Ask>): Ask => ({ view: list.view, query, page: list.page, ...changes })
+  const ask = (changes: Partial<Ask>): Ask => ({ view: list.view, query, page: list.page, sort: list.sort, ...changes })
 
   async function view(next: Ask) {
     const fresh = await read<DashboardList>(listUrl(endpoint, next))
@@ -130,7 +169,7 @@ export default function ProjectsTab({ initial, endpoint, open: opened, row: land
   function find(value: string) {
     setQuery(value)
     window.clearTimeout(typing.current)
-    typing.current = window.setTimeout(() => { void view({ view: list.view, query: value, page: 1 }) }, 250)
+    typing.current = window.setTimeout(() => { void view({ view: list.view, query: value, page: 1, sort: list.sort }) }, 250)
   }
 
   async function flipStage(row: DashboardRow) {
@@ -159,6 +198,73 @@ export default function ProjectsTab({ initial, endpoint, open: opened, row: land
     if (saved && !control.number) await view(ask({}))
   }
 
+  // The coloured rows' order, saved one after another so the last stands;
+  // a refusal puts the rows back as they were before the move.
+  function save(rows: DashboardRow[]) {
+    const ids = rows.filter((row) => row.pinned).map((row) => row.id)
+    const was = before.current
+    before.current = null
+    saving.current = saving.current.then(async () => {
+      const error = await saveOrder(list.order, ids)
+      setRefused(error)
+      if (error && was) setList((now) => ({ ...now, rows: was }))
+      const fresh = await read<DashboardList>(listUrl(endpoint, ask({})))
+      if (fresh) setList(fresh)
+    })
+  }
+
+  function place(row: DashboardRow, to: number, rows = list.rows) {
+    const next = moveRow(rows, row.id, to)
+    const block = next.filter((each) => each.pinned)
+    setAnnounce(`${row.name}, ${block.findIndex((each) => each.id === row.id) + 1} of ${block.length}`)
+    setList((was) => ({ ...was, rows: next }))
+    return next
+  }
+
+  function grab(event: ReactPointerEvent<HTMLButtonElement>, row: DashboardRow) {
+    event.preventDefault()
+    event.currentTarget.setPointerCapture(event.pointerId)
+    before.current = list.rows
+    setDragging(row.id)
+  }
+
+  function drag(event: ReactPointerEvent<HTMLButtonElement>, row: DashboardRow) {
+    if (dragging !== row.id) return
+    const block = list.rows.filter((each) => each.pinned)
+    const to = block.findIndex((each) => {
+      const box = rowEls.current.get(each.id)?.getBoundingClientRect()
+      return box ? event.clientY < box.top + box.height / 2 : false
+    })
+    const at = to < 0 ? block.length - 1 : to
+    if (block[at]?.id !== row.id) place(row, at)
+  }
+
+  function drop(row: DashboardRow) {
+    if (dragging !== row.id) return
+    setDragging(null)
+    if (before.current && before.current.map((each) => each.id).join() !== list.rows.map((each) => each.id).join()) save(list.rows)
+    else before.current = null
+  }
+
+  function nudge(event: ReactKeyboardEvent<HTMLButtonElement>, row: DashboardRow) {
+    const step = event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0
+    if (step === 0) return
+    event.preventDefault()
+    const block = list.rows.filter((each) => each.pinned)
+    const at = block.findIndex((each) => each.id === row.id) + step
+    if (at < 0 || at >= block.length) return
+    before.current = list.rows
+    gripped.current = row.id
+    save(place(row, at))
+  }
+
+  // A grip moved by its keys keeps the focus as its row moves.
+  useLayoutEffect(() => {
+    if (gripped.current === null) return
+    grips.current.get(gripped.current)?.focus({ preventScroll: true })
+    gripped.current = null
+  })
+
   // A project's numbers read again once a switch saved, or did not.
   async function again(id: number) {
     const lines = await read<DashboardLines>(`${endpoint}/${id}`)
@@ -168,21 +274,42 @@ export default function ProjectsTab({ initial, endpoint, open: opened, row: land
   return (
     <div className={`dt-two${open ? " open" : ""}`}>
       <section className="os-panel dt-panel dt-list" aria-label="Projects" data-tour="projects">
-        {list.many && (
+        {list.count > 0 && (
           <div className="dt-tools">
-            <div className="os-pills" role="group" aria-label="Which projects">
-              {list.views.map((each) => (
-                <button key={each.key} type="button" className="os-pill" aria-pressed={each.key === list.view}
-                        onClick={() => { void view({ view: each.key, query, page: 1 }) }}>{each.label} {each.count}</button>
-              ))}
-            </div>
-            <input type="search" className="os-field dt-find" placeholder="Find a project" aria-label="Find a project" value={query}
-                   onChange={(event) => find(event.target.value)} />
+            {list.many && (
+              <div className="os-pills" role="group" aria-label="Which projects">
+                {list.views.map((each) => (
+                  <button key={each.key} type="button" className="os-pill" aria-pressed={each.key === list.view}
+                          onClick={() => { void view(ask({ view: each.key, page: 1 })) }}>{each.label} {each.count}</button>
+                ))}
+              </div>
+            )}
+            <span className="dt-tools-end">
+              <label className="dt-sort">
+                <span className="os-sm os-muted">Sort</span>
+                <select className="os-field dt-select" value={list.sort} onChange={(event) => { void view(ask({ sort: event.target.value as DashboardSort, page: 1 })) }}>
+                  {list.sorts.map((each) => <option key={each.key} value={each.key}>{each.label}</option>)}
+                </select>
+              </label>
+              {list.many && (
+                <input type="search" className="os-field dt-find" placeholder="Find a project" aria-label="Find a project" value={query}
+                       onChange={(event) => find(event.target.value)} />
+              )}
+            </span>
           </div>
         )}
-        <div className="dt-head dt-lgrid" aria-hidden="true"><span>Project</span><span className="sw">On your stage</span></div>
+        <div className={`dt-head dt-lgrid${list.reorder ? " grips" : ""}`} aria-hidden="true">
+          {list.reorder && <span />}<span>Project</span><span className="sw">On your stage</span>
+        </div>
         {list.rows.map((row, at) => (
-          <div key={row.id} className={`dt-row dt-lgrid${row.stage ? "" : " off"}${row.id === selected ? " sel" : ""}`}>
+          <div key={row.id} ref={(element) => { if (element) rowEls.current.set(row.id, element); else rowEls.current.delete(row.id) }}
+               className={`dt-row dt-lgrid${list.reorder ? " grips" : ""}${row.stage ? "" : " off"}${row.id === selected ? " sel" : ""}${row.id === dragging ? " drag" : ""}`}>
+            {list.reorder && (row.pinned
+              ? <button type="button" className="dt-grip" aria-label={`Move ${row.name}`} title="Drag to move it on your stage"
+                        ref={(element) => { if (element) grips.current.set(row.id, element); else grips.current.delete(row.id) }}
+                        onPointerDown={(event) => grab(event, row)} onPointerMove={(event) => drag(event, row)}
+                        onPointerUp={() => drop(row)} onPointerCancel={() => drop(row)} onKeyDown={(event) => nudge(event, row)} />
+              : <span />)}
             <button type="button" className={`dt-pick dt-name ${row.colorClass ?? ""}`} aria-expanded={row.id === selected}
                     data-tour={row.id === aim ? "project" : undefined}
                     aria-label={`${row.id === selected ? "Close" : "Show"} the numbers of ${row.name}`}
@@ -190,6 +317,7 @@ export default function ProjectsTab({ initial, endpoint, open: opened, row: land
                     onClick={() => { if (row.id === selected) close(); else void bring(row.id) }}>
               {row.colorClass ? <span className="os-dot bg-(--project)" aria-hidden="true" /> : <span className="dt-nodot" aria-hidden="true" />}
               <span className="dt-pick-name" title={row.name}>{row.name}</span>
+              {list.sort !== "stage" && <span className="dt-fig">{row.figure}</span>}
               <span className="dt-chev" aria-hidden="true" />
             </button>
             <div className="dt-cell" data-tour={at === 0 ? "stage" : undefined}>
@@ -202,6 +330,8 @@ export default function ProjectsTab({ initial, endpoint, open: opened, row: land
         {failed === "list" && <p role="status" className="os-note mt-2">That list did not load. <button type="button" className="os-link text-[13px]" onClick={() => { void view(ask({})) }}>Try again</button></p>}
         {failed === "switch" && !open && <p role="status" className="os-note mt-2">That switch did not save. Try it again.</p>}
         {failed === "lines" && <p role="status" className="os-note mt-2">That view did not load. Try it again.</p>}
+        {refused && <p role="status" className="os-note mt-2">{refused}</p>}
+        <p className="sr-only" aria-live="polite">{announce}</p>
         {list.pages > 1 && (
           <div className="dt-pager">
             <span className="os-sm os-muted">{list.range}</span>

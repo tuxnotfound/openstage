@@ -20,8 +20,9 @@ class GithubReposController < ApplicationController
   def update
     @repo = current_user.github_repos.find(params[:id])
     included = params[:included] == "true"
-    # A hidden project drops its pin, as only the stage's projects take one.
-    @repo.update!(included: included, included_chosen: true, pinned: @repo.pinned? && included)
+    # A hidden project drops its pin and its place, as only the stage's
+    # projects take one.
+    @repo.update!(included: included, included_chosen: true, pinned: @repo.pinned? && included, pin_position: (@repo.pin_position if included))
 
     scope = current_user.entries.where(source: :github, repo_name: @repo.full_name)
 

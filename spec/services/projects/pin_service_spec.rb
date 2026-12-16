@@ -37,6 +37,16 @@ RSpec.describe Projects::PinService do
     expect(pin(repos[3], true).call).to be(false)
   end
 
+  it "keeps the pinned ones in their order, a new pin last and the order closing over an unpinned one" do
+    pin(repos[3], false).call!
+    pin(repos[11], true).call!
+    expect(user.github_repos.pinned_names).to eq([ *(0..9).to_a.excluding(3), 11 ].map { |i| "me/p#{i}" })
+
+    pin(repos[0], false).call!
+    expect(user.github_repos.pinned_names).to eq([ *(1..9).to_a.excluding(3), 11 ].map { |i| "me/p#{i}" })
+    expect(user.github_repos.where(pinned: true).order(:pin_position).pluck(:pin_position)).to eq((0..8).to_a)
+  end
+
   it "keeps a pinned project pinned when asked again" do
     expect(pin(repos[0], true).call).to be(true)
     expect(pinned).to eq((0..9).map { |i| "me/p#{i}" })

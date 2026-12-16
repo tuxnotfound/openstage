@@ -2,6 +2,8 @@ class GithubRepo < ApplicationRecord
   # Where a project's site visits can come from; nil counts none.
   SITE_SOURCES = %w[script].freeze
 
+  include Facts
+
   belongs_to :user
   has_many :subscriptions, dependent: :delete_all
   # The database deletes them with the repo too; dependent makes the
@@ -46,9 +48,10 @@ class GithubRepo < ApplicationRecord
     where(full_name: full_names).index_by(&:full_name)
   end
 
-  # The full names of the repos pinned to the stage (Progress::Projects).
+  # The full names of the repos pinned to the stage, in the order they stand
+  # there (Progress::Projects).
   def self.pinned_names
-    where(pinned: true).pluck(:full_name)
+    where(pinned: true).order(:pin_position, :full_name).pluck(:full_name)
   end
 
   # Repos under different owners can share a name, so Settings names the owner
@@ -76,12 +79,14 @@ class GithubRepo < ApplicationRecord
   end
 
   # Where a project page's button sends a visitor: "visit", its website;
-  # "github", the repo, for public repos only. nil without one, or for a
-  # website that is not http(s), so no button ever opens another scheme.
+  # "github", the repo, for public repos only; "x", the X account its page
+  # links. nil without one, or for a website that is not http(s), so no
+  # button ever opens another scheme.
   def outbound_url(kind)
     case kind
     when "visit" then website if website.to_s.match?(%r{\Ahttps?://\S+\z}i)
     when "github" then "https://github.com/#{full_name}" unless private_repo?
+    when "x" then "https://x.com/#{page_x_username}" if page_x_username
     end
   end
 
@@ -114,7 +119,8 @@ class GithubRepo < ApplicationRecord
   end
 
   # Whether its builder picks a number for visitors to see on its pages:
-  # every number is picked until they hide it (Progress::Numbers::PICKABLE).
+  # every number is picked until they hide it (Progress::Numbers::PICKABLE,
+  # Projects::Facts).
   def picks?(number)
     hidden_numbers.exclude?(number)
   end
@@ -140,6 +146,6 @@ class GithubRepo < ApplicationRecord
   private
 
   def hidden_numbers_known
-    errors.add(:hidden_numbers, "names a number a project cannot hide") unless (Array(hidden_numbers) - Progress::Numbers::PICKABLE).empty?
+    errors.add(:hidden_numbers, "names a number a project cannot hide") unless (Array(hidden_numbers) - Progress::Numbers::PICKABLE - Projects::Facts::KEYS).empty?
   end
 end
