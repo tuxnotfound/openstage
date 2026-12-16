@@ -3,7 +3,9 @@ module Projects
   # sorts by it and writes it beside each row: commits all time as the
   # builder sees them, stars now, npm downloads over the last week npm
   # counted, site visits over the last 30 days, and MRR on the last day
-  # Stripe was read, in one currency. Each is read only when asked for.
+  # Stripe was read, in one currency. Each is read only when asked for. On
+  # Free, site visits and MRR count for the one project Free counts them for
+  # (SiteVisits::Slot, Revenue::Slot), as the dashboard's lines say.
   class Figures
     KEYS = %w[commits stars downloads visits mrr].freeze
     VISIT_DAYS = 30
@@ -46,7 +48,9 @@ module Projects
 
     def visits
       today = Time.current.in_time_zone(@user.zone).to_date
-      SiteVisitDay.where(github_repo_id: @repos.map(&:id), day: (today - (VISIT_DAYS - 1))..today).group(:github_repo_id).sum(:visits)
+      slot = SiteVisits::Slot.new(@user)
+      ids = @repos.reject { |repo| slot.instead_of(repo) }.map(&:id)
+      SiteVisitDay.where(github_repo_id: ids, day: (today - (VISIT_DAYS - 1))..today).group(:github_repo_id).sum(:visits)
     end
 
     def mrr
@@ -54,8 +58,10 @@ module Projects
       day = book.read_day
       return {} unless book.live? && day
 
-      @levels = book.levels(@repos.select { |repo| book.firsts.key?(repo.id) }, from: day)
-      @repos.to_h { |repo| [ repo.id, @levels.mrr(repo.id).fetch(day, 0) ] }
+      slot = Revenue::Slot.new(@user)
+      counted = @repos.select { |repo| book.firsts.key?(repo.id) && !slot.instead_of(repo) }
+      @levels = book.levels(counted, from: day)
+      counted.to_h { |repo| [ repo.id, @levels.mrr(repo.id).fetch(day, 0) ] }
     end
   end
 end

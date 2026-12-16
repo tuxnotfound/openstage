@@ -129,6 +129,21 @@ RSpec.describe "The dashboard's Projects tab", type: :request do
       expect(rows("mrr")).to eq([ [ "bare", "$420 MRR" ], [ "app", nil ] ])
     end
 
+    it "counts site visits and MRR on Free only for the one project Free counts them for" do
+      today = Time.current.in_time_zone(user.zone).to_date
+      tool.update!(site_source: "script", site_token: "os_a", site_set_up_at: 2.days.ago, revenue_set_up_at: 2.days.ago)
+      bare.update!(site_source: "script", site_token: "os_b", site_set_up_at: 1.day.ago, revenue_set_up_at: 1.day.ago)
+      [ tool, bare ].each { |repo| repo.site_visit_days.create!(day: today, visits: 7, visitors: 5) }
+      account = user.revenue_accounts.create!(provider: "stripe", api_key: "rk_test_ok", read_at: Time.current, read_through: today)
+      [ tool, bare ].each { |repo| revenue_day(account.revenue_products.create!(external_id: "prod_#{repo.name}", name: repo.name, github_repo: repo), day: today, mrr: 5_000) }
+
+      expect(rows("visits")).to eq([ [ "app", "7 site visits" ], [ "bare", nil ] ])
+      expect(rows("mrr")).to eq([ [ "app", "$50 MRR" ], [ "bare", nil ] ])
+
+      user.update!(pro: true)
+      expect(rows("visits")).to eq([ [ "app", "7 site visits" ], [ "bare", "7 site visits" ] ])
+    end
+
     it "offers every sort, and drags the coloured projects only in the stage's order" do
       get "/dashboard"
       list = props["initial"]
