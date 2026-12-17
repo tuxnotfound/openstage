@@ -1,5 +1,5 @@
 module ProgressChart
-  # Project colours on the progress section and its cards, by all-time rank
+  # Project colours on the progress section and its cards, by the stage's rank
   # (Progress::Projects), so a project keeps its colour everywhere. The first
   # six passed the colourblind check of the 2026-10-15 design round; the
   # first was darkened on 2026-10-23 so white text on it holds 4.5:1. The

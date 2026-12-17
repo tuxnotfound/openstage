@@ -10,8 +10,8 @@ class Preview
   RECENT_GROUPS = Progress::GatherService::RECENT_GROUPS
   # Projects past the cards listed by name; GitHub lists the rest.
   LISTED = 20
-  # The days that say what a builder works on now.
-  RECENT_DAYS = 90
+  # The days that say what a builder works on now, as on the stage.
+  RECENT_DAYS = Progress::Projects::RECENT_DAYS
 
   # A project's card, as the stage draws one from GitHub alone. weeks: its
   # commits per ISO week, oldest first, this week last, for its line. Its

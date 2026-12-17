@@ -1,7 +1,10 @@
 module Progress
-  # A builder's projects in order of all-time public commits, the ones they
-  # pinned (GithubRepo#pinned) first, in the order they set
-  # (GithubRepo#pin_position). The order fixes each project's color,
+  # A builder's projects, the busiest over the last RECENT_DAYS first, then
+  # over the 12 months, then of all time: what they work on now leads, as on
+  # their preview, so a stage just claimed shows the projects its preview
+  # did, and a new project they work on takes a card without their asking.
+  # The ones they pinned (GithubRepo#pinned) come first, in the order they
+  # set (GithubRepo#pin_position). The order fixes each project's color,
   # so a project keeps it on every tab and card; once the builder pins any,
   # the rest rank past the palette, so only pinned projects wear one.
   # Projects with tagged entries and no commits come last. The reads that rank
@@ -14,8 +17,13 @@ module Progress
     # commit or two reads as thin, and Google holds thin pages against the
     # rest of the site. It goes in once the project fills.
     INDEXED_COMMITS = 10
+    # The days that say what a builder works on now.
+    RECENT_DAYS = 90
+    # The stretch whose commits break a tie over the RECENT_DAYS: the
+    # 12-month chart's, as the preview reads it.
+    YEAR = "12m".freeze
 
-    # rank: 0 for the project with the most commits, or the first pinned one;
+    # rank: 0 for the busiest project, or the first pinned one;
     # past ProgressChart::Palette::SIZE for one that wears no colour.
     Project = Data.define(:repo, :name, :commits, :rank) do
       def indexed?
@@ -25,16 +33,19 @@ module Progress
 
     # entries: the builder's public entries, tooling noise left out; pinned:
     # the full names of the repos they pinned, in the order they set
-    # (GithubRepo.pinned_names).
-    def initialize(entries, pinned:)
+    # (GithubRepo.pinned_names); today: the day the busiest are counted to,
+    # the preview's (PreviewsController).
+    def initialize(entries, pinned:, today: Date.current)
       @entries = entries
       @pinned = pinned.each_with_index.to_h
+      @today = today
     end
 
     def all
       @all ||= begin
-        counts = commits.filter_map { |repo, count| [ repo, count ] if repo }.to_h
-        repos = counts.sort_by { |repo, n| [ -n, repo ] }.map(&:first)
+        counted = commits.select(&:first)
+        counts = counted.to_h { |repo, count| [ repo, count ] }
+        repos = counted.sort_by { |repo, count, *, recent, year| [ -recent, -year, -count, repo ] }.map(&:first)
         repos += (first_highlights.keys.compact - repos).sort
         ranked(repos).map { |repo, rank| Project.new(repo: repo, name: name_of(repo, repos), commits: counts.fetch(repo, 0), rank: rank) }
       end
@@ -64,12 +75,18 @@ module Progress
 
     private
 
-    # [repo, commits, first commit, first commit visitors see, last commit]
-    # per repo.
+    # [repo, commits, first commit, first commit visitors see, last commit,
+    # commits over the RECENT_DAYS, commits over the 12 months] per repo.
     def commits
       @commits ||= @entries.commits.group(:repo_name).pluck(:repo_name, Arel.sql("COUNT(*)"), Arel.sql("MIN(entries.occurred_at)"),
                                                             Arel.sql("MIN(entries.occurred_at) FILTER (WHERE #{Entry::HIDDEN_COMMITS_SQL})"),
-                                                            Arel.sql("MAX(entries.occurred_at)"))
+                                                            Arel.sql("MAX(entries.occurred_at)"),
+                                                            commits_since(@today - (RECENT_DAYS - 1)),
+                                                            commits_since(Window.new(range: YEAR, today: @today, first_activity: nil).span.begin))
+    end
+
+    def commits_since(day)
+      Arel.sql(Entry.sanitize_sql_array([ "COUNT(*) FILTER (WHERE entries.occurred_at >= ?)", day.in_time_zone ]))
     end
 
     # [repo, rank] in rank order: the pinned ones first, in their builder's

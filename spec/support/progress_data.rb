@@ -5,6 +5,9 @@
 module ProgressData
   DATA = JSON.parse(Rails.root.join("doc/progress/data.json").read)
   TODAY = Time.utc(2026, 10, 15, 12)
+  # The projects' indexes in the stage's order on TODAY: the most commits over
+  # the last 90 days first, then over the 12 months (Progress::Projects).
+  RANKED = [ 0, 1, 4, 5, 2, 6, 3 ].freeze
 
   def seed_progress_data(user)
     Entry.insert_all!(progress_commit_rows(user))

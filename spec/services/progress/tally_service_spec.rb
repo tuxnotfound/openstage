@@ -60,9 +60,9 @@ RSpec.describe Progress::TallyService do
     expect(trained_on.first_active_day).to eq(Date.new(2026, 9, 24))
   end
 
-  it "ranks projects by all-time commits" do
+  it "ranks projects by commits over the last 90 days, then over the 12 months" do
     expect(tally("week").projects.all.map(&:name))
-      .to eq(%w[openstage wheels-off goal_atlas story_time_v1 trained-on watchtower trained-on-dataset])
+      .to eq(%w[openstage wheels-off trained-on watchtower goal_atlas trained-on-dataset story_time_v1])
   end
 
   it "leaves out private entries and tooling noise, and counts what the builder hid without listing it" do

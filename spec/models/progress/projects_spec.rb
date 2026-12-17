@@ -3,16 +3,31 @@ require "rails_helper"
 RSpec.describe Progress::Projects do
   let(:user) { create(:user) }
 
-  def projects(pinned: [])
-    described_class.new(user.entries.publicly_counted.without_tooling_noise, pinned: pinned)
+  def projects(pinned: [], today: Date.current)
+    described_class.new(user.entries.publicly_counted.without_tooling_noise, pinned: pinned, today: today)
   end
 
-  it "ranks repos by all-time commits, then tagged-only repos by name" do
-    2.times { create(:entry, user: user, repo_name: "me/b") }
-    create(:entry, user: user, repo_name: "me/a")
+  def commit(repo, time, count: 1)
+    count.times { create(:entry, user: user, repo_name: "me/#{repo}", occurred_at: time) }
+  end
+
+  it "ranks repos by commits over the last 90 days, then over the 12 months, then of all time, then tagged-only repos by name" do
+    commit("launch", Time.zone.local(2026, 12, 1))
+    commit("launch", Time.zone.local(2026, 3, 1))
+    commit("fix", Time.zone.local(2026, 12, 10))
+    commit("spring", Time.zone.local(2026, 6, 1), count: 3)
+    commit("old", Time.zone.local(2025, 1, 10), count: 5)
     create(:entry, user: user, source: "manual", entry_type: "milestone", repo_name: "me/z")
 
-    expect(projects.all.map { |project| [ project.name, project.commits, project.rank ] }).to eq([ [ "b", 2, 0 ], [ "a", 1, 1 ], [ "z", 0, 2 ] ])
+    expect(projects(today: Date.new(2026, 12, 16)).all.map { |project| [ project.name, project.commits, project.rank ] })
+      .to eq([ [ "launch", 2, 0 ], [ "fix", 1, 1 ], [ "spring", 3, 2 ], [ "old", 5, 3 ], [ "z", 0, 4 ] ])
+  end
+
+  it "counts the 90 days from the 90th day back, as the preview does" do
+    commit("before", Time.zone.local(2026, 9, 17, 23, 59), count: 2)
+    commit("first", Time.zone.local(2026, 9, 18))
+
+    expect(projects(today: Date.new(2026, 12, 16)).all.map(&:name)).to eq(%w[first before])
   end
 
   it "ranks the projects a builder pinned first, in the order they set, and the rest past the palette, so only pinned ones wear a colour" do

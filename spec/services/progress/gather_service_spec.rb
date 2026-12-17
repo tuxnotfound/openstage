@@ -17,7 +17,7 @@ RSpec.describe Progress::GatherService do
     expect(service.call).to be(true)
     expect(service.section.labels.words).to eq("last 90 days")
     expect(service.section.selected.map(&:name)).to eq([ "openstage" ])
-    expect(service.cards.map(&:name)).to eq(ProgressData::DATA["projects"].first(service.cards.size))
+    expect(service.cards.map(&:name)).to eq(ProgressData::RANKED.map { |index| ProgressData::DATA["projects"].fetch(index) }.first(service.cards.size))
     expect(service.recent.size).to eq(8)
     expect(service.recent.map { |group| group.project.name }.uniq).to eq([ "openstage" ])
     expect(service.recent.map(&:date)).to eq(service.recent.map(&:date).sort.reverse)

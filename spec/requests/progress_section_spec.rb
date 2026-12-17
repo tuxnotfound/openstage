@@ -46,7 +46,7 @@ RSpec.describe "The public page's chart and what shipped" do
     get "/tux", params: { range: "90d" }
     monday = today - (today.cwday - 1) - 84
     expect(readout).to eq([ progress_commits(monday..today).to_s, "commits, last 90 days" ])
-    expect(table_rows.last).to end_with(progress_commits(monday..today, [ 6 ]).to_s)
+    expect(table_rows.last).to end_with(progress_commits(monday..today, [ ProgressData::RANKED.last ]).to_s)
   end
 
   # The work began in March 2026, so 12 months are drawn from March: 8
@@ -100,7 +100,7 @@ RSpec.describe "The public page's chart and what shipped" do
     box = box_for("openstage")
 
     expect(box["aria-current"]).to eq("true")
-    expect(query_of(box)).to eq("range" => "90d", "projects" => (1..6).map { |i| progress_repo(i) }.join(","))
+    expect(query_of(box)).to eq("range" => "90d", "projects" => ProgressData::RANKED.drop(1).map { |i| progress_repo(i) }.join(","))
 
     get box["href"]
     expect(box_for("openstage")["aria-current"]).to be_nil
